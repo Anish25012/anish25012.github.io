@@ -1,0 +1,10 @@
+# Style references are for mood only and are never committed
+references/
+
+node_modules/
+dist/
+.astro/
+# Raw downloads from Poly Haven; the optimised copies live in public/hero/
+assets-src/
+test-results/
+playwright-report/
