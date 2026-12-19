@@ -1,0 +1,183 @@
+import type { Tier } from './types';
+
+/** Keep browser probes separate so the tier decision can run without a DOM. */
+export interface DeviceInfo {
+  webgl2: boolean;
+  /** Prefer the unmasked renderer, then the masked name, then an empty string. */
+  renderer: string;
+  deviceMemory?: number;
+  cores?: number;
+  mobile: boolean;
+  saveData: boolean;
+}
+
+interface NavigatorWithHints extends Navigator {
+  deviceMemory?: number;
+  userAgentData?: { mobile: boolean };
+  connection?: { saveData: boolean };
+}
+
+// Privacy settings can block individual hints without disabling WebGL itself.
+function probe<T>(read: () => T): T | undefined {
+  try {
+    return read();
+  } catch {
+    return undefined;
+  }
+}
+
+function readRenderer(gl: WebGL2RenderingContext): string {
+  const debug = probe(() => gl.getExtension('WEBGL_debug_renderer_info'));
+  if (debug) {
+    const name = probe(() => gl.getParameter(debug.UNMASKED_RENDERER_WEBGL));
+    if (typeof name === 'string' && name) return name;
+  }
+  const masked = probe(() => gl.getParameter(gl.RENDERER));
+  return typeof masked === 'string' ? masked : '';
+}
+
+function smallTouchScreen(win: Window): boolean {
+  if (!win.matchMedia('(pointer: coarse)').matches) return false;
+  // Use the shorter edge so rotating a tablet doesn't change its tier.
+  const width = win.screen?.width || win.innerWidth;
+  const height = win.screen?.height || win.innerHeight;
+  const shortEdge = Math.min(width, height);
+  return shortEdge > 0 && shortEdge <= 1024;
+}
+
+/** Probe once at start-up and release the temporary context for the hero. */
+export function readDeviceInfo(win: Window = globalThis.window): DeviceInfo {
+  const nav: NavigatorWithHints | undefined = probe(() => win.navigator);
+  const gl = probe(() => win.document.createElement('canvas').getContext('webgl2'));
+  const renderer = gl ? readRenderer(gl) : '';
+  if (gl) probe(() => gl.getExtension('WEBGL_lose_context')?.loseContext());
+
+  return {
+    webgl2: !!gl,
+    renderer,
+    deviceMemory: probe(() => nav?.deviceMemory),
+    cores: probe(() => nav?.hardwareConcurrency),
+    mobile: !!probe(() => nav?.userAgentData?.mobile)
+      || /android|iphone|ipad|ipod|mobile|tablet/i.test(probe(() => nav?.userAgent) ?? '')
+      || !!probe(() => smallTouchScreen(win)),
+    saveData: !!probe(() => nav?.connection?.saveData),
+  };
+}
+
+function isTier(value: unknown): value is Tier {
+  return value === 'full' || value === 'lite' || value === 'fallback';
+}
+
+/** Allow real-device comparisons before applying the automatic limits. */
+export function chooseTier(info: DeviceInfo, override?: Tier | null): Tier {
+  if (isTier(override)) return override;
+  if (!info.webgl2 || info.saveData) return 'fallback';
+  if (/swiftshader|llvmpipe|softpipe|software|microsoft basic render/i.test(info.renderer)) {
+    return 'fallback';
+  }
+  if (info.mobile) return 'lite';
+  if (info.deviceMemory !== undefined && info.deviceMemory <= 4) return 'lite';
+  if (info.cores !== undefined && info.cores <= 4) return 'lite';
+  if (/intel|uhd graphics|iris|mali|adreno|powervr|videocore/i.test(info.renderer)) return 'lite';
+  return 'full';
+}
+
+/** Ignore unrecognised URL overrides so automatic selection still works. */
+export function tierFromUrl(search: string): Tier | null {
+  const tier = new URLSearchParams(search).get('tier');
+  return isTier(tier) ? tier : null;
+}
+
+/** Controls for balancing scene detail against the cost of each frame. */
+export interface TierSettings {
+  /** Cap on devicePixelRatio. */
+  maxPixelRatio: number;
+  shadows: boolean;
+  /** Water reflection render-target size as a fraction of the canvas. */
+  reflectionScale: number;
+  volumetricFog: boolean;
+  bloom: boolean;
+  petals: number;
+}
+
+/** Share immutable presets across both lighting states. Fallback uses still images. */
+export const TIER_SETTINGS: Readonly<Record<'full' | 'lite', TierSettings>> = Object.freeze({
+  full: Object.freeze({
+    maxPixelRatio: 1.5,
+    shadows: true,
+    reflectionScale: 0.5,
+    volumetricFog: true,
+    bloom: true,
+    petals: 900,
+  }),
+  lite: Object.freeze({
+    maxPixelRatio: 1,
+    shadows: false,
+    reflectionScale: 0.25,
+    volumetricFog: false,
+    bloom: true,
+    petals: 300,
+  }),
+});
+
+/** The caller owns the tier transition and any required scene changes. */
+export type GovernorVerdict = 'ok' | 'downgrade';
+
+const CAPACITY = 240;
+
+/** Require sustained slow frames so start-up work and isolated pauses don't lower quality. */
+export class FrameGovernor {
+  private readonly budgetMs: number;
+  private readonly windowMs: number;
+  private readonly warmupMs: number;
+  private readonly times = new Float64Array(CAPACITY);
+  private readonly durations = new Float64Array(CAPACITY);
+  private warmupUntil?: number;
+  private head = 0;
+  private count = 0;
+  private total = 0;
+
+  constructor({ budgetMs = 20, windowMs = 2000, warmupMs = 1500 } = {}) {
+    this.budgetMs = budgetMs;
+    this.windowMs = windowMs;
+    this.warmupMs = warmupMs;
+  }
+
+  /** Give a freshly configured scene time to settle before measuring it. */
+  reset(nowMs: number): void {
+    this.warmupUntil = nowMs + this.warmupMs;
+    this.head = 0;
+    this.count = 0;
+    this.total = 0;
+  }
+
+  private dropOldest(): void {
+    this.total -= this.durations[this.head];
+    this.head = (this.head + 1) % CAPACITY;
+    this.count--;
+  }
+
+  /** Use timestamps for coverage so uneven frame intervals still fill the window. */
+  sample(frameMs: number, nowMs: number): GovernorVerdict {
+    this.warmupUntil ??= nowMs + this.warmupMs;
+    if (nowMs < this.warmupUntil || frameMs > 250) return 'ok';
+
+    if (this.count === CAPACITY) this.dropOldest();
+    const tail = (this.head + this.count) % CAPACITY;
+    this.times[tail] = nowMs;
+    this.durations[tail] = frameMs;
+    this.count++;
+    this.total += frameMs;
+
+    // Keep the last sample at or before the boundary, even when no frame lands on it.
+    const boundary = nowMs - this.windowMs;
+    while (this.count > 1 && this.times[(this.head + 1) % CAPACITY] <= boundary) {
+      this.dropOldest();
+    }
+    if (this.times[this.head] <= boundary && this.total / this.count > this.budgetMs) {
+      this.reset(nowMs);
+      return 'downgrade';
+    }
+    return 'ok';
+  }
+}
