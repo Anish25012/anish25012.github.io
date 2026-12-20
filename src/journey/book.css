@@ -379,10 +379,11 @@ html[data-stops] .book__count {
   html[data-stops] .book[data-open] [data-active] .book__heading {
     mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 100' preserveAspectRatio='none'%3E%3Cpath d='M0 1L43 0 61 1 158 0 199 1 196 4 200 3 200 99 161 98 173 100 38 99 0 100 1 80 0 82Z'/%3E%3C/svg%3E");
     mask-size: 100% 100%;
-    animation: book-ink 600ms ease-out both;
+    /* (Once the turning page has passed over it, so it is seen being written.) */
+    animation: book-ink 650ms 300ms ease-out both;
   }
   html[data-stops] .book[data-open] [data-active] .book__text {
-    animation: book-type 250ms 80ms ease-out backwards;
+    animation: book-type 260ms 380ms ease-out backwards;
   }
   .book__arrow:enabled { animation: book-light 2.3s ease-in-out infinite alternate; }
   .book__corner::after { transition: transform 220ms ease-out; }
