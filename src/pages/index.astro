@@ -3,7 +3,7 @@ import Contact from '../components/Contact.astro';
 import Hero from '../components/Hero.astro';
 import SiteHeader from '../components/SiteHeader.astro';
 import Skills from '../components/Skills.astro';
-import Walkthrough from '../components/Walkthrough.astro';
+import Storyboard from '../components/Storyboard.astro';
 import { projects } from '../data/projects';
 import { site } from '../data/site';
 import '../styles/site.css';
@@ -36,7 +36,7 @@ import '../styles/stage.css';
     <main>
       <!-- data-world: the area the sakura world shows through (used by the firefly easter egg). -->
       <div id="projects" data-world>
-        {projects.map((project, index) => <Walkthrough project={project} index={index} />)}
+        {projects.map((project, index) => <Storyboard project={project} index={index} />)}
       </div>
       <Skills />
     </main>
@@ -50,7 +50,8 @@ import '../styles/stage.css';
       import { mountHero } from '../hero/main';
       import { mountReveal } from '../site/reveal';
       import { mountHeader } from '../site/theme';
-      import { mountWalkthroughs } from '../site/walkthrough';
+      import { mountStoryboards } from '../site/storyboard';
+      import { mountTilt } from '../fx/tilt';
 
       const root = document.querySelector<HTMLElement>('[data-hero]');
       if (root) {
@@ -64,7 +65,8 @@ import '../styles/stage.css';
         window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => sync?.(dayNight.mode));
       }
       mountReveal();
-      mountWalkthroughs();
+      mountStoryboards();
+      mountTilt();
       mountTextFx();
       mountCursor();
       mountEggs();

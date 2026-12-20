@@ -124,7 +124,7 @@ export function runStage(options: StageOptions): void {
   }
 
   // Text the petals and fireflies keep off.
-  const TEXT = '.project__head, .walk, #skills .eyebrow, #skills .section-title, #skills .strip, #contact .eyebrow, #contact .section-title, #contact .role, #contact .actions';
+  const TEXT = '.project__head, .story__panel[data-active], .story__nav, #skills .eyebrow, #skills .section-title, #skills .strip, #contact .eyebrow, #contact .section-title, #contact .role, #contact .actions';
   function textRects() {
     const out: DOMRect[] = [];
     for (const el of document.querySelectorAll<HTMLElement>(TEXT)) {
