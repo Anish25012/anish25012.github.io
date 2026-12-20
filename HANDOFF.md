@@ -9,28 +9,35 @@ Hero requirements (see `references/notes.md`): realistic, detailed 3D lakeside, 
 
 **The hero is approved (2026-12-20). Now building the rest of the site.**
 
-## Third round: in progress (2026-12-20)
-Anish asked for: (1) subset the Japanese font; (2) check and fix the earlier open items: ~5 s first load while shaders compile, the pink/green streak in the dawn sky, only download three on devices that run 3D, phone layout and reduced motion checked in a real browser; (3) text glow (golden by day, lantern by night, each side of the seam) and hover effects (name: cursor light + ripple + petals, seal hover re-paints the ink; tagline: light; project titles: light + ripple; buttons/links: glow + lift + focus ring; touch equivalent; reduced motion = static glow only); (4) start the rest of the site with Codex taking its share.
+## Third round: done (2026-12-20), waiting for Anish's review and answers
+Anish asked for: (1) subset the Japanese font; (2) fix the earlier open items (slow first load, dawn-sky streak, three on devices that don't run 3D, phone + reduced-motion check in a real browser); (3) text glow (golden by day, lantern by night, per side of the seam) and hover/tap effects; (4) start the rest of the site with Codex taking its share.
 
 ### Done
-- Site skeleton (Claude): `src/data/{types,projects,site}.ts` (all content; add a project = add an entry), `src/styles/site.css` (theme tokens `--site-*`, buttons/links with glow + lift + focus ring, `data-reveal`), `SiteHeader.astro` + `src/site/theme.ts` (header slides in after the hero; its toggle drives the hero's day/night controller; `<html data-theme>` follows the hero mode, split = system setting), `Walkthrough.astro` + `GenericVisual.astro` + `src/site/walkthrough.ts` (sticky stage + steps; custom visual per project auto-loaded from `src/components/visuals/<id>.astro`), `src/site/reveal.ts`.
-- three no longer in the entry script (233 KB → 10 KB): `types.ts` is type-only; `uniforms.ts` builds the shared uniforms inside the scene chunk.
-- Day glow on the name (`.hero__glow--day`, golden) beside the night glow; letters have an inner `[data-fx-letter][data-fx-index]` span for hover effects. Seal hover re-paints the wash (`mountSealRepaint` in `main.ts`).
-- `@playwright/test` installed; use the local Chrome (`channel: 'chrome'`), never download browsers.
+- **Site** (one page): hero → three project walkthroughs → skills strip → contact footer, plus a header that slides in after the hero with a day/night toggle. `<html data-theme>` follows the hero (split = system setting). README and `.github/workflows/deploy.yml` (check, unit tests, build, deploy to Pages) are written; nothing pushed.
+  - Content: `src/data/projects.ts` (claims from the repos, as summarised to Anish on 2026-12-19), `src/data/site.ts`. Add a project = add an entry; custom picture = `src/components/visuals/<id>.astro`.
+  - Walkthrough: `Walkthrough.astro` + `src/site/walkthrough.ts`. Desktop: steps left, sticky stage right, active at mid-screen. Phones (≤820px): stage sticks to the top (36svh, solid with a fade below), steps activate at 72% of the screen height so the active text is always in view below the stage.
+- **Codex** built (each in its own worktree, reviewed in Chrome at 1440 and 390, both themes, reduced motion, every word checked against projects.ts): the three project visuals, `Skills.astro` + `Contact.astro`, `src/fx/*` (cursor light, ripple, petals, tap equivalent; second round fixed the light on the light theme and title widths), and the Playwright suite (`tests/e2e`, 26 tests, `npm run test:e2e`). Its one expected-failure test found a real bug (header name tap target), fixed.
+- **Claude**: skeleton, theme, header, walkthrough, hero glow + seal re-paint, fixes below, README, deploy workflow, all reviews.
+- **Fonts**: Japanese characters come from 2.7 KB subsets (`scripts/subset-fonts.mjs`; re-run after adding Japanese text). Fonts per visit ~180 KB → 57 KB.
+- **First load**: the stills now show at once on every tier and the live scene fades in over them at its first frame; environment maps 1024x512 → 256x128 (−2.2 MB). At 40 Mbps (cold cache, RTX 3070 Ti): stills ~0.14 s, live 3D ~3.5 s (was 3.8 s of plain gradient).
+- **Dawn-sky streak**: it was bloom, not the sky image: the haze round the sun crossed a hard threshold at 1.1 in rings. Bloom threshold 1.5, smoothing 0.9 (`src/hero/post.ts`). Stills re-rendered.
+- **three only on 3D devices**: `types.ts` is type-only, uniforms are built in the scene chunk. Entry script 233 KB → ~10 KB; the e2e suite checks the fallback tier never requests the scene chunk.
+- **Phone + reduced motion**, checked in a visible Chrome window with touch emulation: no horizontal overflow, name fits, tap = ripple + petals, swipes on the name still scroll, reduced motion = no ripple/petals/seal re-paint, static glow only, entrance shown at once.
+- Checks on main: `npm run check` 0/0/0, `npm test` 84 pass, `npm run test:e2e` 24 pass (2 phone-only skipped on desktop), build OK.
 
-### In progress (Codex, worktrees in `../portfolio-wt/<task>` on `codex/<task>`)
-- `stealth`, `aurora`, `java`: `src/components/visuals/<project id>.astro`.
-- `footer`: `Skills.astro`, `Contact.astro`.
-- `textfx`: `src/fx/textfx.ts` + `.css` + test (contract: `[data-fx="name|tagline|title"]`, transforms only on `[data-fx-letter]`).
-- `e2e`: `playwright.config.ts`, `tests/e2e/*` and the `test:e2e` script.
-- Claude, on main: font subset, faster first frame, sky streak, then phone/reduced-motion checks.
+### Known issues / notes
+- The tree (3.5 MB) is the largest download left; simplifying it to half saves ~1 MB but changes the approved look, so it was left alone.
+- On phones the stills are cropped from a 16:9 render, while the live scene widens its view in portrait, so the framing shifts during the crossfade.
+- `astro preview` allows one server per project: stop it (`npx astro preview stop`) before `npm run test:e2e`.
+- Codex left temporary verification copies in `%TEMP%` (`aurora-check-*`, `textfx-*` and similar); not removed (needs Anish's OK).
+- The codex/* worktrees in `../portfolio-wt/` and their branches (stealth, aurora, java, footer, textfx, e2e, plus `review`) are merged; not removed yet (needs Anish's OK).
 
 ### Waiting on Anish
-Open questions from the first session: Java marking system solo or team (and which parts); say Stealth is in progress?; final skills list; CV PDF; email; LinkedIn URL; may we take over the existing `anish25012.github.io` repo. CV/LinkedIn/email are `null` in `src/data/site.ts` and hidden until set.
-
-### Next steps
-1. Review each Codex branch (diff, check/test/build, view in Chrome at 1440 and 390, both themes, reduced motion), send back with feedback if needed (two rounds), merge.
-2. README, GitHub Actions deploy workflow (ask before creating the repo / pushing).
+1. Java marking system: solo or team? If team, which parts were his? (Copy currently says "A final year project at the University of Kent".)
+2. Should the site say Stealth is in progress ("phase 2 of 4")? (`status` field, currently unset.)
+3. Final skills list (currently from the repos: Python, Java, TypeScript, React, JUnit, Vitest, GitHub Actions, Git).
+4. CV PDF, email address, LinkedIn URL (all `null` in `src/data/site.ts`, hidden until set).
+5. May we take over the existing `anish25012.github.io` repo (keep its Google Search Console verification file: copy it into `public/` first), and switch Pages to GitHub Actions? Then push and deploy, only after asking.
 
 ## Second round: done (2026-12-20), waiting for Anish's next review
 - **Toggle:** pill-shaped day/night switch (`.hero__switch`, built by Codex). The thumb's position and glow follow `--seam`; a pointer click on a side goes to that side; Enter/Space toggles.
