@@ -2,36 +2,47 @@
 /**
  * One project as a stop on the walk through the sakura grove (src/journey/stops.ts).
  *
- * On arrival the chapter title gathers out of sakura petals by the stop's tree, and a
- * painted folding screen (byobu) unfolds on the open side of the path. Panel 1 is the
- * project at a glance (summary, tags, links); each next panel is one step; the last is
- * the live demo. Everything is real HTML in reading order; stops.ts only places it on
- * the scene. Without the 3D world it is a normal section: the title, then the screen
- * shown open as a strip of panels.
+ * On arrival the chapter title gathers out of sakura petals by the stop's tree, and the
+ * project's own illustrated book appears on the open side of the path and opens
+ * (src/journey/book.ts). Spread 1 is the project at a glance (summary, tags, links);
+ * each next spread is one step, a painting beside a short heading and a line or two;
+ * the last is the live demo. Everything is real HTML in reading order; stops.ts only
+ * places it on the scene. Without the 3D world it is a normal section: the title, then
+ * the spreads one after another.
+ *
+ * A project's paintings and cover come from src/components/paintings/<Name>Painting.astro
+ * and <Name>Cover.astro (Name = its id in PascalCase); without them, its walkthrough
+ * pictures (src/components/visuals) and a plain lacquer cover stand in.
  */
 import type { Project } from '../../data/types';
 import GenericVisual from '../GenericVisual.astro';
-import Byobu from './Byobu.astro';
-import ByobuPanel from './ByobuPanel.astro';
+import Book from './Book.astro';
+import BookSpread from './BookSpread.astro';
 import ChapterTitle from './ChapterTitle.astro';
 
 interface Props {
   project: Project;
   /** 0-based position among the projects. */
   index: number;
-  /** Only the first panel (a project not yet rebuilt in the new style). */
+  /** Only the first spread (a project not yet rebuilt in the new style). */
   preview?: boolean;
 }
 
 const { project, index, preview = false } = Astro.props;
+const pascal = project.id.split('-').map((w) => w[0].toUpperCase() + w.slice(1)).join('');
+type Painting = (props: { scene: string }) => unknown;
+const paintings = import.meta.glob<{ default: Painting }>('../paintings/*Painting.astro', { eager: true });
+const covers = import.meta.glob<{ default: (props: Record<string, never>) => unknown }>('../paintings/*Cover.astro', { eager: true });
+const Painting = paintings[`../paintings/${pascal}Painting.astro`]?.default;
+const Cover = covers[`../paintings/${pascal}Cover.astro`]?.default;
 const visuals = import.meta.glob<{ default: typeof GenericVisual }>('../visuals/*.astro', { eager: true });
 const Visual = visuals[`../visuals/${project.id}.astro`]?.default ?? GenericVisual;
 const demos = import.meta.glob<{ default: (props: { project: Project }) => unknown }>('../demos/*.astro', { eager: true });
 const Demo: ((props: { project: Project }) => unknown) | undefined = preview ? undefined : demos[`../demos/${project.id}.astro`]?.default;
 const steps = preview ? [] : project.steps;
 const titleId = `${project.id}-title`;
-const pad = (n: number) => String(n).padStart(2, '0');
-const total = steps.length + (Demo === undefined ? 0 : 1);
+const more = steps.length + (Demo === undefined ? 0 : 1);
+const words = ['one', 'two', 'three', 'four', 'five', 'six'];
 ---
 
 <section class="place" id={project.id} data-stop data-station={index + 1} aria-labelledby={titleId}>
@@ -39,9 +50,21 @@ const total = steps.length + (Demo === undefined ? 0 : 1);
     <ChapterTitle chapter={index + 1} name={project.name} id={titleId} />
   </div>
 
-  <div class="place__screen" data-stop-anchor>
-    <Byobu labelledby={titleId}>
-      <ByobuPanel>
+  <div class="place__book" data-stop-anchor>
+    <Book labelledby={titleId} cover={project.id}>
+      <Fragment slot="cover">
+        {Cover ? <Cover /> : (
+          <div class="place__cover">
+            <span>Chapter {words[index] ?? index + 1}</span>
+            <strong>{project.name}</strong>
+          </div>
+        )}
+      </Fragment>
+
+      <BookSpread>
+        <Fragment slot="painting">
+          {Painting ? <Painting scene="intro" /> : <div class="place__seal" aria-hidden="true">{project.name.slice(0, 1)}</div>}
+        </Fragment>
         <div class="place__intro">
           <p class="place__name">{project.name}</p>
           <p class="place__summary">{project.summary}</p>
@@ -56,26 +79,30 @@ const total = steps.length + (Demo === undefined ? 0 : 1);
               </a>
             ))}
           </div>
-          {total > 0 && <p class="place__hint">{total} more {total === 1 ? 'panel' : 'panels'}: how it works{Demo ? ', then a live demo' : ''}.</p>}
+          {more > 0 && <p class="place__hint">Turn the page to see how it works{Demo ? ', then watch it run' : ''}.</p>}
         </div>
-      </ByobuPanel>
+      </BookSpread>
 
       {steps.map((step, i) => (
-        <ByobuPanel number={`${pad(i + 1)} / ${pad(total)}`} title={step.title}>
-          <div slot="picture" class="place__picture" data-key={step.key} aria-hidden="true">
-            <Visual project={project} step={step} index={i} />
-          </div>
+        <BookSpread heading={step.title}>
+          <Fragment slot="painting">
+            {Painting ? <Painting scene={step.key} /> : (
+              <div class="place__picture" data-key={step.key} aria-hidden="true">
+                <Visual project={project} step={step} index={i} />
+              </div>
+            )}
+          </Fragment>
           <p>{step.body}</p>
-        </ByobuPanel>
+        </BookSpread>
       ))}
 
       {Demo && (
-        <ByobuPanel number={`${pad(total)} / ${pad(total)}`} title="See it run" demo>
-          <div slot="picture" class="place__demo"><Demo project={project} /></div>
+        <BookSpread heading="See it run" demo>
+          <div slot="painting" class="place__demo"><Demo project={project} /></div>
           <p>A short loop of {project.name} at work, played with made-up sample data.</p>
-        </ByobuPanel>
+        </BookSpread>
       )}
-    </Byobu>
+    </Book>
   </div>
 </section>
 
@@ -87,6 +114,10 @@ const total = steps.length + (Demo === undefined ? 0 : 1);
     padding-block: clamp(4rem, 10vw, 7rem) clamp(2rem, 6vw, 4rem);
   }
 
+  .place__book {
+    width: min(100%, 72rem);
+  }
+
   .place__intro {
     display: grid;
     gap: 1rem;
@@ -95,12 +126,11 @@ const total = steps.length + (Demo === undefined ? 0 : 1);
 
   .place__name {
     margin: 0;
-    font: 700 clamp(1.8rem, 2.6vw, 2.3rem)/1.1 var(--mincho);
+    font: 700 clamp(1.8rem, 3.2cqw, 2.8rem)/1.1 var(--mincho);
   }
 
   .place__summary {
     margin: 0;
-    font-size: 1.05rem;
     line-height: 1.6;
   }
 
@@ -120,16 +150,15 @@ const total = steps.length + (Demo === undefined ? 0 : 1);
   }
 
   .place__hint {
-    margin: 0.5rem 0 0;
+    margin: 0.25rem 0 0;
     color: var(--site-muted);
-    font-size: 0.9rem;
+    font-size: 0.92em;
   }
 
   .place__picture {
     display: grid;
     place-items: center;
     height: 100%;
-    padding: 0.5rem;
   }
 
   .place__picture > :global(*) {
@@ -137,6 +166,44 @@ const total = steps.length + (Demo === undefined ? 0 : 1);
   }
 
   .place__demo {
+    display: grid;
+    grid-template: minmax(0, 1fr) / minmax(0, 1fr);
     height: 100%;
+    overflow: hidden;
+  }
+
+  .place__seal {
+    display: grid;
+    place-items: center;
+    width: 40%;
+    aspect-ratio: 1;
+    margin: auto;
+    border-radius: 50%;
+    background: #a8321f;
+    color: #f7e7c6;
+    font: 700 clamp(2rem, 8cqw, 5rem)/1 var(--mincho);
+  }
+
+  /* A plain lacquer cover, for a project without its own. */
+  .place__cover {
+    display: grid;
+    align-content: center;
+    justify-items: center;
+    gap: 0.6em;
+    height: 100%;
+    padding: 12%;
+    background: linear-gradient(160deg, #2b1418, #4a1d1c 55%, #24100f);
+    color: #e7c58a;
+    text-align: center;
+  }
+
+  .place__cover span {
+    font: 600 0.8rem/1 var(--sans);
+    letter-spacing: 0.3em;
+    text-transform: uppercase;
+  }
+
+  .place__cover strong {
+    font: 700 clamp(1.6rem, 4.5cqw, 3.4rem)/1.1 var(--mincho);
   }
 </style>

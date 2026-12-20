@@ -47,7 +47,7 @@ html[data-stops] [data-stop][data-shown] [data-stop-anchor] {
 
 /* The titles: beside the screen on wide screens, across the top on phones. */
 html[data-stops] .place__title {
-  width: min(38vw, 36rem);
+  width: min(26vw, 30rem);
 }
 
 html[data-stops] .stop-section__title {
@@ -55,18 +55,18 @@ html[data-stops] .stop-section__title {
 }
 
 html[data-stops] .place .chapter__name {
-  font-size: clamp(3rem, 6vw, 6.5rem);
+  font-size: clamp(2.8rem, 4.6vw, 5.6rem);
 }
 
-/* The folding screen keeps clear of the header and its own controls, and fans its
-   folded panels out across its own side of the path. */
-html[data-stops] .place__screen {
-  --byobu-room: 56vw;
-  width: var(--byobu-room);
+/* The book takes the open side of the path, leaving the title its room by the tree, and
+   keeps clear of the header above and the stop bar below. */
+html[data-stops] .place__book {
+  --book-w: min(60vw, 100vw - min(26vw, 30rem) - 12rem, (100svh - 15rem) * 1.5);
+  width: auto;
 }
 
-html[data-stops] .place .byobu {
-  --byobu-panel-h: min(46rem, calc(100svh - 12rem));
+html[data-stops] .place .book {
+  width: calc(var(--book-w) + 2 * var(--rail));
 }
 
 html[data-stops] .stop-section__body {
@@ -111,13 +111,12 @@ html[data-fading] .stop-fade {
     font-size: 1rem;
   }
 
-  html[data-stops] .place__screen {
-    --byobu-room: 100vw;
+  html[data-stops] .place__book {
+    width: 100vw;
   }
 
-  html[data-stops] .place .byobu {
-    --byobu-panel-h: calc(100svh - 17rem);
-    --byobu-panel-w: calc(100vw - 2rem);
+  html[data-stops] .place .book {
+    width: min(100%, 32rem);
   }
 
   html[data-stops] .stop-section__body {
@@ -142,6 +141,11 @@ html[data-stops] :is(#skills, #contact)::before {
 html[data-warming][data-stage="hero"] [data-stop]:not([data-hero]) {
   opacity: 0.02 !important;
   transition: none !important;
+}
+
+/* (The books warm up open, their pages, boards and controls all drawn once.) */
+html[data-warming][data-stage="hero"] .book {
+  --book-open: 1 !important;
 }
 
 html[data-stops] .stop-section .chapter__name {

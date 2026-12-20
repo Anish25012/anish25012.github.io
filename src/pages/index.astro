@@ -3,7 +3,7 @@ import Contact from '../components/Contact.astro';
 import Hero from '../components/Hero.astro';
 import SiteHeader from '../components/SiteHeader.astro';
 import Skills from '../components/Skills.astro';
-import StopDots from '../components/StopDots.astro';
+import StopBar from '../components/StopBar.astro';
 import ProjectPlace from '../components/journey/ProjectPlace.astro';
 import { projects } from '../data/projects';
 import { site } from '../data/site';
@@ -13,13 +13,13 @@ import '../styles/reveal.css';
 import '../styles/stage.css';
 import '../styles/stops.css';
 
-// The stops along the path, for the side dots (the stop controller reads the page itself).
+// The stops along the path after the hero, for the bar of names at the bottom (the stop
+// controller reads the page itself). Short names: "Java", not "Java marking system".
 const stops = [
-  { id: 'top', label: 'Start' },
-  ...projects.map((p) => ({ id: p.id, label: p.name })),
+  ...projects.map((p) => ({ id: p.id, label: p.name.split(' ')[0] })),
   { id: 'skills', label: 'Skills' },
   { id: 'contact', label: 'Contact' },
-];
+].map((s, i) => ({ ...s, index: i + 1 }));
 ---
 <!doctype html>
 <html lang="en-GB">
@@ -51,7 +51,7 @@ const stops = [
       <Skills />
     </main>
     <Contact />
-    <StopDots stops={stops} />
+    <StopBar stops={stops} />
     <div class="stop-fade" aria-hidden="true"></div>
 
     <script>

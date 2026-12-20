@@ -6,6 +6,8 @@ import '@fontsource/zen-old-mincho/latin-700.css';
 import '../styles/fonts-jp.css';
 import '@fontsource-variable/dm-sans';
 import '../styles/hero.css';
+import ScrollHint from './ScrollHint.astro';
+import { projects } from '../data/projects';
 
 const name = 'Anish Joshi';
 // One span per letter, so each can rise in on its own. Spaces become no-break
@@ -94,4 +96,6 @@ const letters = [...name].map((l) => (l === ' ' ? '\u00a0' : l));
     </button>
     <span class="hero__caption hero__caption--night"><span lang="ja">夜</span> · NIGHT</span>
   </div>
+
+  <ScrollHint href={`#${projects[0].id}`} />
 </section>

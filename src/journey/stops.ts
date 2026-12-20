@@ -1,20 +1,20 @@
 import type { Vector3 } from 'three';
-import { mountByobu, type Byobu } from './byobu';
+import { mountBook, type Book } from './book';
 import { createWheelGesture, swipeDirection } from './gesture';
 import { mountPetalTitle, type PetalTitle } from './petaltitle';
 import { setArrive } from './stopparts';
-import { mountStopDots, type StopDots } from '../site/stopdots';
+import { mountStopBar, type StopBar } from '../site/stopbar';
 
 /**
  * The site as a series of stops along the path through the grove: the hero, each
  * project, skills, contact. One scroll gesture, swipe, Page Down or Space flies the
- * camera to the next stop; back goes back one; the side dots and the nav links jump
- * straight to any stop. Input is never held for longer than a flight: a new gesture
+ * camera to the next stop; back goes back one; the bar of stop names at the bottom and
+ * the nav links jump straight to any stop. Input is never held for longer than a flight: a new gesture
  * during one simply retargets it.
  *
  * Each stop (`[data-stop]`, with `data-station` = its station on the camera path) is a
- * fixed layer over the grove. On arrival its title gathers from petals, and its folding
- * screen unfolds (or its plaques swing in, or its slips flutter down); on leaving it
+ * fixed layer over the grove. On arrival its title gathers from petals, and its book
+ * appears and opens (or its plaques swing in, or its slips flutter down); on leaving it
  * fades as the camera flies on. Its parts are placed each frame from points in the 3D
  * scene, so they sit in the grove and drift with it while the camera moves.
  *
@@ -58,7 +58,7 @@ interface Stop {
   title: HTMLElement | null;
   petals: PetalTitle | null;
   anchorEl: HTMLElement | null;
-  byobu: Byobu | null;
+  book: Book | null;
   arriveEls: HTMLElement[];
   focusEl: HTMLElement | null;
   /** When it last arrived (ms), or null while away. */
@@ -66,8 +66,8 @@ interface Stop {
 }
 
 /** Arrival timings, ms after the stop appears. */
-const OPEN_DELAY = 250;
-const OPEN_MS = 850;
+const OPEN_DELAY = 350;
+const OPEN_MS = 1150;
 const ARRIVE_MS = 1300;
 const LANTERN_MS = 900;
 /** Content appears this far through a flight, as the camera settles. */
@@ -85,7 +85,7 @@ export function mountStops(hero: HTMLElement, host: StopsHost, options: { reduce
 
   const stops: Stop[] = [hero, ...document.querySelectorAll<HTMLElement>('main [data-stop], body > [data-stop]')].map((el, i) => {
     const title = el.querySelector<HTMLElement>('[data-chapter]');
-    const byobuEl = el.querySelector<HTMLElement>('[data-byobu]');
+    const bookEl = el.querySelector<HTMLElement>('[data-book]');
     return {
       el,
       id: i === 0 ? 'top' : el.id,
@@ -93,7 +93,7 @@ export function mountStops(hero: HTMLElement, host: StopsHost, options: { reduce
       title,
       petals: title ? mountPetalTitle(title, { night: options.night, light: phone.matches, reducedMotion: options.reducedMotion }) : null,
       anchorEl: el.querySelector<HTMLElement>('[data-stop-anchor]'),
-      byobu: byobuEl ? mountByobu(byobuEl) : null,
+      book: bookEl ? mountBook(bookEl) : null,
       arriveEls: [...el.querySelectorAll<HTMLElement>('[data-ema], [data-slips]')],
       focusEl: el.querySelector<HTMLElement>('h1, h2'),
       arrivedAt: null,
@@ -101,7 +101,7 @@ export function mountStops(hero: HTMLElement, host: StopsHost, options: { reduce
   });
   for (const s of stops.slice(1)) {
     s.petals?.reset();
-    s.byobu?.setOpen(0);
+    s.book?.setOpen(0);
     s.arriveEls.forEach((e) => setArrive(e, 0));
   }
 
@@ -109,8 +109,8 @@ export function mountStops(hero: HTMLElement, host: StopsHost, options: { reduce
   let flying = false;
   let timers: number[] = [];
   const header = document.querySelector<HTMLElement>('.site-header');
-  const dotsEl = document.querySelector<HTMLElement>('[data-stop-dots]');
-  const dots: StopDots | null = dotsEl ? mountStopDots(dotsEl, { onSelect: (i) => go(i, undefined, true) }) : null;
+  const barEl = document.querySelector<HTMLElement>('[data-stop-bar]');
+  const bar: StopBar | null = barEl ? mountStopBar(barEl, { onSelect: (i) => go(i, undefined, true) }) : null;
 
   const calm = () => options.reducedMotion();
 
@@ -119,9 +119,9 @@ export function mountStops(hero: HTMLElement, host: StopsHost, options: { reduce
     if (i === 0) return;
     s.el.dataset.shown = '';
     s.arrivedAt = now;
-    s.byobu?.go(0);
+    s.book?.go(0);
     if (calm()) {
-      s.byobu?.setOpen(1);
+      s.book?.setOpen(1);
       s.arriveEls.forEach((e) => setArrive(e, 1));
     }
     // The petals gather where the title will stand: wait until it has been placed.
@@ -140,14 +140,14 @@ export function mountStops(hero: HTMLElement, host: StopsHost, options: { reduce
       if (s.el.hasAttribute('data-shown') || s.arrivedAt !== left) return;
       s.arrivedAt = null;
       s.petals?.reset();
-      s.byobu?.setOpen(0);
+      s.book?.setOpen(0);
       s.arriveEls.forEach((e) => setArrive(e, 0));
     }, LEAVE_MS + 50);
   }
 
   function mark(i: number) {
     stops.forEach((s, k) => s.el.toggleAttribute('data-current', k === i));
-    dots?.setCurrent(i);
+    bar?.setCurrent(i);
     if (header) header.toggleAttribute('data-hidden', i === 0);
     html.dataset.stop = stops[i].id;
     const hash = i === 0 ? location.pathname + location.search : `#${stops[i].id}`;
@@ -201,7 +201,7 @@ export function mountStops(hero: HTMLElement, host: StopsHost, options: { reduce
   addEventListener('wheel', (e) => {
     if (e.ctrlKey) return; // pinch zoom
     const dy = e.deltaY * (e.deltaMode === 1 ? 40 : e.deltaMode === 2 ? innerHeight : 1);
-    if (Math.abs(e.deltaX) > Math.abs(dy)) return; // sideways: the folding screen's business
+    if (Math.abs(e.deltaX) > Math.abs(dy)) return; // sideways: the book's business
     if (scrollsItself(e.target, dy)) { wheel.reset(); return; }
     const move = wheel.feed(dy, e.timeStamp || performance.now());
     if (move) go(index + move);
@@ -240,9 +240,9 @@ export function mountStops(hero: HTMLElement, host: StopsHost, options: { reduce
       case 'Home': jump = 0; break;
       case 'End': jump = stops.length - 1; break;
       case 'ArrowRight': case 'ArrowLeft': {
-        const byobu = stops[index].byobu;
-        if (!byobu || target?.closest('[data-byobu]')) return;
-        if (e.key === 'ArrowRight' ? byobu.next() : byobu.prev()) e.preventDefault();
+        const book = stops[index].book;
+        if (!book || target?.closest('[data-book]')) return;
+        if (e.key === 'ArrowRight' ? book.next() : book.prev()) e.preventDefault();
         return;
       }
       default: return;
@@ -261,7 +261,7 @@ export function mountStops(hero: HTMLElement, host: StopsHost, options: { reduce
   document.addEventListener('click', (e) => {
     if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
     const a = (e.target as Element).closest<HTMLAnchorElement>('a[href^="#"]');
-    if (!a || a.closest('[data-stop-dots]')) return;
+    if (!a || a.closest('[data-stop-bar]')) return;
     const i = stopFor(decodeURIComponent(a.hash.slice(1)));
     if (i < 0) return;
     e.preventDefault();
@@ -302,7 +302,7 @@ export function mountStops(hero: HTMLElement, host: StopsHost, options: { reduce
         if (s.station >= 1 && s.station <= 3) world?.setPlace(s.station - 1, shownish ? smooth(t / LANTERN_MS) : 0);
         if (!shownish) return;
         if (!calm()) {
-          s.byobu?.setOpen(smooth((t - OPEN_DELAY) / OPEN_MS));
+          s.book?.setOpen(smooth((t - OPEN_DELAY) / OPEN_MS));
           s.arriveEls.forEach((e) => setArrive(e, smooth(t / ARRIVE_MS)));
         }
 
@@ -318,21 +318,24 @@ export function mountStops(hero: HTMLElement, host: StopsHost, options: { reduce
         const h = box?.offsetHeight ?? 0;
         let tx: number; let ty: number; let x: number; let y: number;
         if (small) {
-          // Phones: the title at the top, the screen (or plaques, slips) below it.
+          // Phones: the title at the top, the book (or plaques, slips) below it, clear of
+          // the stop bar.
           tx = (vw - tw) / 2;
           ty = header;
           x = (vw - w) / 2;
-          y = Math.max(ty + th + 12, vh - h - 16);
-        } else if (s.byobu) {
-          // The screen stands on the open side of the path; the title sits by the tree.
-          const half = vw / 2;
-          const lo = side > 0 ? half - w * 0.1 : 24;
-          const hi = side > 0 ? vw - w - 24 : half - w * 0.9;
-          const ax = a && a.ahead ? a.x - w / 2 : (lo + hi) / 2;
-          x = clamp(ax, Math.min(lo, hi), Math.max(lo, hi));
-          const ay = a && a.ahead ? a.y - h * 0.55 : (vh - h) / 2;
-          y = clamp(ay, header + 8, vh - h - 16);
-          tx = side > 0 ? clamp(half / 2 - tw / 2, 24, x - tw - 24) : clamp(half + half / 2 - tw / 2, x + w + 24, vw - tw - 24);
+          y = Math.max(ty + th + 8, vh - h - 64);
+        } else if (s.book) {
+          // The book stands on the open side of the path, as far over as it fits, drifting
+          // a little with its spot in the scene; the title sits by the tree.
+          const edge = Math.max(24, vw * 0.03);
+          const room = vw - tw - edge * 3;
+          const home = side > 0 ? vw - w - edge : edge;
+          const ax = a && a.ahead ? a.x - w / 2 : home;
+          x = side > 0 ? clamp(ax, Math.max(edge, vw - w - edge - Math.max(0, room - w)), vw - w - edge) : clamp(ax, edge, Math.max(edge, room - w + edge));
+          const ay = a && a.ahead ? a.y - h * 0.5 : (vh - h) / 2;
+          // (Clear of the header above and the stop bar below.)
+          y = clamp(ay, header + 8, Math.max(header + 8, vh - h - 72));
+          tx = side > 0 ? clamp((x - tw) / 2, edge, x - tw - edge) : clamp(x + w + (vw - x - w - tw) / 2, x + w + edge, vw - tw - edge);
           ty = clamp(vh * 0.36 - th / 2, header + 8, vh - th - 24);
         } else {
           // Skills and contact: the title above, the plaques or slips at their 3D place below.

@@ -1,12 +1,12 @@
 // @vitest-environment jsdom
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { mountByobu } from './byobu';
+import { mountBook } from './book';
 import { mountStops } from './stops';
 
 vi.mock('./petaltitle', () => ({
   mountPetalTitle: () => ({ reset: vi.fn(), play: vi.fn() }),
 }));
-vi.mock('./byobu', () => ({ mountByobu: vi.fn() }));
+vi.mock('./book', () => ({ mountBook: vi.fn() }));
 
 function screen() {
   return {
@@ -19,7 +19,7 @@ function stop(id: string, station: number, tag = 'section') {
   return `
     <${tag} id="${id}" data-stop data-station="${station}">
       <div data-stop-title><header data-chapter><h2 id="${id}-t">${id.toUpperCase()}</h2></header></div>
-      <div data-stop-anchor>${station <= 2 ? '<div data-byobu></div>' : ''}</div>
+      <div data-stop-anchor>${station <= 2 ? '<div data-book></div>' : ''}</div>
     </${tag}>`;
 }
 
@@ -40,9 +40,9 @@ beforeEach(() => {
       ${stop('skills', 4)}
     </main>
     ${stop('contact', 5, 'footer')}
-    <nav data-stop-dots>
-      ${['top', 'a', 'b', 'skills', 'contact'].map((id, i) =>
-        `<a href="#${id}" data-stop-dot="${i}">${id}</a>`).join('')}
+    <nav data-stop-bar>
+      ${['a', 'b', 'skills', 'contact'].map((id, i) =>
+        `<a href="#${id}" data-stop-bar-item="${i + 1}">${id}</a>`).join('')}
     </nav>`;
 
   // mountStops has no destroy method. Detach its global listeners between fixtures.
@@ -68,7 +68,7 @@ beforeEach(() => {
 function mount(reducedMotion = false) {
   const a = screen();
   const b = screen();
-  vi.mocked(mountByobu).mockReset().mockReturnValueOnce(a).mockReturnValueOnce(b);
+  vi.mocked(mountBook).mockReset().mockReturnValueOnce(a).mockReturnValueOnce(b);
   const travel = vi.fn(() => 1000);
   const stops = mountStops(element('[data-hero]'), { travel }, {
     reducedMotion: () => reducedMotion,
@@ -96,8 +96,8 @@ it('marks the destination immediately, shows it at 62% of the flight and hides i
   expect(stops.index).toBe(1);
   expect(a.hasAttribute('data-current')).toBe(true);
   expect(element('[data-hero]').hasAttribute('data-current')).toBe(false);
-  expect(element('[data-stop-dot="1"]').getAttribute('aria-current')).toBe('location');
-  expect(element('[data-stop-dot="0"]').hasAttribute('aria-current')).toBe(false);
+  expect(element('[data-stop-bar-item="1"]').getAttribute('aria-current')).toBe('step');
+  expect(element('[data-stop-bar-item="2"]').hasAttribute('aria-current')).toBe(false);
   expect(location.hash).toBe('#a');
   expect(history.length).toBe(historyLength);
   expect(element('.site-header').hasAttribute('data-hidden')).toBe(false);
@@ -236,7 +236,7 @@ describe('keyboard navigation', () => {
     expect(travel).not.toHaveBeenCalled();
   });
 
-  it('routes horizontal arrows to the current project screen only', () => {
+  it('routes horizontal arrows to the current project book only', () => {
     const { stops, travel, a, b } = mount();
     stops.go(2);
     expect(press('ArrowRight')).toBe(true);
@@ -340,10 +340,10 @@ describe('links, location and focus', () => {
     expect(travel).not.toHaveBeenCalled();
   });
 
-  it('selects a dot by index and focuses its heading on arrival', () => {
+  it('selects a stop in the bar by index and focuses its heading on arrival', () => {
     const { travel } = mount();
-    const dot = element('[data-stop-dot="2"]');
-    // A different href distinguishes the dot callback from ordinary link handling.
+    const dot = element('[data-stop-bar-item="2"]');
+    // A different href distinguishes the bar's callback from ordinary link handling.
     dot.setAttribute('href', '#a');
     expect(click(dot)).toBe(true);
     expect(travel).toHaveBeenCalledExactlyOnceWith(0, 2, 'flight');

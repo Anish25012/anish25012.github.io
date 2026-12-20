@@ -243,7 +243,7 @@ export function runStage(options: StageOptions): void {
   // burst from a tree in the world.
   document.addEventListener('click', (e) => {
     const target = e.target as Element;
-    if (target.closest('a, button, input, label, [data-fx], [data-hero-seal], p, h1, h2, h3, li, .tag, [data-byobu], [data-ema], [data-slips]')) return;
+    if (target.closest('a, button, input, label, [data-fx], [data-hero-seal], p, h1, h2, h3, li, .tag, [data-book], [data-ema], [data-slips]')) return;
     const x = (e.clientX / innerWidth) * 2 - 1;
     const y = (e.clientY / innerHeight) * -2 + 1;
     if (state === 'hero' && root.contains(target)) hero.click(x, y);

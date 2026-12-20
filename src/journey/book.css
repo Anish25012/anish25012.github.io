@@ -5,6 +5,7 @@
   --site-accent: #a8321f;
   --site-bg: #f4ecdd;
   --site-surface: #fbf6ec;
+  --site-surface-2: #efe4cf;
   --site-line: rgb(42 26 31 / 16%);
   --site-glow: 255 180 92;
   --site-focus: #a8321f;
@@ -109,7 +110,8 @@ html[data-stops] .book {
 html[data-stops] .book__stage {
   position: relative;
   aspect-ratio: 1.5;
-  perspective: 2200px;
+  /* (A long view, so the swinging cover stays near the book.) */
+  perspective: 5200px;
 }
 
 html[data-stops] .book__stage::before {
@@ -162,7 +164,8 @@ html[data-stops] .book__pages {
   position: absolute;
   inset: 1.15% 1.55% 2.5%;
   display: block;
-  perspective: 2200px;
+  /* (A long view: a turning page lifts, but stays within reach of the book.) */
+  perspective: 5200px;
 }
 html[data-stops] .book__spread {
   position: absolute;
@@ -194,14 +197,15 @@ html[data-stops] .book__lid {
   transform-origin: left;
   transform-style: preserve-3d;
   transform: translateZ(2px) rotateY(calc(-180deg * var(--swing)));
-  opacity: calc(1 - var(--reveal));
   pointer-events: none;
 }
 html[data-stops] .book[data-open] .book__lid { display: none; }
+/* (Each face fades on its own: opacity on the lid would flatten it, showing both faces.) */
 html[data-stops] .book__cover, html[data-stops] .book__endpaper {
   inset: 0;
   backface-visibility: hidden;
   overflow: hidden;
+  opacity: calc(1 - var(--reveal));
 }
 html[data-stops] .book__endpaper {
   transform: rotateY(180deg);
@@ -340,12 +344,16 @@ html[data-stops] .book__count {
     width: min(100%, 32rem);
     padding-inline: 0.85rem;
   }
-  html[data-stops] .book__stage { aspect-ratio: auto; height: min(44rem, 100svh - 11rem); }
+  /* (Room above for the title, below for the counter and the stop bar.) */
+  html[data-stops] .book__stage { aspect-ratio: auto; height: min(44rem, 100svh - 21rem); }
   html[data-stops] .book__volume { transform: none; }
   html[data-stops] .book__board--left { display: none; }
   html[data-stops] .book__board--right, html[data-stops] .book__lid { left: 0; }
   html[data-stops] .book__lid { transform: rotateY(calc(-180deg * var(--swing))); }
   html[data-stops] .book__spread { grid-template-rows: 44% minmax(0, 1fr); }
+  /* The opening page is mostly words (and links); the demo is mostly picture. */
+  html[data-stops] .book__spread:first-child { grid-template-rows: 24% minmax(0, 1fr); }
+  html[data-stops] .book__spread[data-demo] { grid-template-rows: 70% minmax(0, 1fr); }
   html[data-stops] .book__pages { overflow: hidden; }
   html[data-stops] .book__copy { padding: 1cqw 8cqw 7cqw; }
   html[data-stops] .book__painting { opacity: 1; }
