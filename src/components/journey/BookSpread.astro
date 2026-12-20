@@ -1,0 +1,17 @@
+---
+interface Props {
+  heading?: string;
+  demo?: boolean;
+}
+
+const { heading, demo = false } = Astro.props;
+---
+<section class="book__spread" data-book-spread data-story-panel data-demo={demo ? '' : undefined}>
+  <div class="book__painting"><slot name="painting" /></div>
+  <div class="book__copy">
+    <div class="book__inner">
+      {heading && <h3 class="book__heading">{heading}</h3>}
+      <div class="book__text"><slot /></div>
+    </div>
+  </div>
+</section>
