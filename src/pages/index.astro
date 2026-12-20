@@ -3,7 +3,7 @@ import Contact from '../components/Contact.astro';
 import Hero from '../components/Hero.astro';
 import SiteHeader from '../components/SiteHeader.astro';
 import Skills from '../components/Skills.astro';
-import Storyboard from '../components/Storyboard.astro';
+import StopDots from '../components/StopDots.astro';
 import ProjectPlace from '../components/journey/ProjectPlace.astro';
 import { projects } from '../data/projects';
 import { site } from '../data/site';
@@ -11,6 +11,15 @@ import '../styles/site.css';
 import '../styles/controls.css';
 import '../styles/reveal.css';
 import '../styles/stage.css';
+import '../styles/stops.css';
+
+// The stops along the path, for the side dots (the stop controller reads the page itself).
+const stops = [
+  { id: 'top', label: 'Start' },
+  ...projects.map((p) => ({ id: p.id, label: p.name })),
+  { id: 'skills', label: 'Skills' },
+  { id: 'contact', label: 'Contact' },
+];
 ---
 <!doctype html>
 <html lang="en-GB">
@@ -37,11 +46,13 @@ import '../styles/stage.css';
     <main>
       <!-- data-world: the area the sakura world shows through (used by the firefly easter egg). -->
       <div id="projects" data-world>
-        {projects.map((project, index) => project.id === 'stealth' ? <ProjectPlace project={project} index={index} /> : <Storyboard project={project} index={index} />)}
+        {projects.map((project, index) => <ProjectPlace project={project} index={index} preview={project.id !== 'stealth'} />)}
       </div>
       <Skills />
     </main>
     <Contact />
+    <StopDots stops={stops} />
+    <div class="stop-fade" aria-hidden="true"></div>
 
     <script>
       import { mountEggs } from '../eggs/index';
@@ -51,7 +62,6 @@ import '../styles/stage.css';
       import { mountHero } from '../hero/main';
       import { mountReveal } from '../site/reveal';
       import { mountHeader } from '../site/theme';
-      import { mountStoryboards } from '../site/storyboard';
       import { mountTilt } from '../fx/tilt';
 
       const root = document.querySelector<HTMLElement>('[data-hero]');
@@ -66,7 +76,6 @@ import '../styles/stage.css';
         window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => sync?.(dayNight.mode));
       }
       mountReveal();
-      mountStoryboards();
       mountTilt();
       mountTextFx();
       mountCursor();

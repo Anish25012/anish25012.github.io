@@ -9,8 +9,8 @@ html[data-stage] .hero__stage {
 }
 
 /* Content sits above the world (and above the veil). */
-html[data-stage] main,
-html[data-stage] #contact {
+html[data-stage]:not([data-stops]) main,
+html[data-stage]:not([data-stops]) #contact {
   position: relative;
   z-index: 1;
 }
@@ -156,8 +156,8 @@ html[data-stage] #contact :is(h2, p) {
 }
 
 /* The page's content waits for the cut to clear, then settles in. */
-html[data-stage="opening"] main,
-html[data-stage="closing"] main {
+html[data-stage="opening"]:not([data-stops]) main,
+html[data-stage="closing"]:not([data-stops]) main {
   opacity: 0;
 }
 

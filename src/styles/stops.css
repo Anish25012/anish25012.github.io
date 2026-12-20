@@ -1,0 +1,135 @@
+/*
+ * The site as stops along the path (src/journey/stops.ts), with the 3D world only
+ * (html[data-stops]). Each stop is a fixed layer over the grove; its title and its
+ * folding screen / plaques / slips are placed on the scene by stops.ts each frame.
+ * Stops that aren't showing stay in the document (fully transparent, no pointer)
+ * so that keyboard users can still Tab into them, which flies there.
+ */
+
+html[data-stops],
+html[data-stops] body {
+  height: 100%;
+  overflow: hidden;
+  overscroll-behavior: none;
+}
+
+html[data-stops] main > [data-world] {
+  display: contents;
+}
+
+html[data-stops] [data-stop]:not([data-hero]) {
+  position: fixed;
+  inset: 0;
+  z-index: 12;
+  margin: 0;
+  padding: 0;
+  max-width: none;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 380ms ease;
+}
+
+html[data-stops] [data-stop][data-shown]:not([data-hero]) {
+  opacity: 1;
+  transition-duration: 520ms;
+}
+
+html[data-stops] [data-stop] :is([data-stop-title], [data-stop-anchor]) {
+  position: absolute;
+  left: 0;
+  top: 0;
+  will-change: transform;
+}
+
+html[data-stops] [data-stop][data-shown] [data-stop-anchor] {
+  pointer-events: auto;
+}
+
+/* The titles: beside the screen on wide screens, across the top on phones. */
+html[data-stops] .place__title {
+  width: min(38vw, 36rem);
+}
+
+html[data-stops] .stop-section__title {
+  width: min(92vw, 56rem);
+}
+
+html[data-stops] .place .chapter__name {
+  font-size: clamp(3rem, 6vw, 6.5rem);
+}
+
+/* The folding screen keeps clear of the header and its own controls. */
+html[data-stops] .place .byobu {
+  --byobu-panel-h: min(46rem, calc(100svh - 12rem));
+}
+
+html[data-stops] .stop-section__body {
+  width: min(94vw, 60rem);
+}
+
+html[data-stops] #contact .closing {
+  padding-top: 1.5rem;
+}
+
+html[data-stops] #contact .horizon {
+  margin-bottom: 0.5rem;
+}
+
+/* Reduced motion: a move is a quiet fade through the page colour. */
+.stop-fade {
+  position: fixed;
+  inset: 0;
+  z-index: 19;
+  background: var(--site-bg);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 260ms ease;
+}
+
+html[data-fading] .stop-fade {
+  opacity: 1;
+}
+
+@media (max-width: 700px) {
+  html[data-stops] .place__title,
+  html[data-stops] .stop-section__title {
+    width: calc(100vw - 2rem);
+  }
+
+  html[data-stops] .place .chapter__name {
+    font-size: clamp(2rem, 9vw, 2.8rem);
+  }
+
+  html[data-stops] .chapter__numeral {
+    margin-bottom: 0.5rem;
+    font-size: 1rem;
+  }
+
+  html[data-stops] .place .byobu {
+    --byobu-panel-h: calc(100svh - 17rem);
+    --byobu-panel-w: calc(100vw - 2rem);
+  }
+
+  html[data-stops] .stop-section__body {
+    width: calc(100vw - 1.5rem);
+    max-height: calc(100svh - 12rem);
+    overflow-y: auto;
+  }
+}
+
+/* The painted paper and the titles' own shade keep text readable: no page-wide wash. */
+html[data-stops] .world-veil {
+  display: none;
+}
+
+/* The old frosted sheets (for the scrolling page) would blur the whole grove behind
+   these full-screen layers: the stops' own paper replaces them. */
+html[data-stops] :is(#skills, #contact)::before {
+  content: none;
+}
+
+/* Painted once, all but invisibly, while the hero is idle (see Stops.warm). */
+html[data-warming][data-stage="hero"] [data-stop]:not([data-hero]) {
+  opacity: 0.02 !important;
+  transition: none !important;
+}

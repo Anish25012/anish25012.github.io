@@ -4,28 +4,25 @@ import type { Tier } from '../hero/types';
 import { on } from '../site/events';
 import { visibleTheme } from '../site/theme';
 import { createCut, type Cut } from './cut';
-import { mountJourney } from '../journey/journey';
+import { mountStops, type Stops, type Travel } from '../journey/stops';
 import type { World } from './world';
 
 /**
- * One fixed canvas behind the whole page. At the top it draws the lakeside hero;
- * once the visitor scrolls on, a samurai cut splits it open (see cut.ts) onto the sakura
- * world, which then follows the page: each section has a station on the camera's
- * path through the grove (see path.ts). Only one of the two scenes draws per frame.
+ * One fixed canvas behind the whole page. At the first stop it draws the lakeside hero;
+ * the first move on splits it open with a samurai cut (see cut.ts) onto the sakura
+ * world, and the camera flies on to the first project. From then on each move between
+ * stops (src/journey/stops.ts) is a flight along the path through the grove (path.ts).
+ * Only one of the two scenes draws per frame.
  *
- * Scrolling is never held for long: the cinematic eases the page down to the
- * projects, but a fast scroll, a key or a link skips it to its end, and a jump
- * straight past the hero (a link, the End key) switches with no cinematic at all.
+ * Nothing waits on the cinematic: a new move during it cuts it short and flies on.
  */
 
 type State = 'hero' | 'opening' | 'world' | 'closing';
 
-/** How long the cinematic takes, in ms. */
-const CLOSE_MS = 1500;
-/** Reduced motion: the hero fades instead of being cut. */
-const FADE_MS = 700;
-/** A scroll gesture bigger than this (px) during the cinematic skips to its end. */
-const SKIP_DISTANCE = 1400;
+/** Back to the hero: the halves slide home over this long (ms). */
+const CLOSE_MS = 900;
+/** Reduced motion: a move is a fade to the page colour and back over this long (ms). */
+const FADE_MS = 560;
 
 export interface StageOptions {
   root: HTMLElement;
@@ -37,7 +34,9 @@ export interface StageOptions {
   mode: () => 'day' | 'night' | 'split';
 }
 
+/** Ease in and out, gently: a walk that sets off and settles. */
 const ease = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2);
+const easeDerivative = (t: number) => (t < 0.5 ? 12 * t * t : 6 * (-2 * t + 2) ** 2 / 2);
 
 export function runStage(options: StageOptions): void {
   const { root, canvas, hero, getTier, setTier } = options;
@@ -53,8 +52,6 @@ export function runStage(options: StageOptions): void {
 
   html.dataset.stage = 'hero';
   let state: State = 'hero';
-  // The projects as places on one walk through the grove (src/journey/journey.ts).
-  const journey = mountJourney();
   let world: World | null = null;
   let cut: Cut | null = null;
   let wantSnapshot = false;
@@ -105,139 +102,117 @@ export function runStage(options: StageOptions): void {
     if (state === 'world') world?.gather((x / innerWidth) * 2 - 1, (y / innerHeight) * -2 + 1);
   });
 
-  // ---- where the page is: which station the camera is at -------------------------
+  // ---- the stops: travelling between them ----------------------------------------
 
-  const sections = () => [
-    ...document.querySelectorAll<HTMLElement>('#projects > section'),
-    document.getElementById('skills'),
-    document.getElementById('contact'),
-  ].filter((e): e is HTMLElement => !!e);
+  /** The camera's place on the path, as a fractional station index. */
+  let viewT = 0;
+  /** A flight along the path: waits `delay` ms, then eases from `from` to `to` over `ms`. */
+  let flight: { from: number; to: number; start: number; delay: number; ms: number } | null = null;
+  /** The cut's reveal, for the camera's push in through the gap. */
+  let intro: { start: number; delay: number; ms: number } | null = null;
+  let flightSpeed = 0;
+  let pending: number[] = [];
+  const later = (ms: number, fn: () => void) => { pending.push(window.setTimeout(fn, ms)); };
+  const clearLater = () => { pending.forEach(clearTimeout); pending = []; };
+  const progress = (a: { start: number; delay: number; ms: number }, now: number) =>
+    Math.min(1, Math.max(0, (now - a.start - a.delay) / Math.max(1, a.ms)));
 
-  const projectsTop = () => (document.getElementById('projects')?.getBoundingClientRect().top ?? innerHeight) + scrollY;
+  const stationOf = (stop: number) => (stop === 0 ? 0 : Number(stopEls()[stop]?.dataset.station ?? stop));
+  const stopEls = () => [root, ...document.querySelectorAll<HTMLElement>('main [data-stop], body > [data-stop]')];
 
-  /** Station 0 (the great tree) when the projects reach the top; station k at the middle of section k. */
-  function stationAt(y: number): number {
-    if (journey) return journey.stationAt(y);
-    const anchors = [projectsTop(), ...sections().map((s) => {
-      const r = s.getBoundingClientRect();
-      return r.top + scrollY + r.height / 2 - innerHeight / 2;
-    })];
-    if (y <= anchors[0]) return 0;
-    for (let i = 0; i < anchors.length - 1; i++) {
-      if (y < anchors[i + 1]) return i + (y - anchors[i]) / Math.max(1, anchors[i + 1] - anchors[i]);
-    }
-    return anchors.length - 1;
-  }
-
-  // Text the petals and fireflies keep off.
-  const TEXT = '.project__head, .story__panel[data-active], .story__nav, #skills .eyebrow, #skills .section-title, #skills .strip, #contact .eyebrow, #contact .section-title, #contact .role, #contact .actions';
-  function textRects() {
-    const out: DOMRect[] = [];
-    for (const el of document.querySelectorAll<HTMLElement>(TEXT)) {
-      const r = el.getBoundingClientRect();
-      if (r.bottom > 0 && r.top < innerHeight && r.width > 0) out.push(r);
-      if (out.length === 8) break;
-    }
-    return out;
-  }
-
-  // ---- the cinematic -------------------------------------------------------------
-
-  /** The page's own eased scroll during the cinematic: waits `delay` ms, then runs `ms`. */
-  let scrollAnim: { from: number; to: number; start: number; delay: number; ms: number } | null = null;
-  let gesture = 0;
-  const animProgress = (now: number) =>
-    scrollAnim ? Math.min(1, Math.max(0, (now - scrollAnim.start - scrollAnim.delay) / scrollAnim.ms)) : 1;
-
-  function open(instant: boolean) {
-    if (state === 'opening' || state === 'world') return;
+  function openHero(to: number, delay: number, ms: number) {
     state = 'opening';
     html.dataset.stage = 'opening';
     root.dataset.sliced = '';
-    if (instant || !cut) {
-      finishOpen();
-      return;
-    }
-    if (motion.matches) {
-      // Reduced motion: straight to the grove, with the hero fading away over it.
-      scrollTo({ top: projectsTop(), behavior: 'instant' });
-      finishOpen(false);
-      cut.fade(FADE_MS);
-      return;
-    }
-    const timing = cut.open();
-    scrollAnim = { from: scrollY, to: projectsTop(), start: performance.now(), delay: timing.hold, ms: timing.reveal };
-    gesture = 0;
+    flight = { from: 0, to, start: performance.now(), delay, ms };
   }
 
-  function finishOpen(hide = true) {
-    if (hide) {
-      cut?.finish();
-      cut?.hide();
-    }
-    scrollAnim = null;
+  function finishOpen() {
+    cut?.finish();
+    cut?.hide();
+    intro = null;
     state = 'world';
     html.dataset.stage = 'world';
-  }
-
-  function close(instant: boolean) {
-    if (state === 'closing' || state === 'hero') return;
-    state = 'closing';
-    html.dataset.stage = 'closing';
-    if (instant || motion.matches) {
-      finishClose();
-      return;
-    }
-    // A fresh picture of the hero (the mode may have changed), then slide the halves home.
-    wantSnapshot = true;
-    scrollAnim = { from: scrollY, to: 0, start: performance.now(), delay: 0, ms: CLOSE_MS };
-    gesture = 0;
   }
 
   function finishClose() {
     cut?.finish();
     cut?.hide();
-    scrollAnim = null;
+    flight = null;
+    intro = null;
+    viewT = 0;
     delete root.dataset.sliced;
     state = 'hero';
     html.dataset.stage = 'hero';
   }
 
-  /** A big scroll gesture, a key or a link during the cinematic: jump to its end. */
-  function skip() {
-    if (scrollAnim) scrollTo({ top: scrollAnim.to, behavior: 'instant' });
-    lastScroll = scrollY;
+  /** How long a flight between two stations takes: about a second, a little more for longer jumps. */
+  const flightMs = (a: number, b: number) => Math.min(1500, 1050 + 160 * Math.max(0, Math.abs(b - a) - 1));
+
+  function travel(from: number, to: number, how: Travel): number {
+    clearLater();
+    const target = stationOf(to);
+    if (how === 'instant') {
+      if (to === 0) finishClose();
+      else {
+        if (state !== 'world') { root.dataset.sliced = ''; finishOpen(); }
+        flight = null;
+        viewT = target;
+      }
+      return 0;
+    }
+    if (how === 'calm') {
+      // Reduced motion: a quiet fade to the page colour and back, the camera moved while hidden.
+      html.dataset.fading = '';
+      later(FADE_MS / 2, () => {
+        if (to === 0) finishClose();
+        else {
+          if (state !== 'world') { root.dataset.sliced = ''; finishOpen(); }
+          flight = null;
+          viewT = target;
+        }
+      });
+      later(FADE_MS, () => { delete html.dataset.fading; });
+      return FADE_MS;
+    }
+    if (to === 0) {
+      // Back to the hero: a fresh picture of it (the mode may have changed), then the halves slide home.
+      if (state === 'hero') return 0;
+      flight = null;
+      intro = null;
+      state = 'closing';
+      html.dataset.stage = 'closing';
+      wantSnapshot = true;
+      later(CLOSE_MS, finishClose);
+      return CLOSE_MS;
+    }
+    if (state === 'hero' || state === 'closing') {
+      if (state === 'closing') { cut?.finish(); cut?.hide(); }
+      if (!cut) {
+        // No picture of the hero yet (a very quick first move): straight into the grove.
+        root.dataset.sliced = '';
+        finishOpen();
+        viewT = 0;
+        flight = { from: 0, to: target, start: performance.now(), delay: 0, ms: flightMs(0, target) };
+        return flight.ms;
+      }
+      // The samurai cut, flowing straight into the flight to the first stop.
+      const timing = cut.open();
+      const ms = timing.reveal + 250 + 160 * Math.max(0, target - 1);
+      viewT = 0;
+      intro = { start: performance.now(), delay: timing.hold, ms: timing.reveal };
+      openHero(target, timing.hold, ms);
+      later(timing.hold + ms, finishOpen);
+      return timing.hold + ms;
+    }
+    // Between stops in the grove (a move during the cut cuts it short and flies on).
     if (state === 'opening') finishOpen();
-    else if (state === 'closing') finishClose();
+    flight = { from: viewT, to: target, start: performance.now(), delay: 0, ms: flightMs(viewT, target) };
+    return flight.ms;
   }
 
-  let lastScroll = scrollY;
-  let lastScrollTime = performance.now();
-  let scrollSpeed = 0;
-  addEventListener('scroll', () => {
-    const now = performance.now();
-    const dy = scrollY - lastScroll;
-    scrollSpeed = (dy / innerHeight) / Math.max(0.001, (now - lastScrollTime) / 1000);
-    lastScroll = scrollY;
-    lastScrollTime = now;
-    if (scrollAnim) return; // our own easing
-    const top = projectsTop();
-    if (state === 'hero' && dy > 0 && scrollY > 2) open(scrollY > innerHeight * 0.9);
-    else if (state === 'world' && dy < 0 && scrollY < top - innerHeight * 0.06) close(scrollY < 2 && top > innerHeight * 0.5 && dy < -innerHeight * 0.5);
-  }, { passive: true });
-
-  addEventListener('wheel', (e) => {
-    if (!scrollAnim) return;
-    gesture += Math.abs(e.deltaY) * (e.deltaMode === 1 ? 40 : 1);
-    if (gesture > SKIP_DISTANCE) skip();
-  }, { passive: true });
-  addEventListener('touchmove', () => { if (scrollAnim) skip(); }, { passive: true });
-  addEventListener('keydown', (e) => {
-    if (scrollAnim && !e.metaKey && !e.ctrlKey && !e.altKey) skip();
-  });
-  document.addEventListener('click', (e) => {
-    if (scrollAnim && (e.target as Element).closest('a[href^="#"]')) skip();
-  }, true);
+  const motionNight = () => visibleTheme(options.mode()) === 'night';
+  const stops: Stops = mountStops(root, { travel }, { reducedMotion: () => motion.matches, night: motionNight });
 
   // ---- pointer and clicks in the world ---------------------------------------------
 
@@ -254,7 +229,7 @@ export function runStage(options: StageOptions): void {
   // burst from a tree in the world.
   document.addEventListener('click', (e) => {
     const target = e.target as Element;
-    if (target.closest('a, button, input, label, [data-fx], [data-hero-seal], p, h1, h2, h3, li, .walk, .tag')) return;
+    if (target.closest('a, button, input, label, [data-fx], [data-hero-seal], p, h1, h2, h3, li, .tag, [data-byobu], [data-ema], [data-slips]')) return;
     const x = (e.clientX / innerWidth) * 2 - 1;
     const y = (e.clientY / innerHeight) * -2 + 1;
     if (state === 'hero' && root.contains(target)) hero.click(x, y);
@@ -269,41 +244,47 @@ export function runStage(options: StageOptions): void {
     last = now;
     if (!motion.matches) sceneTime += delta;
 
-    // Our eased scroll for the cinematic.
-    if (scrollAnim && held) scrollAnim.start += delta * 1000;
-    if (scrollAnim) {
-      const k = animProgress(now);
-      scrollTo({ top: scrollAnim.from + (scrollAnim.to - scrollAnim.from) * ease(k), behavior: 'instant' });
-      lastScroll = scrollY;
-      if (k >= 1) {
-        if (state === 'opening') finishOpen();
-        else if (state === 'closing') finishClose();
-      }
+    // The flight along the path.
+    if (held) {
+      if (flight) flight.start += delta * 1000;
+      if (intro) intro.start += delta * 1000;
+    }
+    flightSpeed = 0;
+    if (flight) {
+      const k = progress(flight, now);
+      viewT = flight.from + (flight.to - flight.from) * ease(k);
+      flightSpeed = ((flight.to - flight.from) * easeDerivative(k)) / (flight.ms / 1000);
+      if (k >= 1) flight = null;
     }
 
     const showWorld = world && (state === 'world' || state === 'opening');
     if (showWorld && world) {
-      world.setView({ t: stationAt(scrollY), lateral: 0 });
+      world.setView({ t: viewT, lateral: 0 });
       // The camera pushes in through the gap as the halves part, easing out into the walk.
-      world.setIntro(state === 'opening' && scrollAnim ? 1 - (1 - animProgress(now)) ** 3 : 1);
-      world.setScrollSpeed(scrollAnim ? 0 : scrollSpeed);
-      scrollSpeed *= 0.9;
+      world.setIntro(state === 'opening' && intro ? 1 - (1 - progress(intro, now)) ** 3 : 1);
+      // The petals swirl in the camera's wake.
+      world.setScrollSpeed(flightSpeed * 0.8);
       world.render(delta, sceneTime);
-      journey?.update(world);
-      world.setTextRects([...(journey?.textRects() ?? []), ...textRects()].slice(0, 8));
+      stops.update(world, now);
+      world.setTextRects(stops.textRects().slice(0, 8));
     } else if (state === 'hero' || state === 'closing' || !world) {
       if (warmWorld && world) {
         warmWorld = false;
         world.setView({ t: 0, lateral: 0 });
         world.setIntro(0);
+        world.precompile();
         world.render(0, sceneTime);
+        later(400, () => stops.warm());
       }
       hero.render(delta, sceneTime);
+      stops.update(null, now);
       if (wantSnapshot) {
         // Right after drawing, while the frame is still in the drawing buffer.
         wantSnapshot = false;
+        const first = !cut;
         cut ??= createCut({ root, canvas, phone: phone.matches });
         cut.capture();
+        if (first && state === 'hero' && !motion.matches) cut.rehearse();
         if (state === 'closing') cut.close(CLOSE_MS);
       }
     }
@@ -354,6 +335,4 @@ export function runStage(options: StageOptions): void {
   pageVisible = true;
   schedule(true);
 
-  // Arriving part-way down the page (a link to #projects, a reload): straight to the world.
-  if (scrollY > innerHeight * 0.5) open(true);
 }

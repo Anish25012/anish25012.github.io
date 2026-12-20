@@ -31,12 +31,12 @@ export const STATIONS: Station[] = [
   { camera: v(0, 1.8, 7), target: v(0, 6.5, -24), via: { camera: v(7.5, 0.3, 0), target: v(3, -1.5, 0) }, tree: { position: v(0, 0, -24), scale: 1, rotation: 0.4, bloom: 1 } },
   // Projects: buds, full bloom, then petals falling, as if spring moves on as you go.
   { camera: v(3, 1.8, -50), target: v(-3, 3.4, -68), tree: { position: v(-5.5, 0, -63), scale: 1.25, rotation: 1.1, bloom: 0.2 } },
-  { camera: v(-3, 1.8, -88), target: v(3, 3.4, -106), tree: { position: v(5.5, 0, -101), scale: 1.25, rotation: 2.6, bloom: 1 } },
-  { camera: v(3, 1.8, -126), target: v(-3, 3.4, -144), tree: { position: v(-5.5, 0, -139), scale: 1.25, rotation: 4.2, bloom: 1.9 } },
-  // Skills: looking up into the canopies.
-  { camera: v(0, 2.4, -160), target: v(0, 9, -190) },
-  // Contact: out to the open sky beyond the grove.
-  { camera: v(0, 1.6, -186), target: v(0, 7, -260) },
+  { camera: v(-3, 2.6, -88), target: v(3, 3.9, -106), tree: { position: v(5.5, 0, -101), scale: 1.25, rotation: 2.6, bloom: 1 } },
+  { camera: v(3, 1.4, -126), target: v(-3, 3.8, -144), tree: { position: v(-5.5, 0, -139), scale: 1.25, rotation: 4.2, bloom: 1.9 } },
+  // Skills: a small clearing with an ema rack beside the path.
+  { camera: v(0, 1.8, -160), target: v(0, 2.9, -178) },
+  // Contact: the torii at the path's end, the open sky beyond.
+  { camera: v(0, 1.5, -186), target: v(0, 4.2, -212) },
 ];
 
 /** How far the camera trucks sideways across a whole storyboard, in metres. */

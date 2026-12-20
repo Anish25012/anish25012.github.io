@@ -7,7 +7,7 @@
  *   impact  a small shake, a ring of light, a light flash, and petals blasted
  *           along the line in the blade's wake;
  *   reveal  the two halves slide apart along the cut and drift back into depth,
- *           uncovering the grove drawn live behind them (about 2 s).
+ *           uncovering the grove drawn live behind them (about 1.5 s in all).
  * Played the other way, the halves slide home and the hero is whole again.
  *
  * The halves are a picture of the hero's last frame (copied once) plus copies of its
@@ -27,6 +27,12 @@ export interface Cut {
   capture(): void;
   /** Play the cut. */
   open(): CutTiming;
+  /**
+   * Play the cut once, all but invisible, while the hero is idle. The first time a
+   * browser draws the blade's glow, the ring and the petals it compiles shaders for
+   * them (about 0.2 s, once per session): this does that before anyone is watching.
+   */
+  rehearse(): void;
   /** Reduced motion: the whole picture simply fades away over `ms`. */
   fade(ms: number): void;
   /** Slide the halves home over `ms`. */
@@ -43,9 +49,10 @@ export interface CutOptions {
   phone: boolean;
 }
 
-const SLASH = 130;
-const STILL = 360;
-const REVEAL = 2000;
+/** About 1.5 s in all: the slash, a short held breath, the impact, then the reveal. */
+const SLASH = 110;
+const STILL = 190;
+const REVEAL = 1150;
 
 interface Line {
   /** A point on the line (the middle of the name), in px. */
@@ -162,6 +169,8 @@ export function createCut({ root, canvas, phone }: CutOptions): Cut {
     fx.replaceChildren();
   }
 
+  let rehearsal = 0;
+
   function track(...anims: Animation[]) {
     running.push(...anims);
   }
@@ -208,7 +217,7 @@ export function createCut({ root, canvas, phone }: CutOptions): Cut {
       const ey = y + dy * speed - dx * scatter + 60 + Math.random() * 80;
       const spin = Math.random() * 720 - 360;
       const scale = 0.7 + Math.random() * 0.9;
-      const duration = 1300 + Math.random() * 1100;
+      const duration = 850 + Math.random() * 550;
       track(petal.animate([
         { transform: `translate3d(${x}px, ${y}px, 0) rotate(0deg) scale(${scale})`, opacity: 0 },
         { opacity: 1, offset: 0.06 },
@@ -223,6 +232,7 @@ export function createCut({ root, canvas, phone }: CutOptions): Cut {
       if (size.width !== innerWidth || size.height !== innerHeight || !halves.length) build();
       overlay.dataset.mode = root.dataset.mode ?? '';
       overlay.style.cssText = root.style.cssText;
+      if (rehearsal) overlay.style.opacity = '0.01';
       for (const h of halves) {
         if (h.shot.width !== canvas.width || h.shot.height !== canvas.height) {
           h.shot.width = canvas.width;
@@ -232,8 +242,25 @@ export function createCut({ root, canvas, phone }: CutOptions): Cut {
       }
     },
 
+    rehearse() {
+      if (!overlay.hidden) return;
+      this.open();
+      overlay.style.opacity = '0.01';
+      rehearsal = window.setTimeout(() => {
+        rehearsal = 0;
+        finish();
+        overlay.hidden = true;
+        overlay.style.opacity = '';
+      }, SLASH + STILL + 200);
+    },
+
     open() {
+      if (rehearsal) {
+        clearTimeout(rehearsal);
+        rehearsal = 0;
+      }
       finish();
+      overlay.style.opacity = '';
       overlay.hidden = false;
       const impact = SLASH + STILL;
 
@@ -281,9 +308,9 @@ export function createCut({ root, canvas, phone }: CutOptions): Cut {
       setTimeout(() => { if (!overlay.hidden) blastPetals(); }, impact);
 
       // The reveal.
-      const reveal = impact + 80;
+      const reveal = impact + 40;
       for (const h of halves) {
-        track(h.el.animate(partFrames(h.side), { duration: REVEAL, delay: reveal, easing: 'cubic-bezier(0.45, 0, 0.2, 1)', fill: 'both' }));
+        track(h.el.animate(partFrames(h.side), { duration: REVEAL, delay: reveal, easing: 'cubic-bezier(0.32, 0, 0.18, 1)', fill: 'both' }));
       }
       return { hold: reveal, reveal: REVEAL };
     },

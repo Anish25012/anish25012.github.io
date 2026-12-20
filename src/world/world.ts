@@ -42,6 +42,7 @@ import { createTextMask } from './glsl';
 import { createWorldPetals } from './petals';
 import { STATIONS, type Station, viewAt, type WorldView } from './path';
 import { createWayLantern } from './waylantern';
+import { createEmaRack, createTorii } from './torii';
 
 /**
  * The sakura world the hero slices open onto: a grove you travel through as the
@@ -62,8 +63,13 @@ export interface World {
   setIntro(amount: number): void;
   /** How far a project's lantern has lit and opened, 0..1 (index 0 = the first project). */
   setPlace(index: number, open: number): void;
-  /** A project's lantern and the point its hanging scroll hangs from, in world space. */
-  placePoints(index: number): { lantern: Vector3; hang: Vector3 } | null;
+  /**
+   * Where a stop's HTML stands in the grove (world space), for path station 1..5: a
+   * project's folding screen stands on the open side of the path, the skills' plaques
+   * hang on the ema rack, the contact slips hang under the torii. `side` is +1 when the
+   * open side is on the camera's right (the title then goes on the left, by the tree).
+   */
+  anchor(station: number): { point: Vector3; side: 1 | -1 } | null;
   /** A world point on screen this frame, in CSS pixels; `ahead` is false behind the camera. */
   project(point: Vector3): { x: number; y: number; ahead: boolean };
   /** Pointer in normalised device coordinates, or null when it leaves. */
@@ -77,6 +83,8 @@ export interface World {
   click(x: number, y: number): boolean;
   /** A short storm of blossom. */
   hanami(): void;
+  /** Compile every material's shaders now (called while the hero still shows). */
+  precompile(): void;
   /** Screen areas (CSS pixels, viewport coordinates) holding text: petals and fireflies keep out. */
   setTextRects(rects: { left: number; top: number; right: number; bottom: number }[]): void;
   /** Gather the fireflies into 灯 near this point (night only). */
@@ -494,21 +502,40 @@ export async function createWorld(res: HeroResources, settings: TierSettings, op
   }
   scene.add(lanterns);
 
-  // The projects' places: a paper lantern on the path at each project's station (on the
-  // side away from its tree), and a point under that tree's canopy for the hanging scroll.
+  // The projects' places: a paper lantern by each project's tree, and a spot on the open
+  // side of the path where its folding screen stands.
   const places = STATIONS.slice(1, 4).map((s, i) => {
     const tree = s.tree!.position;
     const ahead = s.target.clone().sub(s.camera).setY(0).normalize();
-    const side = new Vector3(-ahead.z, 0, ahead.x); // to the camera's right
-    const away = Math.sign(side.dot(tree.clone().sub(s.camera))) || 1; // +1 if the tree is on the right
-    const spot = s.camera.clone().addScaledVector(ahead, 9.5).addScaledVector(side, -away * 2.1).setY(0);
+    const right = new Vector3(-ahead.z, 0, ahead.x);
+    const treeSide = Math.sign(right.dot(tree.clone().sub(s.camera))) || 1; // +1: tree on the right
+    const spot = s.camera.clone().addScaledVector(ahead, 8.5).addScaledVector(right, treeSide * 1.9).setY(0);
     const lantern = createWayLantern({ height: 1.7, seed: i + 1 });
     lantern.group.position.copy(spot);
     lantern.group.lookAt(s.camera.x, 0, s.camera.z);
     scene.add(lantern.group);
-    const hang = tree.clone().lerp(s.camera, 0.12).setY(5.6);
-    return { lantern, spot: spot.clone().setY(1.1), hang, open: 0 };
+    const stand = s.camera.clone().addScaledVector(ahead, 11).addScaledVector(right, -treeSide * 3.4).setY(2.2);
+    return { lantern, stand, side: (-treeSide) as 1 | -1, open: 0 };
   });
+
+  // The skills stop: an ema rack beside the path. The contact stop: a torii at the path's end.
+  const rack = createEmaRack({ width: 3.2 });
+  {
+    const s = STATIONS[4];
+    const ahead = s.target.clone().sub(s.camera).setY(0).normalize();
+    rack.group.position.copy(s.camera).addScaledVector(ahead, 9).setY(0);
+    rack.group.lookAt(s.camera.x, 0, s.camera.z);
+    scene.add(rack.group);
+  }
+  const torii = createTorii({ span: 5 });
+  {
+    const s = STATIONS[5];
+    const ahead = s.target.clone().sub(s.camera).setY(0).normalize();
+    torii.group.position.copy(s.camera).addScaledVector(ahead, 13).setY(0);
+    torii.group.lookAt(s.camera.x, 0, s.camera.z);
+    scene.add(torii.group);
+  }
+  const rackHang = new Vector3();
   const projected = new Vector3();
 
   const petals = createWorldPetals({ uniforms: shared, mask, count: 2400 });
@@ -634,9 +661,17 @@ export async function createWorld(res: HeroResources, settings: TierSettings, op
       const p = places[index];
       if (p) p.open = MathUtils.clamp(open, 0, 1);
     },
-    placePoints(index) {
-      const p = places[index];
-      return p ? { lantern: p.spot, hang: p.hang } : null;
+    anchor(station) {
+      const p = places[station - 1];
+      if (p) return { point: p.stand, side: p.side };
+      if (station === 4) {
+        const hang = rack.group.getObjectByName('hang-area');
+        if (hang) hang.getWorldPosition(rackHang);
+        else rackHang.copy(rack.group.position).setY(1.8);
+        return { point: rackHang, side: 1 };
+      }
+      if (station === 5) return { point: torii.group.position.clone().setY(torii.span * 0.42), side: 1 };
+      return null;
     },
     project(point) {
       projected.copy(point).project(camera);
@@ -665,6 +700,11 @@ export async function createWorld(res: HeroResources, settings: TierSettings, op
       const hit = petals.burstAt(camera, x, y, spots.map((s) => s.position).concat([STATIONS[0].tree!.position]), lastSeconds);
       return hit;
     },
+    precompile() {
+      // Every material in the scene, seen or not: otherwise the props further down the
+      // path compile their shaders mid-flight, the first time they come into view.
+      renderer.compile(scene, camera);
+    },
     hanami() {
       petals.storm(lastSeconds);
     },
@@ -690,7 +730,8 @@ export async function createWorld(res: HeroResources, settings: TierSettings, op
 
       // Ease towards the scrolled-to view, a little faster when far behind.
       const target = viewAt(view);
-      const follow = 1 - Math.exp(-delta * 5);
+      // (Quick enough to follow a camera flight closely, just smoothing its edges.)
+      const follow = 1 - Math.exp(-delta * 11);
       eased.position.lerp(target.position, follow);
       eased.target.lerp(target.target, follow);
       camera.position.copy(eased.position);
@@ -706,6 +747,10 @@ export async function createWorld(res: HeroResources, settings: TierSettings, op
         p.lantern.setOpen(p.open);
         p.lantern.setNight(1 - sunlight.value);
         p.lantern.update(seconds);
+      }
+      for (const prop of [rack, torii]) {
+        prop.setNight(1 - sunlight.value);
+        prop.update(seconds);
       }
 
       const treesMoved = placeTrees();
@@ -725,6 +770,8 @@ export async function createWorld(res: HeroResources, settings: TierSettings, op
     dispose() {
       post.dispose();
       places.forEach((p) => p.lantern.dispose());
+      rack.dispose();
+      torii.dispose();
       petals.dispose();
       fireflies.dispose();
       cutout.targets.forEach((t) => t.dispose());
