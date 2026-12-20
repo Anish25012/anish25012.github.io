@@ -111,6 +111,9 @@ export function runStage(options: StageOptions): void {
   /** The cut's reveal, for the camera's push in through the gap. */
   let intro: { start: number; delay: number; ms: number } | null = null;
   let flightSpeed = 0;
+  /** A transition's companion in the world (the Stealth → Aurora paper crane), 0..1 over `ms`. */
+  let companion: { start: number; ms: number } | null = null;
+  const endCompanion = () => { if (companion) world?.setTransition(null); companion = null; };
   let pending: number[] = [];
   const later = (ms: number, fn: () => void) => { pending.push(window.setTimeout(fn, ms)); };
   const clearLater = () => { pending.forEach(clearTimeout); pending = []; };
@@ -149,8 +152,12 @@ export function runStage(options: StageOptions): void {
   /** How long a flight between two stations takes: about a second, a little more for longer jumps. */
   const flightMs = (a: number, b: number) => Math.min(1500, 1050 + 160 * Math.max(0, Math.abs(b - a) - 1));
 
+  /** Stealth → Aurora: the letter folds into a crane, and the camera follows it down the path. */
+  const CRANE = { lift: 380, fly: 1300, ms: 1900 };
+
   function travel(from: number, to: number, how: Travel): number {
     clearLater();
+    endCompanion();
     const target = stationOf(to);
     if (how === 'instant') {
       if (to === 0) finishClose();
@@ -207,6 +214,13 @@ export function runStage(options: StageOptions): void {
     }
     // Between stops in the grove (a move during the cut cuts it short and flies on).
     if (state === 'opening') finishOpen();
+    if (world && state === 'world' && !flight && Math.abs(viewT - 1) < 0.01 && target === 2) {
+      const now = performance.now();
+      world.beginTransition('crane', 1);
+      companion = { start: now, ms: CRANE.ms };
+      flight = { from: viewT, to: target, start: now, delay: CRANE.lift, ms: CRANE.fly };
+      return CRANE.lift + CRANE.fly;
+    }
     flight = { from: viewT, to: target, start: performance.now(), delay: 0, ms: flightMs(viewT, target) };
     return flight.ms;
   }
@@ -247,6 +261,7 @@ export function runStage(options: StageOptions): void {
     // The flight along the path.
     if (held) {
       if (flight) flight.start += delta * 1000;
+      if (companion) companion.start += delta * 1000;
       if (intro) intro.start += delta * 1000;
     }
     flightSpeed = 0;
@@ -264,6 +279,11 @@ export function runStage(options: StageOptions): void {
       world.setIntro(state === 'opening' && intro ? 1 - (1 - progress(intro, now)) ** 3 : 1);
       // The petals swirl in the camera's wake.
       world.setScrollSpeed(flightSpeed * 0.8);
+      if (companion) {
+        const k = (now - companion.start) / companion.ms;
+        world.setTransition(Math.min(1, k));
+        if (k >= 1) companion = null;
+      }
       world.render(delta, sceneTime);
       stops.update(world, now);
       world.setTextRects(stops.textRects().slice(0, 8));

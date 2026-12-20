@@ -43,6 +43,7 @@ import { createWorldPetals } from './petals';
 import { STATIONS, type Station, viewAt, type WorldView } from './path';
 import { createWayLantern } from './waylantern';
 import { createEmaRack, createTorii } from './torii';
+import { createPaperCrane } from './crane';
 
 /**
  * The sakura world the hero slices open onto: a grove you travel through as the
@@ -85,6 +86,13 @@ export interface World {
   hanami(): void;
   /** Compile every material's shaders now (called while the hero still shows). */
   precompile(): void;
+  /**
+   * A transition's companion between two stops: 'crane' = Stealth's removal letter, which
+   * lifts off the book at `fromStation`, folds into a paper crane and leads the camera
+   * down the path. Then drive it with setTransition(0..1); null ends it (a quick fade).
+   */
+  beginTransition(kind: 'crane', fromStation: number): void;
+  setTransition(progress: number | null): void;
   /** Screen areas (CSS pixels, viewport coordinates) holding text: petals and fireflies keep out. */
   setTextRects(rects: { left: number; top: number; right: number; bottom: number }[]): void;
   /** Gather the fireflies into 灯 near this point (night only). */
@@ -535,6 +543,52 @@ export async function createWorld(res: HeroResources, settings: TierSettings, op
     torii.group.lookAt(s.camera.x, 0, s.camera.z);
     scene.add(torii.group);
   }
+  // The Stealth → Aurora transition's paper crane.
+  const crane = createPaperCrane();
+  crane.setOpacity(0);
+  scene.add(crane.group);
+  let companion: { start: Vector3; k: number; fade: number; ending: boolean } | null = null;
+  const fly = { forward: new Vector3(), right: new Vector3(), lead: new Vector3(), aim: new Vector3() };
+  const faceQ = new Quaternion();
+  const flyQ = new Quaternion();
+  const up = new Vector3(0, 1, 0);
+  const ramp = (x: number) => { const k = MathUtils.clamp(x, 0, 1); return k * k * (3 - 2 * k); };
+
+  function placeCrane(delta: number, seconds: number) {
+    const c = companion;
+    if (!c) return;
+    if (c.ending) c.fade -= delta / 0.3;
+    if (c.k >= 1 || c.fade <= 0) {
+      companion = null;
+      crane.setOpacity(0);
+      return;
+    }
+    const k = c.k;
+    camera.getWorldDirection(fly.forward);
+    fly.right.crossVectors(fly.forward, up).normalize();
+    // Just ahead of the camera and to one side, bobbing a little; at the end it flies
+    // on ahead and up into the blossom, and is gone.
+    const away = ramp((k - 0.8) / 0.2);
+    fly.lead.copy(camera.position)
+      .addScaledVector(fly.forward, 4.4 + away * 8)
+      .addScaledVector(fly.right, 0.75)
+      .addScaledVector(up, 0.15 + 0.08 * Math.sin(seconds * 2.3) + away * 1.8);
+    // (It stays a flat letter until the book has faded from in front of it.)
+    crane.group.position.lerpVectors(c.start, fly.lead, ramp((k - 0.3) / 0.38));
+    // Face on while it's a letter, then turning to fly away down the path.
+    const g = crane.group;
+    g.lookAt(camera.position);
+    faceQ.copy(g.quaternion);
+    fly.aim.copy(g.position).add(fly.forward).addScaledVector(fly.right, -0.4).addScaledVector(up, 0.12);
+    g.lookAt(fly.aim);
+    flyQ.copy(g.quaternion);
+    g.quaternion.slerpQuaternions(faceQ, flyQ, ramp((k - 0.3) / 0.3));
+    g.scale.setScalar(MathUtils.lerp(1.15, 0.5, ramp((k - 0.2) / 0.4)));
+    crane.pose(ramp((k - 0.2) / 0.34), seconds);
+    crane.setNight(1 - sunlight.value);
+    crane.setOpacity(Math.min(1, k / 0.12) * (1 - away) * Math.min(1, c.fade));
+  }
+
   const rackHang = new Vector3();
   const projected = new Vector3();
 
@@ -707,6 +761,8 @@ export async function createWorld(res: HeroResources, settings: TierSettings, op
       // variants for drawing straight to the screen, which the chain doesn't use), with
       // the lanterns lit, since their flames and glows only show once lit.
       places.forEach((p) => p.lantern.setOpen(1));
+      crane.setOpacity(1);
+      crane.pose(1, 0);
       renderer.compile(scene, camera);
       for (let t = 0; t < STATIONS.length; t++) {
         const pose = viewAt({ t, lateral: 0 });
@@ -717,6 +773,19 @@ export async function createWorld(res: HeroResources, settings: TierSettings, op
       camera.position.copy(eased.position);
       camera.lookAt(eased.target);
       places.forEach((p) => p.lantern.setOpen(p.open));
+      crane.setOpacity(0);
+    },
+    beginTransition(kind, fromStation) {
+      if (kind !== 'crane') return;
+      // It lifts off the book: on the line from the camera to the book's stand.
+      const stand = places[fromStation - 1]?.stand ?? eased.target;
+      const start = camera.position.clone().add(stand.clone().sub(camera.position).normalize().multiplyScalar(3.4));
+      companion = { start, k: 0, fade: 1, ending: false };
+    },
+    setTransition(progress) {
+      if (!companion) return;
+      if (progress === null) companion.ending = true;
+      else companion.k = progress;
     },
     hanami() {
       petals.storm(lastSeconds);
@@ -756,6 +825,7 @@ export async function createWorld(res: HeroResources, settings: TierSettings, op
       look.copy(eased.target).setY(eased.target.y + k * 1.6);
       camera.lookAt(look);
 
+      placeCrane(delta, seconds);
       for (const p of places) {
         p.lantern.setOpen(p.open);
         p.lantern.setNight(1 - sunlight.value);
@@ -785,6 +855,7 @@ export async function createWorld(res: HeroResources, settings: TierSettings, op
       places.forEach((p) => p.lantern.dispose());
       rack.dispose();
       torii.dispose();
+      crane.dispose();
       petals.dispose();
       fireflies.dispose();
       cutout.targets.forEach((t) => t.dispose());
