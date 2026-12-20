@@ -49,6 +49,8 @@ export function mountTextFx(doc: Document = document): () => void {
   if (!doc.defaultView) return () => {};
   const win = doc.defaultView;
   const motion = win.matchMedia?.('(prefers-reduced-motion: reduce)');
+  const dark = win.matchMedia?.('(prefers-color-scheme: dark)');
+  const pageRoots: HTMLElement[] = [];
   const listeners = new win.AbortController();
   const options = { passive: true, signal: listeners.signal };
   const petals = createPetals(doc);
@@ -65,6 +67,7 @@ export function mountTextFx(doc: Document = document): () => void {
   function mount(root: HTMLElement) {
     const restore = root.dataset.fx === 'title' ? splitTitle(root) : undefined;
     const hero = root.closest<HTMLElement>('[data-hero]');
+    if (!hero) pageRoots.push(root);
     const ripple = createRipple(root);
     const light = doc.createElement('span');
     const spot = doc.createElement('span');
@@ -219,6 +222,7 @@ export function mountTextFx(doc: Document = document): () => void {
       },
       dispose() {
         reset();
+        if (!hero) root.classList.remove('fx-day');
         light.remove();
         restore?.();
       },
@@ -226,6 +230,16 @@ export function mountTextFx(doc: Document = document): () => void {
   }
 
   const roots = Array.from(doc.querySelectorAll<HTMLElement>('[data-fx]'), mount);
+  function syncTheme() {
+    const theme = doc.documentElement.dataset.theme;
+    const day = theme === undefined ? !dark?.matches : theme === 'day';
+    for (const root of pageRoots) root.classList.toggle('fx-day', day);
+  }
+  const themeObserver = new win.MutationObserver(syncTheme);
+  themeObserver.observe(doc.documentElement, { attributeFilter: ['data-theme'] });
+  dark?.addEventListener?.('change', syncTheme);
+  syncTheme();
+
   function stop() {
     if (frame !== undefined) win.cancelAnimationFrame(frame);
     frame = undefined;
@@ -239,6 +253,8 @@ export function mountTextFx(doc: Document = document): () => void {
   motion?.addEventListener?.('change', onMotionChange);
   return () => {
     listeners.abort();
+    themeObserver.disconnect();
+    dark?.removeEventListener?.('change', syncTheme);
     motion?.removeEventListener?.('change', onMotionChange);
     stop();
     for (const root of roots) root.dispose();

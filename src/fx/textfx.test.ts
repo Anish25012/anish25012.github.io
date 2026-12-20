@@ -50,6 +50,7 @@ describe('text effect limits', () => {
 describe('mountTextFx', () => {
   let cleanup: () => void;
   let motion: EventTarget & { matches: boolean };
+  let dark: EventTarget & { matches: boolean };
   let name: HTMLElement;
   let copies: HTMLElement[];
   const animate = vi.fn(() => ({ cancel: vi.fn() }));
@@ -63,7 +64,8 @@ describe('mountTextFx', () => {
   beforeEach(() => {
     vi.useFakeTimers();
     motion = Object.assign(new EventTarget(), { matches: false });
-    vi.stubGlobal('matchMedia', () => motion);
+    dark = Object.assign(new EventTarget(), { matches: false });
+    vi.stubGlobal('matchMedia', (query: string) => query === '(prefers-color-scheme: dark)' ? dark : motion);
     Object.defineProperty(Element.prototype, 'animate', { configurable: true, value: animate });
     const letter = '<span class="hero__letter"><span data-fx-letter data-fx-index="0">A</span></span>';
     document.body.innerHTML = `
@@ -75,11 +77,44 @@ describe('mountTextFx', () => {
 
   afterEach(() => {
     cleanup();
+    delete document.documentElement.dataset.theme;
     document.body.replaceChildren();
     Reflect.deleteProperty(Element.prototype, 'animate');
     animate.mockClear();
     vi.unstubAllGlobals();
     vi.useRealTimers();
+  });
+
+  it('follows the effective page theme outside the hero and stops on cleanup', async () => {
+    const html = document.documentElement;
+    const title = document.querySelector('h2')!;
+    const isDay = () => title.classList.contains('fx-day');
+    cleanup = mountTextFx();
+    expect(isDay()).toBe(true);
+    expect(name.classList.contains('fx-day')).toBe(false);
+
+    dark.matches = true;
+    dark.dispatchEvent(new Event('change'));
+    expect(isDay()).toBe(false);
+    html.dataset.theme = 'day';
+    await Promise.resolve();
+    expect(isDay()).toBe(true);
+    expect(name.classList.contains('fx-day')).toBe(false);
+
+    html.dataset.theme = 'night';
+    await Promise.resolve();
+    dark.matches = false;
+    dark.dispatchEvent(new Event('change'));
+    expect(isDay()).toBe(false);
+    delete html.dataset.theme;
+    await Promise.resolve();
+    expect(isDay()).toBe(true);
+
+    cleanup();
+    dark.dispatchEvent(new Event('change'));
+    html.dataset.theme = 'day';
+    await Promise.resolve();
+    expect(isDay()).toBe(false);
   });
 
   it('keeps words together, preserves the heading name and restores its text node', () => {

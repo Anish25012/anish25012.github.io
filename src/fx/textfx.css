@@ -2,9 +2,9 @@
   position: relative;
 }
 
-[data-fx="title"],
-[data-fx="tagline"] {
-  min-block-size: 44px;
+[data-fx="title"] {
+  width: fit-content;
+  max-width: 100%;
 }
 
 .fx-word {
@@ -25,27 +25,42 @@
 }
 
 .fx-light {
+  --fx-strength: 22%;
   opacity: 0;
   mix-blend-mode: screen;
   mask-image:
     linear-gradient(transparent, currentColor 24% 76%, transparent),
     linear-gradient(to right, transparent, currentColor 1.25rem calc(100% - 1.25rem), transparent);
   mask-composite: intersect;
-  transition: opacity 480ms var(--ease-out);
+}
+
+/* Keep the sunlight above the page background and behind the dark letters. */
+.fx-day {
+  isolation: isolate;
+}
+
+.fx-day > .fx-light {
+  --fx-strength: 50%;
+  z-index: -1;
+  mix-blend-mode: normal;
 }
 
 .fx-light > span {
   position: absolute;
   inset: 0;
-  background: radial-gradient(ellipse closest-side, rgb(var(--fx-glow, var(--site-glow)) / 22%), transparent);
+  background: radial-gradient(ellipse closest-side, rgb(var(--fx-glow, var(--site-glow)) / var(--fx-strength)), transparent);
 }
 
 @media (prefers-reduced-motion: no-preference) {
+  .fx-light {
+    --fx-strength: 32%;
+    transition: opacity 480ms var(--ease-out);
+  }
+
   .fx-light > span {
     inset: 0 auto auto 0;
     width: clamp(10rem, 3.4em, 25rem);
     height: clamp(5rem, 1.7em, 14rem);
-    background: radial-gradient(ellipse closest-side, rgb(var(--fx-glow, var(--site-glow)) / 32%), transparent);
   }
 }
 
