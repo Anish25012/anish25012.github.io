@@ -194,8 +194,10 @@ export function createPost(options: PostOptions): Post {
   if (options.bloom) {
     finish.push(new BloomEffect({
       mipmapBlur: true,
-      luminanceThreshold: 1.1,
-      luminanceSmoothing: 0.35,
+      // A high, soft threshold: with a hard edge at 1.1 the bright dawn haze round the
+      // sun crossed it in rings, which bloomed into pink and green arcs.
+      luminanceThreshold: 1.5,
+      luminanceSmoothing: 0.9,
       intensity: 0.9,
       radius: 0.78,
       kernelSize: KernelSize.LARGE,

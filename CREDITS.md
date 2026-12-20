@@ -27,7 +27,9 @@ modelled or generated in code in `src/hero/`, and are covered by this repository
 
 ## Fonts
 
-Self-hosted from the [Fontsource](https://fontsource.org) npm packages.
+Self-hosted from the [Fontsource](https://fontsource.org) npm packages. The few Japanese
+characters use a tiny subset of Zen Old Mincho (`public/fonts/`), cut from the
+[Google Fonts](https://github.com/google/fonts/tree/main/ofl/zenoldmincho) release by `scripts/subset-fonts.mjs`.
 
 | Font | Used for | Author | Licence |
 | --- | --- | --- | --- |

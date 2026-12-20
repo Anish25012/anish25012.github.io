@@ -215,6 +215,17 @@ async function fetchTexture(t) {
   }
 }
 
+/** The Fonts section of the current CREDITS.md, so regenerating the assets keeps it. */
+function existingFonts() {
+  try {
+    const text = readFileSync(join(ROOT, 'CREDITS.md'), 'utf8');
+    const at = text.indexOf('## Fonts');
+    return at < 0 ? null : text.slice(at).replace(/\n+$/, '').split('\n').concat('');
+  } catch {
+    return null;
+  }
+}
+
 async function credits(entries) {
   const rows = [];
   for (const e of entries) {
@@ -241,10 +252,8 @@ async function credits(entries) {
     'The floating paper lanterns, the water, the far mountains, the fog and the sakura petals are',
     'modelled or generated in code in `src/hero/`, and are covered by this repository\'s licence.',
     '',
-    '## Fonts',
-    '',
-    'Fonts are listed with their licences once they are added.',
-    '',
+    // Keep the hand-written Fonts section (and anything after it) as it is.
+    ...(existingFonts() ?? ['## Fonts', '']),
   ].join('\n'));
 }
 
