@@ -1,14 +1,23 @@
 ---
-// Hero prototype only. The rest of the site waits for the hero to be approved.
+import Hero from '../components/Hero.astro';
 ---
 <!doctype html>
 <html lang="en-GB">
   <head>
     <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="description" content="Anish Joshi’s 2026 portfolio. Explore the projects I’ve built as I look for analyst roles." />
+    <meta name="color-scheme" content="light dark" />
     <title>Anish Joshi</title>
   </head>
   <body>
-    <p>Hero prototype in progress.</p>
+    <Hero />
+    <main>The rest of the site is coming once the hero is approved.</main>
+
+    <script>
+      import { mountHero } from '../hero/main';
+      const root = document.querySelector<HTMLElement>('[data-hero]');
+      if (root) mountHero(root);
+    </script>
   </body>
 </html>
