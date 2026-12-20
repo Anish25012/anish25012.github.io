@@ -1,0 +1,135 @@
+---
+import '@fontsource-variable/dm-sans';
+import '@fontsource/zen-old-mincho/latin-700.css';
+import '../styles/site.css';
+import '../styles/controls.css';
+import ScrollHint from '../components/ScrollHint.astro';
+import StopBar from '../components/StopBar.astro';
+
+const stops = ['Start', 'Stealth', 'Aurora', 'Java', 'Skills', 'Contact'].map((label, index) => ({
+  label,
+  index,
+  id: index === 0 ? 'top' : label.toLowerCase(),
+}));
+---
+<!doctype html>
+<html lang="en-GB" data-theme="day" data-stops data-stop="top">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="robots" content="noindex" />
+    <title>Stop bar lab</title>
+  </head>
+  <body>
+    <main>
+      <div class="controls">
+        <button type="button" class="button" data-theme-toggle>Switch to night</button>
+        <label><input type="checkbox" checked data-journey /> Journey mode</label>
+      </div>
+      <div class="controls" role="group" aria-label="Preview stop">
+        {stops.map(({ index, label, id }) => (
+          <button type="button" class="button" id={id} data-preview={label}>
+            {index} · {label}
+          </button>
+        ))}
+      </div>
+      <h1 aria-live="polite">Start</h1>
+      <ScrollHint href="#stealth" />
+    </main>
+    <StopBar stops={stops.slice(1)} />
+    <script>
+      import { mountStopBar } from '../site/stopbar';
+
+      const root = document.documentElement;
+      const theme = document.querySelector<HTMLButtonElement>('[data-theme-toggle]')!;
+      const journey = document.querySelector<HTMLInputElement>('[data-journey]')!;
+      const buttons = [...document.querySelectorAll<HTMLButtonElement>('[data-preview]')];
+      const heading = document.querySelector('h1')!;
+      const bar = mountStopBar(document.querySelector<HTMLElement>('[data-stop-bar]')!, {
+        onSelect: show,
+      });
+
+      function show(index: number) {
+        bar.setCurrent(index);
+        root.dataset.stop = buttons[index].id;
+        heading.textContent = buttons[index].dataset.preview!;
+        buttons.forEach((button, i) => {
+          button.classList.toggle('button--primary', i === index);
+          button.setAttribute('aria-pressed', String(i === index));
+        });
+      }
+
+      buttons.forEach((button, i) => button.addEventListener('click', () => show(i)));
+      document.querySelector<HTMLAnchorElement>('[data-scroll-hint]')!.addEventListener('click', (event) => {
+        if (event.button !== 0 || event.ctrlKey || event.metaKey || event.altKey || event.shiftKey) return;
+        event.preventDefault();
+        show(1);
+      });
+      theme.addEventListener('click', () => {
+        const day = root.dataset.theme === 'day';
+        root.dataset.theme = day ? 'night' : 'day';
+        theme.textContent = day ? 'Switch to day' : 'Switch to night';
+      });
+      journey.addEventListener('change', () => root.toggleAttribute('data-stops', journey.checked));
+      show(0);
+    </script>
+  </body>
+</html>
+
+<style>
+  body {
+    --sans: 'DM Sans Variable', system-ui, sans-serif;
+    --mincho: 'Zen Old Mincho', serif;
+    --sky: #9eada3;
+    --mist: #fff0dc;
+    --trees: #51695f;
+    --blossom: #e1b9b5;
+    margin: 0;
+    font-family: var(--sans);
+    background:
+      linear-gradient(var(--site-bg) 0%, transparent 50%),
+      radial-gradient(ellipse 40% 46% at 7% 40%, var(--blossom), transparent),
+      radial-gradient(ellipse 60% 55% at 110% 52%, var(--blossom), transparent),
+      radial-gradient(ellipse 42% 70% at 50% 85%, var(--mist), transparent),
+      linear-gradient(var(--sky) 30%, var(--mist) 60%, var(--trees) 85%);
+  }
+
+  :global(html[data-theme='night']) body {
+    --sky: #393544;
+    --mist: #48333c;
+    --trees: #101d20;
+    --blossom: #724553;
+  }
+
+  main {
+    position: relative;
+    box-sizing: border-box;
+    min-height: 100dvh;
+    padding: 2rem 1rem 11rem;
+    text-align: center;
+  }
+
+  .controls {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    margin-bottom: 1rem;
+  }
+
+  .controls label {
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+    min-height: 44px;
+    accent-color: var(--site-accent);
+    cursor: pointer;
+  }
+
+  h1 {
+    margin: 15vh 0 0;
+    font: 700 clamp(2.5rem, 6vw, 5rem)/1.2 var(--mincho);
+    text-shadow: 0 0 18px var(--site-bg);
+  }
+</style>

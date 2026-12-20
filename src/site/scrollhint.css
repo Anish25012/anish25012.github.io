@@ -1,0 +1,74 @@
+.scroll-hint {
+  position: absolute;
+  z-index: 2;
+  bottom: calc(5.5rem + env(safe-area-inset-bottom));
+  inset-inline: 0;
+  margin-inline: auto;
+  width: max-content;
+  display: grid;
+  justify-items: center;
+  gap: 0.4rem;
+  padding: 0.4rem 0.7rem 0.6rem;
+  color: var(--site-text);
+  font: 600 0.875rem/1.3 var(--sans);
+  letter-spacing: 0.06em;
+  text-decoration: none;
+  text-shadow: 0 0 3px var(--site-bg), 0 0 8px var(--site-bg), 0 0 16px var(--site-bg);
+  animation: hint-appear 200ms ease-out 1.2s backwards;
+}
+
+.scroll-hint:focus-visible {
+  animation: none;
+  outline: 2px solid var(--site-focus);
+  outline-offset: 2px;
+}
+
+.scroll-hint svg {
+  filter: drop-shadow(0 0 3px var(--site-bg));
+}
+
+.scroll-hint__swipe {
+  display: none;
+}
+
+@media (hover: none) and (pointer: coarse) {
+  .scroll-hint__scroll {
+    display: none;
+  }
+
+  .scroll-hint__swipe {
+    display: inline;
+  }
+}
+
+html:not([data-stops]) .scroll-hint {
+  display: none;
+}
+
+html[data-stop]:not([data-stop='top']) .scroll-hint {
+  animation: none;
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transition: opacity 180ms, visibility 0s 180ms;
+}
+
+@keyframes hint-appear {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .scroll-hint svg {
+    animation: hint-bob 1.6s ease-in-out infinite;
+  }
+
+  html[data-stop]:not([data-stop='top']) .scroll-hint svg {
+    animation: none;
+  }
+
+  @keyframes hint-bob {
+    0%, 100% { transform: translateY(0); }
+    50% { transform: translateY(6px); }
+  }
+}
