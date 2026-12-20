@@ -8,11 +8,17 @@ Hero requirements (see `references/notes.md`): realistic, detailed 3D lakeside, 
 
 **Never push, create the GitHub repo or deploy without asking Anish first.**
 
-## Current round (Anish approved the hero, asked for changes on 2026-12-20)
-1. Pill-shaped day/night toggle (sun | moon, glowing thumb that slides with the seam), replacing the corner icon button. Keyboard accessible. **Codex**, branch `codex/toggle`, worktree `../portfolio-wt/toggle`.
-2. Type: 2-3 mockup combinations (Japanese-style serif name + hand-painted brush stroke that draws in + clean sans labels), staged entrance (transform/opacity only, instant with reduced motion), text reacts to day/night (warm lantern glow at night). **Claude.** Mockups on a temporary page `src/pages/type-lab.astro`; Anish picks one, then it's built into the hero and the lab page is deleted.
-3. Tagline: suggest 3-4 options in the reply (no page change; Anish picks later). Don't invent experience.
-4. The jetty's tall frame with the rope loop reads as a gallows: remove the frame/rope so only the deck and mooring posts remain. **Claude.**
+## Current round (Anish approved the hero and asked for changes on 2026-12-20)
+1. **Done, merged:** pill-shaped day/night toggle (`.hero__switch`), written by Codex and reviewed by Claude. The thumb's position and glow are driven by `--seam`. A pointer click on a side goes to that side; the keyboard (Enter/Space) toggles. 73 tests pass. The worktree `../portfolio-wt/toggle` (branch `codex/toggle`, merged) is still there; ask Anish before removing it.
+2. **Done, merged:** the jetty's gallows-like frame (node `modular_wooden_pier_section_05`: tall posts, crossbar, rope loop) is removed in `scripts/fetch-assets.mjs` (`preparePier`). Rebuild with `node scripts/fetch-assets.mjs --skip-download --only-model=modular_wooden_pier`. The fallback stills were re-rendered without it.
+3. **Waiting for Anish to pick:** type mockups at `/type-lab/` (`src/pages/type-lab.astro`, temporary, `noindex`):
+   - A: Shippori Mincho + vermilion brush underline + Manrope labels.
+   - B: Zen Old Mincho on a sumi ink wash + a vermilion 灯 seal + DM Sans labels.
+   - C: Cormorant Garamond + gold brush sweeping under the name + Jost labels, italic tagline.
+
+   Each has an entrance (letters rise/surface/drift, the brush paints itself in via two opposing transforms under a static feathered mask) and a night state (a warm glow copy of the name fades in; the brush recolours). Brushes come from `scripts/make-brushes.mjs` → `public/hero/brush/*.webp`, used as CSS masks. Fonts are self-hosted via `@fontsource` (OFL).
+   **Once Anish picks:** build that variant into `src/components/Hero.astro` + `src/styles/hero.css`. In the split view the night glow should appear only right of the seam (use a transform-driven clip window positioned from `--seam`, not an animated mask). Make sure the entrance starts after `data-ready` or immediately, whichever looks better. Uninstall the unused `@fontsource` packages, delete `type-lab.astro`, and add the fonts to `CREDITS.md`.
+4. **Waiting for Anish to pick:** tagline. The options are in the chat reply; the placeholder stays until then.
 
 ## Status: prototype finished, waiting for Anish's review
 Open it: `npm run build` then `npm run preview`, then http://localhost:4321 (or `npm run dev`).
