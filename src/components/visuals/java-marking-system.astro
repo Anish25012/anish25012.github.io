@@ -1,0 +1,228 @@
+---
+import type { Project, WalkthroughStep } from '../../data/types';
+
+interface Props {
+  project: Project;
+  step: WalkthroughStep;
+  index: number;
+}
+
+const { step } = Astro.props;
+const points = step.points ?? [];
+const scale = points[0]?.match(/\d+$/)?.[0];
+---
+
+{['extract', 'test', 'report'].includes(step.key) ? (
+  <div class="diagram" aria-hidden="true">
+    <svg viewBox="0 0 440 380" stroke-linecap="round" stroke-linejoin="round">
+      {step.key === 'extract' && (
+        <>
+          <!-- The two sides of the zip part above the pull. -->
+          <g class="enter">
+            <rect class="back" x="28" y="107" width="118" height="151" rx="13" transform="rotate(-9 87 183)" />
+            <path class="paper" d="M42 108h75l34 34v114q0 12-12 12H42q-12 0-12-12V120q0-12 12-12Z" />
+            <path class="back" d="M117 108v23q0 11 11 11h23Z" />
+            <path class="ink" stroke-dasharray="3 7" stroke-width="6" d="M86 170v39m9-34v34" />
+            <g class="enter unzip" style="--delay:180ms">
+              <path class="ink" stroke-dasharray="3 7" stroke-width="6" d="M86 161Q84 135 66 111m29 50q2-26 14-50" />
+              <path class="accent" d="M81 158h19l-4 14H85Z" />
+              <rect class="paper outline" x="85" y="166" width="11" height="21" rx="5" />
+            </g>
+            <text x="90" y="244" text-anchor="middle">{points[0]}</text>
+          </g>
+          <g class="enter" style="--delay:290ms">
+            <circle class="accent" cx="146" cy="256" r="23" stroke="var(--site-surface)" stroke-width="4" />
+            <path d="m137 256 6 6 12-13" fill="none" stroke="var(--site-bg)" stroke-width="3" />
+          </g>
+          <g class="enter" style="--delay:380ms">
+            <path class="outline" stroke-dasharray="2 7" d="M166 155q30 0 30-40V96q0-26 28-26" />
+            <path class="outline" d="m217 63 8 7-8 7" />
+            <path class="soft outline" d="M241 85V54q0-6 6-6h14l7 7h19q6 0 6 6v24Z" />
+            <path class="accent" d="M241 64h56l-4 23q-1 5-6 5h-40q-6 0-6-6Z" />
+            <text x="308" y="78">{points[2]}</text>
+            <path class="rule-line" d="M265 104v195q0 12 12 12h13m-25-167q0 12 12 12h13m-25 65q0 12 12 12h13" />
+          </g>
+          {[64, 48, 55].map((width, i) => (
+            <g transform={`translate(290 ${128 + i * 77})`}>
+              <g class="enter file" style={`--delay:${470 + i * 110}ms`}>
+                <rect class="paper" width="139" height="56" rx="11" />
+                <path class="soft outline" d="M18 13h15l8 8v22H18Zm15 0v8h8" />
+                <path class="outline" d="M24 29h11m-11 6h6" />
+                <path class="ink lines" d={`M57 24h${width}M57 35h${width - 20}`} />
+              </g>
+            </g>
+          ))}
+        </>
+      )}
+
+      {step.key === 'test' && (
+        <>
+          <g class="enter">
+            <rect class="back" x="52" y="33" width="336" height="322" rx="20" transform="rotate(-4 220 194)" />
+            <rect class="paper" x="42" y="24" width="356" height="332" rx="20" />
+            <path class="outline" d="m76 51-8 8 8 8m18-16 8 8-8 8m-6-19-6 22" />
+            <text x="116" y="66" class="heading">{points[0]}</text>
+            <path class="rule-line" d="M42 92h356" />
+          </g>
+          <!-- Count up in segments without assigning a student a score. -->
+          {Array.from({ length: 8 }, (_, i) => (
+            <g>
+              <rect class="back" x={246 + i * 16} y="52" width="11" height="16" rx="3" />
+              {i < 6 && <rect class="accent enter" style={`--delay:${340 + i * 80}ms`} x={246 + i * 16} y="52" width="11" height="16" rx="3" />}
+            </g>
+          ))}
+          {[142, 96, 123, 74].map((width, i) => (
+            <g transform={`translate(84 ${122 + i * 56})`}>
+              <g class="enter" style={`--delay:${140 + i * 170}ms`}>
+                <path class="ink lines" d={`M34 0h${width}m14 0h32`} />
+                {i < 3 ? (
+                  <>
+                    <circle class="soft" r="16" />
+                    <path class="outline" d="m-7 0 5 5L7-5" />
+                    <path class="rule-line" d="M-16 28h304" />
+                  </>
+                ) : (
+                  <>
+                    <circle class="accent" r="16" />
+                    <path d="M-5-5 5 5M-5 5 5-5" stroke="var(--site-bg)" stroke-width="2.5" />
+                  </>
+                )}
+              </g>
+            </g>
+          ))}
+          <g class="enter" style="--delay:820ms">
+            <rect class="soft" x="276" y="273" width="96" height="34" rx="17" />
+            <text class="accent" x="324" y="296" text-anchor="middle">−marks</text>
+            <path class="outline" d="M84 315v4q0 8 8 8h9" />
+            <text class="note" x="117" y="333">{points[2]}</text>
+          </g>
+        </>
+      )}
+
+      {step.key === 'report' && (
+        <>
+          <g class="enter">
+            <text class="heading" x="220" y="42" text-anchor="middle">{step.title}</text>
+            <path class="rule-line" d="M220 62v48M72 110V96q0-12 12-12h272q12 0 12 12v14" />
+            <circle class="accent" cx="220" cy="84" r="5" />
+            <path class="outline" d="m66 105 6 6 6-6m136 0 6 6 6-6m136 0 6 6 6-6" />
+          </g>
+          <g class="enter" style="--delay:180ms;--x:36px">
+            <circle class="paper" cx="72" cy="186" r="57" />
+            <circle class="outline dial enter" cx="72" cy="186" r="51" stroke-dasharray="5 4" style="--delay:360ms" />
+            <text class="score" x="72" y="197" text-anchor="middle">/{scale}</text>
+            <text x="72" y="276" text-anchor="middle">{points[0]}</text>
+          </g>
+          <g class="enter" style="--delay:310ms">
+            <rect class="back" x="177" y="134" width="88" height="111" rx="9" transform="rotate(7 220 189)" />
+            <path class="paper" d="M184 129h57l24 24v80q0 9-9 9h-72q-9 0-9-9v-95q0-9 9-9Z" />
+            <path class="back" d="M241 129v16q0 8 8 8h16Z" />
+            <path class="outline" stroke-width="4" d="M192 151h27" />
+            <path class="ink lines" d="M192 171h56m-56 12h56m-56 12h32" />
+            <path class="outline" d="M211 226q22-30 14-9t11 0q-2 10 13 3" />
+            <text x="220" y="276" text-anchor="middle">{points[1]}</text>
+          </g>
+          <g class="enter" style="--delay:440ms;--x:-36px">
+            <rect class="paper" x="310" y="138" width="116" height="96" rx="10" />
+            <path class="back" d="M310 162v-14q0-10 10-10h96q10 0 10 10v14Z" />
+            <path class="rule-line" d="M310 186h116m-116 24h116m-83-72v96m46-96v96" />
+            <g class="enter" style="--delay:700ms">
+              <rect class="soft outline" x="305" y="186" width="126" height="24" rx="4" />
+              <path class="outline" d="M321 198h11m26 0h17m27 0h11" />
+            </g>
+            <text x="368" y="276" text-anchor="middle">{points[2]}</text>
+          </g>
+          <g class="enter" style="--delay:850ms">
+            <rect class="soft" x="93" y="315" width="254" height="46" rx="23" />
+            <path class="outline" d="M119 340a10 10 0 1 0 20 0 10 10 0 1 0-20 0m10-10v-4m-3 0h6m-3 9v5l4 2" />
+            <text class="accent" x="152" y="345">{points[3]}</text>
+          </g>
+        </>
+      )}
+    </svg>
+  </div>
+) : (
+  <ul class="points" aria-hidden="true">
+    {(points.length ? points : [step.title]).map((point, i) => (
+      <li class="enter" style={`--delay:${i * 100}ms`}>{point}</li>
+    ))}
+  </ul>
+)}
+
+<style>
+  .diagram {
+    display: grid;
+    place-items: center;
+    contain: size;
+    width: 100%;
+    height: 100%;
+    background: radial-gradient(closest-side, rgb(var(--site-glow) / 18%), transparent);
+  }
+
+  svg {
+    width: min(100%, 29rem);
+    height: 100%;
+    fill: var(--site-text);
+    font: 600 18px var(--sans);
+  }
+
+  .heading { font-size: 23px; }
+  .score { font: 700 33px var(--mincho); }
+  .note { fill: var(--site-muted); }
+  .accent { fill: var(--site-accent); }
+  .soft { fill: var(--site-accent-soft); }
+
+  .paper, .back, .rule-line {
+    fill: var(--site-surface);
+    stroke: var(--site-line);
+    stroke-width: 1px;
+    vector-effect: non-scaling-stroke;
+  }
+
+  .back { fill: var(--site-surface-2); }
+  .rule-line { fill: none; }
+
+  .outline {
+    stroke: var(--site-accent);
+    stroke-width: 2.4;
+  }
+
+  .ink, .outline:not(.soft, .paper) { fill: none; }
+  .ink { stroke: var(--site-muted); }
+  .lines { stroke-width: 6; opacity: 0.37; }
+
+  .points {
+    display: grid;
+    gap: 0.6rem;
+    width: min(100%, 26rem);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .points li {
+    padding: 0.8rem 1rem;
+    border: 1px solid var(--site-line);
+    border-radius: var(--radius);
+    background: var(--site-surface-2);
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .enter {
+      opacity: 0;
+      transform: translate(var(--x, 0px), 12px);
+      transition: opacity 0.3s var(--ease-out), transform 0.6s var(--ease-out);
+    }
+
+    .unzip { transform: translateY(-36px); }
+    .file { transform: translateX(-42px); }
+    .dial { transform-origin: 72px 186px; transform: rotate(-90deg); }
+
+    :global(.walk__panel[data-active]) .enter {
+      opacity: 1;
+      transform: none;
+      transition-duration: 0.6s, 0.85s;
+      transition-delay: var(--delay, 90ms);
+    }
+  }
+</style>
