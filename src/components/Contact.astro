@@ -5,9 +5,11 @@ const { github, linkedin, email } = site.contact;
 ---
 
 <footer class="section" id="contact" aria-labelledby="contact-title">
-  <div class="horizon" aria-hidden="true" data-reveal>
-    <svg width="120" height="54" viewBox="0 0 120 54">
-      <path d="M42 27a18 18 0 0 1 36 0Z" fill="currentColor" stroke="none" />
+  <div class="horizon" data-reveal>
+    <button type="button" data-sun aria-label="Set the sun">
+      <span aria-hidden="true"></span>
+    </button>
+    <svg width="120" height="54" viewBox="0 0 120 54" aria-hidden="true">
       <path d="M12 27h96M34 33h16m7 0h24M46 39h22m6 0h8M55 45h10" />
     </svg>
   </div>
@@ -85,12 +87,50 @@ const { github, linkedin, email } = site.contact;
   }
 
   .horizon {
+    position: relative;
     display: flex;
     align-items: center;
     justify-content: center;
     margin-bottom: clamp(2rem, 5vw, 4rem);
     color: var(--site-accent);
     background: radial-gradient(ellipse 6rem 50% at center, rgb(var(--site-glow) / 25%), transparent);
+  }
+
+  [data-sun] {
+    position: absolute;
+    width: 44px;
+    height: 44px;
+    border: 0;
+    padding: 0;
+    background: none;
+    color: inherit;
+    cursor: pointer;
+  }
+
+  [data-sun] span {
+    display: block;
+    position: absolute;
+    inset: 0 4px 50%;
+    overflow: hidden;
+  }
+
+  [data-sun] span::before {
+    content: "";
+    display: block;
+    margin-top: 4px;
+    height: 36px;
+    border-radius: 50%;
+    background: currentColor;
+  }
+
+  [data-sun][data-set] span::before {
+    transform: translateY(18px);
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    [data-sun][data-moving] span::before {
+      transition: transform 1.2s ease-in-out;
+    }
   }
 
   .horizon::before,
