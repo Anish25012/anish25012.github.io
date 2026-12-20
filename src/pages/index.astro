@@ -32,7 +32,8 @@ import '../styles/reveal.css';
     <SiteHeader />
     <Hero />
     <main>
-      <div id="projects">
+      <!-- data-world: the area the sakura world shows through (used by the firefly easter egg). -->
+      <div id="projects" data-world>
         {projects.map((project, index) => <Walkthrough project={project} index={index} />)}
       </div>
       <Skills />

@@ -8,3 +8,6 @@ dist/
 assets-src/
 test-results/
 playwright-report/
+
+# Scratch output from Codex tasks (screenshots, temporary builds)
+.codex-tmp/
