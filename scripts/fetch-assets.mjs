@@ -147,6 +147,40 @@ async function prepareTree(gltf) {
 }
 
 /**
+ * The environment maps only feed soft, image-based light (the water's mirror is a
+ * separate render), so a small one looks the same and downloads ~10x faster.
+ */
+const ENV_WIDTH = 256;
+
+/** Box-filters an equirectangular HDR down to `width` and writes it as flat RGBE. */
+function writeSmallEnv(source, target, width) {
+  const buf = readFileSync(source);
+  const { width: W, height: H, data } = new HDRLoader().setDataType(FloatType)
+    .parse(buf.buffer.slice(buf.byteOffset, buf.byteOffset + buf.byteLength));
+  const f = W / width;
+  const height = Math.round(H / f);
+  const header = Buffer.from(`#?RADIANCE\nFORMAT=32-bit_rle_rgbe\n\n-Y ${height} +X ${width}\n`, 'ascii');
+  const out = Buffer.alloc(width * height * 4);
+  for (let y = 0; y < height; y++) for (let x = 0; x < width; x++) {
+    const sum = [0, 0, 0];
+    for (let dy = 0; dy < f; dy++) for (let dx = 0; dx < f; dx++) {
+      // HDRLoader returns rows bottom-up; RGBE files list them top-down.
+      const i = ((H - 1 - (y * f + dy)) * W + x * f + dx) * 4;
+      for (let k = 0; k < 3; k++) sum[k] += data[i + k];
+    }
+    const rgb = sum.map((v) => v / (f * f));
+    const max = Math.max(...rgb);
+    const o = (y * width + x) * 4;
+    if (max < 1e-32) continue;
+    const e = Math.ceil(Math.log2(max * 1.000001));
+    const scale = 256 / 2 ** e;
+    for (let k = 0; k < 3; k++) out[o + k] = Math.min(255, Math.floor(rgb[k] * scale));
+    out[o + 3] = e + 128;
+  }
+  writeFileSync(target, Buffer.concat([header, out]));
+}
+
+/**
  * Crops the band of sky the camera can see out of the 8k panorama, centred on the
  * brightest point (the sun or moon), and stores it as an 8-bit JPEG with a Reinhard
  * curve so the shader can undo it and get HDR values back for bloom.
@@ -160,7 +194,7 @@ async function buildSky(s) {
     await download(files.hdri['8k'].hdr.url, hdr8k);
   }
   mkdirSync(join(OUT, 'sky'), { recursive: true });
-  copyFileSync(hdr1k, join(OUT, 'sky', `${s.key}_env.hdr`));
+  writeSmallEnv(hdr1k, join(OUT, 'sky', `${s.key}_env.hdr`), ENV_WIDTH);
 
   const loader = new HDRLoader().setDataType(FloatType);
   const buf = readFileSync(hdr8k);

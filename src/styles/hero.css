@@ -92,13 +92,16 @@ main {
   opacity: 1;
 }
 
-.hero__fallback,
+/* The stills are rendered from the scene. They show at once on every tier, and on
+   the 3D tiers the live scene fades in over them at its first frame, so a first
+   visit never waits on a blank gradient while assets load and shaders compile. */
 .hero[data-tier="fallback"] .hero__canvas {
   display: none;
 }
 
-.hero[data-tier="fallback"] .hero__fallback {
-  display: block;
+.hero[data-ready]:not([data-tier="fallback"]) .hero__fallback {
+  opacity: 0;
+  visibility: hidden;
 }
 
 .hero__fallback img {
@@ -538,6 +541,10 @@ main {
 @media (prefers-reduced-motion: no-preference) {
   .hero__canvas {
     transition: opacity 800ms ease-out;
+  }
+
+  .hero__fallback {
+    transition: opacity 900ms ease-out, visibility 0s linear 900ms;
   }
 
   .hero__copy::before,

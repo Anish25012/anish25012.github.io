@@ -17,8 +17,8 @@ const letters = [...name].map((l) => (l === ' ' ? '\u00a0' : l));
   <div class="hero__stage">
     <canvas class="hero__canvas" data-hero-canvas aria-hidden="true"></canvas>
     <div class="hero__fallback" data-hero-fallback aria-hidden="true">
-      <img class="hero__fallback-day" src="/hero/fallback/day.webp" decoding="async" alt="" />
-      <img class="hero__fallback-night" src="/hero/fallback/night.webp" decoding="async" alt="" />
+      <img class="hero__fallback-day" src="/hero/fallback/day.webp" fetchpriority="high" decoding="async" alt="" />
+      <img class="hero__fallback-night" src="/hero/fallback/night.webp" fetchpriority="high" decoding="async" alt="" />
     </div>
   </div>
 
