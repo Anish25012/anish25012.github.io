@@ -22,6 +22,15 @@ Anish's checkpoint-4 feedback: the cut and journey are great; the project format
 - Codex (running, worktrees under `../portfolio-wt/`, briefs in the session scratchpad `briefs/`): `codex/book` (book.ts/.css/.test.ts, Book.astro, BookSpread.astro: mechanics, API like the byobu's: `mountBook(el) → {count,index,go,next,prev,setOpen,destroy}`); `codex/paintings` (StealthCover.astro, StealthPainting.astro scenes intro/local/request/replies/escalate/repeat, paintings.css); `codex/stopbar` (StopBar.astro + stopbar.ts `mountStopBar(el,{onSelect}) → {setCurrent,destroy}`, ScrollHint.astro).
 - Claude: the paper crane in the world (fold morph + flight leading the camera) and a per-transition hook in `stage.travel`, integration (ProjectPlace → Book, stops.ts uses the book and the bar, index.astro), verification.
 
+### Progress (2026-12-20, 23:05)
+- Done and verified (check 0 errors, 258 tests, build OK; Playwright at 2560×1440 day/night and 390×844 phone):
+  - `src/world/crane.ts` + world.ts `beginTransition('crane', 1)` / `setTransition(k|null)` + stage.ts `CRANE` (Stealth → Aurora only, when at rest at Stealth): the letter (canvas texture: ink lines + seal) lifts off the book, folds into an origami crane (11 triangles morphing from a fan over the sheet), flaps and leads the camera down the path, then flies off. Depth written with `AlwaysDepth` so the haze leaves it crisp.
+  - Books integrated: `ProjectPlace.astro` (spread 1 = summary/tags/links; a spread per step; demo spread; paintings/cover from `src/components/paintings/<Pascal>Painting.astro` / `<Pascal>Cover.astro`, else the old visuals and a plain cover), `stops.ts` (book instead of byobu, bar instead of dots, book layout on the open side), `stops.css` sizes, hero `ScrollHint`, `StopBar` in index.astro.
+  - Fixes: page-turn and cover perspective (5200px), cover faces fade separately, `--site-surface-2` in the book's token reset (demo status pill), phone heights, books warmed open on the hero, world warm-up when opening at a #stop, plain page no sideways scroll.
+  - Corner drag/click, arrows, keys, bar, reduced motion, fallback, keyboard trail all checked.
+- Codex hit its usage limit at 22:47 (resets 23:49). Book and stop bar were complete enough to merge; the paintings task had made only `StealthCover.astro`. Queued to resume at ~23:52 (background `briefs/resume.sh`): `paintings2` (StealthPainting + paintings.css) in `../portfolio-wt/paintings`, `book2` (book.test.ts + lab) in `../portfolio-wt/book`.
+- Next: review and merge paintings (drop lab pages), check the Stealth spreads with real paintings, rebuild dist for the phone preview, report checkpoint 5 to Anish.
+
 ## Sixth round: stops along the path, checkpoint 4 (2026-12-20 night). Branch `claude/world`; nothing pushed
 Anish's checkpoint-3 feedback: the cut was too long and scrolling to unroll a scroll was tiring. Rebuilt around how a recruiter uses the site: impressive moments between projects, instantly readable at each project, never stuck. Stealth is the checkpoint; **show Anish before doing Aurora and Java. Do not merge to main or push.**
 
