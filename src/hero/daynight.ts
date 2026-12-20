@@ -152,10 +152,18 @@ export function createDayNight(options: DayNightOptions): DayNight {
     change(mode === 'night' ? 'day' : 'night');
   }
 
-  function onClick(this: HTMLElement) {
+  function onClick(this: HTMLElement, event: MouseEvent) {
     const action = this.dataset.daynight;
-    if (action === 'toggle') toggle();
-    else if (action === 'day' || action === 'night') change(action);
+    if (action === 'toggle') {
+      const side = event.detail > 0 && event.target instanceof Element
+        ? event.target.closest<HTMLElement>('[data-daynight-side]')?.dataset.daynightSide
+        : undefined;
+      if (side === 'day' || side === 'night') {
+        if (side !== mode) change(side);
+      } else {
+        toggle();
+      }
+    } else if (action === 'day' || action === 'night') change(action);
   }
 
   function onMotionChange(event: { matches: boolean }) {

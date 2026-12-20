@@ -54,7 +54,10 @@ function setup(options: Pick<DayNightOptions, 'storage' | 'duration'> = {}, redu
   root.innerHTML = `
     <button data-daynight="day" hidden>Day</button>
     <button data-daynight="night" hidden>Night</button>
-    <button data-daynight="toggle"></button>
+    <button data-daynight="toggle">
+      <span data-daynight-side="day"></span>
+      <span data-daynight-side="night"></span>
+    </button>
   `;
   const day = root.querySelector<HTMLButtonElement>('[data-daynight="day"]')!;
   const night = root.querySelector<HTMLButtonElement>('[data-daynight="night"]')!;
@@ -220,6 +223,44 @@ describe('seam motion', () => {
 });
 
 describe('hero controls', () => {
+  it.each(['night', 'day'] as const)('selects %s from split on a pointer click on that side', (mode) => {
+    const { controller, toggle, clock } = setup();
+    const side = toggle.querySelector(`[data-daynight-side="${mode}"]`)!;
+    side.dispatchEvent(new MouseEvent('click', { bubbles: true, detail: 1 }));
+    expect(controller.mode).toBe(mode);
+    clock.step(900);
+    expect(controller.seam).toBe(seamFor(mode));
+  });
+
+  it('ignores clicks on the day side while moving to day and after settling', () => {
+    const { controller, toggle, clock, onModeChange } = setup();
+    const side = toggle.querySelector('[data-daynight-side="day"]')!;
+    controller.set('day');
+    clock.step(450);
+    side.dispatchEvent(new MouseEvent('click', { bubbles: true, detail: 1 }));
+    expect(clock.cancelRaf).not.toHaveBeenCalled();
+    clock.step(450);
+    side.dispatchEvent(new MouseEvent('click', { bubbles: true, detail: 1 }));
+    expect(controller.mode).toBe('day');
+    expect(onModeChange).toHaveBeenCalledExactlyOnceWith('day');
+    expect(clock.pending.size).toBe(0);
+  });
+
+  it('toggles on a keyboard click even when the target is a side', () => {
+    const { controller, toggle } = setup();
+    const side = toggle.querySelector('[data-daynight-side="day"]')!;
+    side.dispatchEvent(new MouseEvent('click', { bubbles: true, detail: 0 }));
+    expect(controller.mode).toBe('night');
+    toggle.click();
+    expect(controller.mode).toBe('day');
+  });
+
+  it('toggles on a pointer click between the sides', () => {
+    const { controller, toggle } = setup();
+    toggle.dispatchEvent(new MouseEvent('click', { bubbles: true, detail: 1 }));
+    expect(controller.mode).toBe('night');
+  });
+
   it('toggles split → night → day → night and uses the full crossing time', () => {
     const { controller, toggle, clock, onModeChange } = setup();
     expect(controller.mode).toBe('split');

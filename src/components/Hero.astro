@@ -14,20 +14,25 @@ import '../styles/hero.css';
   <span class="hero__decoration" lang="ja" aria-hidden="true">湖畔の灯</span>
 
   <button
-    class="hero__button hero__toggle"
+    class="hero__switch"
     type="button"
     data-daynight="toggle"
     aria-label="Switch to night"
     aria-pressed="false"
   >
-    <svg class="hero__icon hero__moon" viewBox="0 0 24 24" aria-hidden="true">
-      <path d="M20.8 14A9 9 0 0 1 10 3.2 9 9 0 1 0 20.8 14Z" />
-      <path d="M17 3v5m-2.5-2.5h5M21 9v2m-1-1h2" />
-    </svg>
-    <svg class="hero__icon hero__sun" viewBox="0 0 24 24" aria-hidden="true">
-      <circle cx="12" cy="12" r="5" />
-      <path d="M12 1v3m0 16v3M1 12h3m16 0h3M4.2 4.2l2.1 2.1m11.4 11.4 2.1 2.1M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1" />
-    </svg>
+    <span class="hero__switch-thumb" aria-hidden="true"></span>
+    <span class="hero__switch-side" data-daynight-side="day" aria-hidden="true">
+      <svg class="hero__icon" viewBox="0 0 24 24">
+        <circle cx="12" cy="12" r="5" />
+        <path d="M12 1v3m0 16v3M1 12h3m16 0h3M4.2 4.2l2.1 2.1m11.4 11.4 2.1 2.1M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1" />
+      </svg>
+    </span>
+    <span class="hero__switch-side" data-daynight-side="night" aria-hidden="true">
+      <svg class="hero__icon" viewBox="0 0 24 24">
+        <path d="M20.8 14A9 9 0 0 1 10 3.2 9 9 0 1 0 20.8 14Z" />
+        <path d="M17 3v5m-2.5-2.5h5M21 9v2m-1-1h2" />
+      </svg>
+    </span>
   </button>
 
   <div class="hero__copy">

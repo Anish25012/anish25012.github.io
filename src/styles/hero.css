@@ -194,7 +194,8 @@ main {
   background: linear-gradient(currentColor, transparent);
 }
 
-.hero__button {
+.hero__button,
+.hero__switch {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -209,7 +210,8 @@ main {
 }
 
 @supports (backdrop-filter: blur(1px)) {
-  .hero__button {
+  .hero__button,
+  .hero__switch {
     background: rgb(38 17 30 / 66%);
     backdrop-filter: blur(12px);
   }
@@ -219,7 +221,8 @@ main {
   border-color: var(--amber);
 }
 
-.hero__button:focus-visible {
+.hero__button:focus-visible,
+.hero__switch:focus-visible {
   outline: 3px solid var(--ivory);
   outline-offset: 3px;
   box-shadow: 0 0 0 7px var(--plum);
@@ -235,17 +238,73 @@ main {
   stroke-linejoin: round;
 }
 
-.hero__toggle {
+.hero__switch {
+  --t: clamp(0, (1.06 - var(--seam)) / 1.12, 1);
+  --travel: 60px;
   position: absolute;
   top: calc(var(--edge) + env(safe-area-inset-top));
   right: calc(var(--edge) + env(safe-area-inset-right));
-  width: 50px;
+  justify-content: space-between;
+  width: calc(44px + var(--travel));
+  height: 44px;
+  padding: 0;
+}
+
+.hero__switch-thumb {
+  position: absolute;
+  left: 3px;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 50% 42%, var(--amber), var(--rose));
+  transform: translateX(calc(var(--t) * var(--travel)));
+  opacity: 0.86;
+}
+
+.hero__switch:hover .hero__switch-thumb,
+.hero__switch:focus-visible .hero__switch-thumb {
+  opacity: 1;
+}
+
+.hero__switch-thumb::before,
+.hero__switch-thumb::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+}
+
+.hero__switch-thumb::before {
+  background: radial-gradient(circle at 50% 42%, var(--amber), #d77448 57%, var(--peach) 78%);
+  box-shadow: inset 0 0 4px var(--amber), 0 0 9px var(--peach), 0 0 20px rgb(255 177 138 / 55%);
+  opacity: calc(1 - var(--t));
+}
+
+.hero__switch-thumb::after {
+  background: radial-gradient(circle at 50% 42%, var(--peach), #80617b 42%, #565779 62%, #bbcbea 78%);
+  box-shadow: inset 0 0 5px #dce5ff, 0 0 9px #a6b7ec, 0 0 20px rgb(152 173 243 / 55%);
+  opacity: var(--t);
+}
+
+.hero__switch-side {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 42px;
+  height: 100%;
+  opacity: calc(1 - 0.45 * var(--t));
+}
+
+.hero__switch-side[data-daynight-side="night"] {
+  opacity: calc(0.55 + 0.45 * var(--t));
+}
+
+.hero__switch .hero__icon {
+  filter: drop-shadow(0 1px 2px var(--plum));
 }
 
 .hero [hidden],
-.hero:not([data-mode="split"]) .hero__choice,
-.hero:not([data-mode="night"]) .hero__sun,
-.hero[data-mode="night"] .hero__moon {
+.hero:not([data-mode="split"]) .hero__choice {
   display: none;
 }
 
