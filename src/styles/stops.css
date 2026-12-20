@@ -182,3 +182,8 @@ html[data-stops] .chapter {
 html[data-stops] .chapter::before {
   will-change: opacity;
 }
+
+/* The plain scrolling page: the hero name's wide glow must not make it scroll sideways. */
+html:not([data-stops]) body {
+  overflow-x: clip;
+}
