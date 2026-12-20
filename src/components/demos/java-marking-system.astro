@@ -1,0 +1,172 @@
+---
+import type { Project } from '../../data/types';
+import Frame from './shared/Frame.astro';
+
+interface Props { project: Project }
+
+const classes = ['Game', 'Room', 'Character', 'Item', 'Direction', 'Parser'];
+const categories = ['Goal', 'Time', 'Look', 'Items', 'Characters', 'Rooms', 'Take', 'Cook'];
+const failure = "Test failed: 'cook' should be an option for the user, marks deducted -2";
+const columns = [
+  ['Login', 'demo042'], ['Marks', '98'], ['GoalTest', '10/10'], ['TimeTest', '15/15'],
+  ['LookTest', '10/10'], ['ItemTest', '10/10'], ['CharTest', '15/15'], ['RoomTest', '15/15'],
+  ['TakeTest', '15/15'], ['CookTest', '8/10'],
+];
+const steps = [
+  `Validate submission.zip containing the game/ folder with ${classes.join(', ')}.`,
+  'Enter the login demo042 at the console and extract the files.',
+  `Run projectTesting separately. It checks ${categories.join(', ')}.`,
+  failure,
+  'PDF/demo042.pdf shows the final mark of 98. 30/31 tests were successful.',
+  `studentMarks.xlsx records ${columns.map(([name, value]) => name + ' ' + value).join(', ')}.`,
+];
+---
+
+<Frame project={Astro.props.project} description="Java marking system checks a submission and marks it in a separate run" steps={steps}>
+  <svg slot="symbol" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+    <rect x="2" y="4" width="20" height="16" rx="3"/><path d="m6 9 3 3-3 3m6 0h5"/>
+  </svg>
+  <div class="terminal" data-live data-until="9.8">
+    <div data-until="4.5">
+      <strong>1 · Validate and extract</strong>
+      <div class="console">
+        <div class="tree">
+          <b>submission.zip</b>
+          <div>└─ game/</div>
+          <div class="files">{classes.map(name => <span>{name}.java</span>)}</div>
+        </div>
+        <div class="prompt">
+          <div>please enter students login</div>
+          <b data-from="1.35">&gt; demo042</b>
+          <div data-from="2.55">files are successfully extracted</div>
+        </div>
+      </div>
+    </div>
+    <div data-from="4.5">
+      <strong>2 · Run projectTesting separately</strong>
+      <div class="log">
+        <b>JUnit · projectTesting</b>
+        <div class="checks">
+          {categories.map((category, i) => (
+            <span data-from={4.95 + 0.34 * i}><b>{i === 7 ? '×' : '✓'}</b> {category}</span>
+          ))}
+        </div>
+        <div data-from="7.55" class="error">{failure}</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="results" data-from="9.8">
+    <div class="summary" data-still>1 · Validate and extract submission.zip<br/>2 · Run projectTesting separately</div>
+    <div class="pdf">
+      <div class="filename">
+        <svg viewBox="0 0 24 24"><path d="M5 2h9l5 5v15H5zM14 2v6h5M8 12h8m-8 4h6"/></svg>
+        PDF/demo042.pdf
+      </div>
+      <div class="paper">
+        <strong>Feedback for COMP5200</strong>
+        <div>{failure}</div>
+        <div>The final mark is <b>98</b></div>
+        <div>30/31 tests were successful</div>
+      </div>
+    </div>
+    <div data-from="11.6">
+      <div class="filename">
+        <svg viewBox="0 0 24 24"><rect x="2" y="3" width="20" height="18" rx="2"/><path d="M2 9h20M2 15h20M9 9v12"/></svg>
+        studentMarks.xlsx
+      </div>
+      <div class="sheet">
+        {columns.map(([name, value]) => <div><b>{name}</b><span>{value}</span></div>)}
+      </div>
+    </div>
+  </div>
+</Frame>
+
+<style>
+  .terminal, .results {
+    position: absolute;
+    inset: 5cqh 5cqw;
+    font: 400 1em/1.55 Consolas, 'Courier New', monospace;
+  }
+  .terminal {
+    background: var(--site-surface);
+    border-radius: var(--radius);
+    border: 1px solid var(--site-line);
+    box-shadow: 0 6px 24px #150d1214;
+  }
+  .terminal > div { position: absolute; inset: 0; display: grid; grid-template-rows: auto 1fr; }
+  .terminal strong {
+    font-family: var(--sans, system-ui, sans-serif);
+    padding: 2cqh 3cqw;
+    border-bottom: 1px solid var(--site-line);
+  }
+  .console, .log { display: grid; gap: 2cqh; padding: 3cqw; align-content: center; }
+  .console { grid-template-columns: 2fr 3fr; align-items: center; }
+  .files { padding-left: 1.7em; display: grid; }
+  .terminal b, .filename svg { color: var(--site-accent); }
+  .prompt { line-height: 1.9; }
+  .log { gap: 3.5cqh; }
+  .checks { display: grid; grid-template-columns: repeat(2, 1fr); line-height: 1.8; }
+  .error { border-left: 2px solid var(--site-accent); padding-left: 1em; }
+  .results {
+    inset: 2cqh 3cqw;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-evenly;
+    font: 500 max(12px, 0.9em)/1.35 var(--sans, system-ui, sans-serif);
+  }
+  .filename { display: flex; gap: 0.5em; align-items: center; font-weight: 650; margin-bottom: 1cqh; }
+  .filename svg { width: 1.2em; fill: none; stroke: currentColor; stroke-width: 2; }
+  .paper {
+    padding: 2.8cqh 3cqw;
+    font: 400 1.1em/1.45 Arial, sans-serif;
+    color: #281f24;
+    background: #fffdf8;
+    box-shadow: 0 3px 16px #150d121a;
+    border-left: 4px solid #b83c28;
+  }
+  .paper strong { font-size: 1.35em; }
+  .paper div:first-of-type { margin-block: 0.5em; }
+  .sheet {
+    display: grid;
+    grid-template-columns: repeat(10, 1fr);
+    background: var(--site-surface);
+    font-size: clamp(12px, 1.85cqw, 14px);
+    text-align: center;
+    font-variant-numeric: tabular-nums;
+    border: 1px solid var(--site-line);
+    border-radius: 6px;
+    overflow: hidden;
+  }
+  .sheet > div + div { border-left: 1px solid var(--site-line); }
+  .sheet b, .sheet span { display: block; padding-block: 1.4cqh; }
+  .sheet b { background: var(--site-surface-2); font-weight: 600; }
+
+  /* Wrap the same row in column order so every heading stays with its score. */
+  @container (width < 675px) {
+    .sheet { grid-template-columns: repeat(5, 1fr); }
+    .sheet b, .sheet span { padding-block: 0.6cqh; }
+  }
+  @container (width < 570px) {
+    .terminal { inset: 3cqh 4cqw; }
+    .console { grid-template-columns: 1fr; }
+    .files { grid-template-columns: 1fr 1fr; padding-left: 1em; }
+    .prompt { line-height: 1.55; }
+  }
+  @container (width < 355px) {
+    .sheet { grid-template-columns: repeat(4, 1fr); }
+    .sheet > div:nth-child(-n+2) { grid-column: span 2; }
+    .results { inset-inline: 2cqw; }
+  }
+  @container (height < 440px) {
+    .results { inset-block: 1cqh; line-height: 1.2; }
+    .paper { font-size: 1em; line-height: 1.25; padding-block: 1.8cqh; }
+    .paper div:first-of-type { margin-block: 0.25em; }
+    .sheet b, .sheet span { padding-block: 0.35cqh; }
+    .log { gap: 1.5cqh; }
+  }
+  @container (width > 470px) and (height < 380px) {
+    .console { grid-template-columns: 2fr 3fr; }
+    .files { grid-template-columns: 1fr; }
+  }
+</style>
