@@ -9,6 +9,19 @@ Hero requirements (see `references/notes.md`): realistic, detailed 3D lakeside, 
 
 **The hero is approved (2026-12-20). Now building the rest of the site.**
 
+## Seventh round: books, obvious navigation, personal transitions (started 2026-12-20). Branch `claude/world`; nothing pushed
+Anish's checkpoint-4 feedback: the cut and journey are great; the project format and how obvious the navigation is aren't. **Checkpoint 5 = Stealth's book + the Stealth→Aurora crane; show Anish before doing the rest. Don't merge to main or push.**
+
+### The brief (summarised)
+1. Each project is a 3D illustrated book that appears in the grove after the petal title and opens. Own cover per project (Stealth: dark, wax seal; Aurora: flowing colour and sound; Java: a bound exam paper). Every spread = one step: big animated painting (left), short heading + 1–2 lines (right). Headings brush in with ink; body fades in fast. Last spread = live demo, autoplaying when visible. All content from the fact sheets (`src/data/projects.ts`); text real HTML.
+2. Navigation obvious: hero "scroll to begin" hint with a bobbing arrow; on books glowing page-turn arrows on both edges, "Page 2 of 6" counter, click the corner to turn, drag the corner like a real page, arrow keys and swipes; a small labelled bottom bar (Stealth, Aurora, Java, Skills, Contact) replacing the side dots.
+3. Personal transitions: Stealth→Aurora the removal letter folds into a paper crane and the camera follows it; Aurora→Java a ribbon of sound waves, petals pulse to a beat; Java→Skills marked sample papers blow like petals to the ema plaques; Skills→Contact plaque ribbons stream to the torii with lanterns lighting one by one. Short flights, never lock input.
+4. Keep: day/night, 60 fps, phone (one page at a time, swipe to turn), reduced motion (fades, no flights), keyboard, plain fallback.
+
+### Split
+- Codex (running, worktrees under `../portfolio-wt/`, briefs in the session scratchpad `briefs/`): `codex/book` (book.ts/.css/.test.ts, Book.astro, BookSpread.astro: mechanics, API like the byobu's: `mountBook(el) → {count,index,go,next,prev,setOpen,destroy}`); `codex/paintings` (StealthCover.astro, StealthPainting.astro scenes intro/local/request/replies/escalate/repeat, paintings.css); `codex/stopbar` (StopBar.astro + stopbar.ts `mountStopBar(el,{onSelect}) → {setCurrent,destroy}`, ScrollHint.astro).
+- Claude: the paper crane in the world (fold morph + flight leading the camera) and a per-transition hook in `stage.travel`, integration (ProjectPlace → Book, stops.ts uses the book and the bar, index.astro), verification.
+
 ## Sixth round: stops along the path, checkpoint 4 (2026-12-20 night). Branch `claude/world`; nothing pushed
 Anish's checkpoint-3 feedback: the cut was too long and scrolling to unroll a scroll was tiring. Rebuilt around how a recruiter uses the site: impressive moments between projects, instantly readable at each project, never stuck. Stealth is the checkpoint; **show Anish before doing Aurora and Java. Do not merge to main or push.**
 
