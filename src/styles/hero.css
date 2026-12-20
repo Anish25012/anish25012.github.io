@@ -212,12 +212,13 @@ main {
   opacity: 0.8;
 }
 
-/* The glow window starts at the seam (with a soft edge) and the inner layer moves
-   back by the same amount, so the glowing copy lines up with the name and only shows
-   on the night side. main.ts sets --hero-w and --name-x in pixels. */
+/* Two glow windows, one each side of the seam, each with a soft edge at the seam.
+   The window moves with the seam and its inner layer moves back by the same amount,
+   so the glowing copy stays aligned with the name. main.ts sets --hero-w and --name-x
+   in pixels. Transforms only. */
 .hero__glow {
   --edge-w: calc(var(--hero-w, 100vw) * 0.12);
-  --offset: calc(var(--seam) * var(--hero-w, 100vw) - var(--name-x, 0px) - var(--edge-w) / 2);
+  --seam-x: calc(var(--seam) * var(--hero-w, 100vw) - var(--name-x, 0px));
   position: absolute;
   z-index: 2;
   inset: -0.5em auto -0.5em 0;
@@ -225,8 +226,20 @@ main {
   overflow: hidden;
   pointer-events: none;
   transform: translateX(var(--offset));
+}
+
+/* Night: the window starts at the seam and runs right. */
+.hero__glow--night {
+  --offset: calc(var(--seam-x) - var(--edge-w) / 2);
   -webkit-mask-image: linear-gradient(to right, transparent, #000 var(--edge-w));
   mask-image: linear-gradient(to right, transparent, #000 var(--edge-w));
+}
+
+/* Day: the window ends at the seam and runs left. */
+.hero__glow--day {
+  --offset: calc(var(--seam-x) + var(--edge-w) / 2 - var(--hero-w, 100vw) * 2);
+  -webkit-mask-image: linear-gradient(to left, transparent, #000 var(--edge-w));
+  mask-image: linear-gradient(to left, transparent, #000 var(--edge-w));
 }
 
 .hero__glow-inner {
@@ -238,9 +251,22 @@ main {
 .hero__title--glow {
   /* A block, not inline-block: an inline box would sit on a line and shift down. */
   width: max-content;
-  /* Warm, not neon: the letters stay crisp and the light spills softly around them. */
+}
+
+/* Warm, not neon: the letters stay crisp and the light spills softly around them. */
+.hero__glow--night .hero__title--glow {
   color: #fff0dc;
   text-shadow: 0 0 0.06em rgb(255 180 92 / 70%), 0 0 0.3em rgb(255 138 61 / 42%), 0 0 0.9em rgb(255 122 42 / 22%);
+}
+
+/* Golden sunlight: paler and yellower than the lanterns. */
+.hero__glow--day .hero__title--glow {
+  color: #fff6e6;
+  text-shadow: 0 0 0.06em rgb(255 222 150 / 62%), 0 0 0.32em rgb(255 196 104 / 36%), 0 0 1em rgb(255 176 80 / 18%);
+}
+
+[data-fx-letter] {
+  display: inline-block;
 }
 
 .hero__seal {

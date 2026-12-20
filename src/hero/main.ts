@@ -39,6 +39,8 @@ export function mountHero(root: HTMLElement, onModeChange?: (mode: DayNight['mod
     measure();
   }
 
+  mountSealRepaint(root);
+
   if (tier === 'fallback' || !canvas) return dayNight;
   const fallBack = (reason: unknown) => {
     console.warn('Hero: showing the still images instead of 3D.', reason);
@@ -52,6 +54,27 @@ export function mountHero(root: HTMLElement, onModeChange?: (mode: DayNight['mod
     .then((hero) => run(root, canvas, hero, () => tier, (next) => { tier = next; root.dataset.tier = next; }))
     .catch(fallBack);
   return dayNight;
+}
+
+/**
+ * Hovering (or tapping) the 灯 seal re-paints the ink wash behind the name: the same
+ * two opposing slides as the entrance. Not with reduced motion, and not while a
+ * re-paint is still running.
+ */
+function mountSealRepaint(root: HTMLElement): void {
+  const seal = root.querySelector<HTMLElement>('[data-hero-seal]');
+  const move = root.querySelector<HTMLElement>('.hero__wash-move');
+  const ink = root.querySelector<HTMLElement>('.hero__wash-ink');
+  if (!seal || !move || !ink || typeof move.animate !== 'function') return;
+  const motion = window.matchMedia('(prefers-reduced-motion: reduce)');
+  const timing: KeyframeAnimationOptions = { duration: 1100, easing: 'cubic-bezier(0.55, 0.1, 0.25, 1)' };
+  let running: Animation | undefined;
+  const repaint = () => {
+    if (motion.matches || running?.playState === 'running') return;
+    running = move.animate([{ transform: 'translateX(-100%)' }, { transform: 'none' }], timing);
+    ink.animate([{ transform: 'translateX(100%)' }, { transform: 'none' }], timing);
+  };
+  seal.addEventListener('pointerenter', repaint);
 }
 
 type HeroScene = Awaited<ReturnType<typeof import('./scene').createHeroScene>>;

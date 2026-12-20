@@ -45,25 +45,33 @@ const letters = [...name].map((l) => (l === ' ' ? '\u00a0' : l));
 
   <div class="hero__copy">
     <p class="hero__label">PORTFOLIO · 2026</p>
-    <div class="hero__name" data-hero-name>
+    <div class="hero__name" data-hero-name data-fx="name">
       <!-- A sumi ink wash, painted left to right by two opposing transforms. -->
       <div class="hero__wash" aria-hidden="true">
         <div class="hero__wash-move"><div class="hero__wash-ink"></div></div>
       </div>
       <h1 class="hero__title" aria-label={name}>
-        {letters.map((l, i) => <span class="hero__letter" style={`--i:${i}`} aria-hidden="true">{l}</span>)}
+        {letters.map((l, i) => <span class="hero__letter" style={`--i:${i}`} aria-hidden="true"><span data-fx-letter data-fx-index={i}>{l}</span></span>)}
       </h1>
-      <!-- The lantern glow on the name. The window is clipped to the night side of the seam. -->
-      <div class="hero__glow" aria-hidden="true">
+      <!-- The light on the name: golden sunlight on the day side of the seam, lantern
+           glow on the night side. Each window is clipped at the seam and travels with it. -->
+      <div class="hero__glow hero__glow--day" aria-hidden="true">
         <div class="hero__glow-inner">
           <p class="hero__title hero__title--glow">
-            {letters.map((l, i) => <span class="hero__letter" style={`--i:${i}`}>{l}</span>)}
+            {letters.map((l, i) => <span class="hero__letter" style={`--i:${i}`}><span data-fx-letter data-fx-index={i}>{l}</span></span>)}
           </p>
         </div>
       </div>
-      <span class="hero__seal" lang="ja" aria-hidden="true">灯</span>
+      <div class="hero__glow hero__glow--night" aria-hidden="true">
+        <div class="hero__glow-inner">
+          <p class="hero__title hero__title--glow">
+            {letters.map((l, i) => <span class="hero__letter" style={`--i:${i}`}><span data-fx-letter data-fx-index={i}>{l}</span></span>)}
+          </p>
+        </div>
+      </div>
+      <span class="hero__seal" lang="ja" aria-hidden="true" data-hero-seal>灯</span>
     </div>
-    <p class="hero__intro">I like turning messy data into something people can use. Here's what I've built.</p>
+    <p class="hero__intro" data-fx="tagline">I like turning messy data into something people can use. Here's what I've built.</p>
   </div>
 
   <div class="hero__controls">
