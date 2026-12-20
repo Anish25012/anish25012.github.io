@@ -81,14 +81,18 @@ void mainImage( const in vec4 inputColor, const in vec2 uv, const in float depth
   #ifdef VOLUMETRIC
     // Low mist over the water: march a few steps through drifting noise.
     float reach = min( sky ? 160.0 : dist, 160.0 );
-    float stepLen = reach / 8.0;
+    float stepLen = reach / float( MIST_STEPS );
     float jitter = hash13( vec3( gl_FragCoord.xy, uTime ) );
     float mist = 0.0;
-    for ( int i = 0; i < 8; i++ ) {
+    for ( int i = 0; i < MIST_STEPS; i++ ) {
       vec3 p = uCamPos + dir * ( ( float( i ) + jitter ) * stepLen );
       float layer = exp( - max( p.y, 0.0 ) / 1.6 );
       vec3 q = p * vec3( 0.045, 0.16, 0.045 ) + vec3( uTime * 0.03, 0.0, uTime * 0.012 );
-      float wisps = smoothstep( 0.35, 0.85, noise3( q ) * 0.65 + noise3( q * 2.7 ) * 0.35 );
+      #if MIST_STEPS > 4
+        float wisps = smoothstep( 0.35, 0.85, noise3( q ) * 0.65 + noise3( q * 2.7 ) * 0.35 );
+      #else
+        float wisps = smoothstep( 0.3, 0.8, noise3( q ) );
+      #endif
       mist += layer * wisps * stepLen;
     }
     optical += mist * uMist;
@@ -118,6 +122,8 @@ export interface AtmosphereOptions {
   sunDirection: Vector3;
   moonDirection: Vector3;
   volumetric: boolean;
+  /** Ray-march steps for the low mist (8 by default; fewer is cheaper and simpler). */
+  mistSteps?: number;
 }
 
 /** Height fog, low mist and the seam glow, in one full-screen pass. */
@@ -128,7 +134,7 @@ export class AtmosphereEffect extends Effect {
     const { shared } = options;
     super('AtmosphereEffect', atmosphereShader, {
       attributes: EffectAttribute.DEPTH,
-      defines: options.volumetric ? new Map([['VOLUMETRIC', '1']]) : undefined,
+      defines: options.volumetric ? new Map([['VOLUMETRIC', '1'], ['MIST_STEPS', String(options.mistSteps ?? 8)]]) : undefined,
       uniforms: new Map<string, Uniform>([
         ['uInvProj', new Uniform(new Matrix4())],
         ['uCamWorld', new Uniform(new Matrix4())],

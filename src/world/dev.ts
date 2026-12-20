@@ -1,10 +1,11 @@
 import type { TierSettings } from '../hero/quality';
 import type { HeroScene } from '../hero/scene';
+import { Vector2 } from 'three';
 import { createWorld } from './world';
 
 /** Development only (?view=world): the world in the hero canvas, driven from the console as window.world. */
 export async function devWorld(root: HTMLElement, canvas: HTMLCanvasElement, hero: HeroScene, settings: TierSettings): Promise<void> {
-  const world = await createWorld(hero.resources, settings, { nearTrees: 6, fireflies: 260, reducedMotion: () => false });
+  const world = await createWorld(hero.resources, settings, { nearTrees: 6, fireflies: 260, reducedMotion: () => false, postOff: new URLSearchParams(location.search).get('off')?.split(',') });
   const params = new URLSearchParams(location.search);
   world.setView({ t: Number(params.get('t') ?? 0), lateral: Number(params.get('lat') ?? 0) });
   if (params.get('mode') === 'night') world.setMode('night', false);
@@ -36,6 +37,28 @@ export async function devWorld(root: HTMLElement, canvas: HTMLCanvasElement, her
   let seconds = 0;
   const frames: number[] = [];
   Object.assign(window, { world, worldFrames: frames });
+  /** Renders n frames back to back, waiting for the GPU after each: real cost per frame in ms. */
+  const bench = (n = 60) => {
+    const gl = hero.renderer.getContext();
+    const pixel = new Uint8Array(4);
+    world.render(1 / 60, seconds);
+    gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, pixel);
+    const start = performance.now();
+    for (let i = 0; i < n; i++) {
+      world.render(1 / 60, seconds + i / 60);
+      gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, pixel);
+    }
+    return (performance.now() - start) / n;
+  };
+  const info = () => {
+    const buffer = hero.renderer.getDrawingBufferSize(new Vector2());
+    return {
+      screen: `${screen.width}x${screen.height}`, devicePixelRatio, css: `${innerWidth}x${innerHeight}`,
+      tier: root.dataset.tier, pixelRatio: hero.renderer.getPixelRatio(), buffer: `${buffer.x}x${buffer.y}`,
+      settings,
+    };
+  };
+  Object.assign(window, { worldBench: bench, worldInfo: info });
   const loop = (now: number) => {
     const delta = Math.min(0.1, (now - last) / 1000);
     last = now;
