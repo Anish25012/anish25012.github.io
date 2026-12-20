@@ -1,0 +1,36 @@
+---
+import '../../journey/book.css';
+
+interface Props {
+  labelledby?: string;
+  cover?: string;
+}
+
+const { labelledby, cover } = Astro.props;
+---
+<div class="book" data-book data-cover={cover} role="group" aria-roledescription="book" aria-labelledby={labelledby}>
+  <div class="book__stage">
+    <div class="book__volume">
+      <div class="book__board book__board--right" aria-hidden="true"></div>
+      <div class="book__board book__board--left" aria-hidden="true"></div>
+      <div class="book__pages"><slot /></div>
+      <div class="book__lid" aria-hidden="true" inert>
+        <div class="book__cover"><slot name="cover" /></div>
+        <div class="book__endpaper"></div>
+      </div>
+      <span class="book__corner" data-book-corner="prev" aria-hidden="true"></span>
+      <span class="book__corner" data-book-corner="next" aria-hidden="true"></span>
+    </div>
+  </div>
+  {(['prev', 'next'] as const).map(direction => (
+    <button type="button" class="book__arrow" aria-label={direction === 'prev' ? 'Previous page' : 'Next page'}
+      data-book-prev={direction === 'prev' ? '' : undefined}
+      data-book-next={direction === 'next' ? '' : undefined}>
+      <svg viewBox="0 0 44 56" aria-hidden="true" fill="currentColor">
+        <path d="M7 3 14 6Q27 13 39 26L38 31Q25 39 8 54L10 49 5 52Q12 40 29 28L15 14 17 18 6 7 11 9Z"/>
+        <path d="M9 44Q16 35 26 29L19 35ZM18 6Q28 11 36 22L29 15Z"/>
+      </svg>
+    </button>
+  ))}
+  <span class="book__count" data-book-count aria-live="polite" aria-atomic="true"></span>
+</div>
