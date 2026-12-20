@@ -65,8 +65,6 @@ test.describe('phone tap targets', () => {
     const link = page.locator(homeLink);
     await expect(link).toBeInViewport();
     const height = await link.evaluate(el => el.getBoundingClientRect().height);
-    // The header name has no vertical padding and measures only 16.8px on the phone.
-    test.fail(true, 'The header home link falls short of the 44px tap target.');
     expect(height).toBeGreaterThanOrEqual(44);
   });
 

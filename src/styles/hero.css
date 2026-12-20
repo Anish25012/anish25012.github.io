@@ -36,6 +36,8 @@ main {
   height: 100vh;
   height: 100svh;
   min-height: 560px;
+  /* The hero keeps its own light text over the scene, whatever the page theme. */
+  color: var(--ivory);
   text-shadow: 0 2px 12px rgb(32 10 21 / 55%);
 }
 

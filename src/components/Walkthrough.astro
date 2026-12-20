@@ -263,7 +263,8 @@ const titleId = `${project.id}-title`;
     .walk__stage {
       z-index: 1;
       top: 4.25rem;
-      height: 42svh;
+      /* Short enough that the step text activating mid-screen sits just below it. */
+      height: 36svh;
       padding-bottom: 0.5rem;
       background: linear-gradient(var(--site-bg) 85%, transparent);
     }
