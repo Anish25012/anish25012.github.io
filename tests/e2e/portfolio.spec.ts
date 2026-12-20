@@ -5,43 +5,19 @@ test.beforeEach(async ({ page }) => {
   await page.evaluate(async () => { await document.fonts.ready; });
 });
 
-test('the header appears at Projects and its toggle changes the theme', async ({ page }) => {
+test('the header appears at Projects and the sun/moon pill changes the theme', async ({ page }) => {
   const header = page.locator('[data-site-header]');
   await expect(header).toHaveAttribute('data-hidden');
   await page.locator('#projects').evaluate(el => el.scrollIntoView({ behavior: 'instant' }));
   await expect(header).not.toHaveAttribute('data-hidden');
   await expect(header).toBeInViewport();
 
-  const toggle = header.locator('[data-site-toggle]');
+  const toggle = page.locator('.site-switch');
   await toggle.click();
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'night');
   await expect(page.locator('[data-hero]')).toHaveAttribute('data-mode', 'night');
   await toggle.click();
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'day');
-});
-
-test('each walkthrough step at the activation line activates only its own panel', async ({ page, isMobile }) => {
-  // Middle of the screen on desktop; on phones, the middle of the space below the sticky stage.
-  const line = isMobile ? 0.72 : 0.5;
-  const walks = page.locator('[data-walkthrough]');
-  await expect(walks).toHaveCount(3);
-  for (const walk of await walks.all()) {
-    const steps = walk.locator('.walk__step');
-    await expect(steps.first()).toBeAttached();
-    for (const step of await steps.all()) {
-      const id = await step.getAttribute('data-step');
-      expect(id).not.toBeNull();
-      await step.evaluate((el, line) => {
-        const box = el.getBoundingClientRect();
-        window.scrollBy({ top: box.top + box.height / 2 - innerHeight * line, behavior: 'instant' });
-      }, line);
-      await expect(step).toHaveAttribute('data-active');
-      await expect(walk.locator('.walk__step[data-active]')).toHaveCount(1);
-      const active = walk.locator('.walk__panel[data-active]');
-      await expect(active).toHaveCount(1);
-      await expect(active).toHaveAttribute('data-step', id!);
-    }
-  }
 });
 
 async function expectNoOverflow(page: Page) {

@@ -30,9 +30,9 @@ html[data-stage] #contact {
   opacity: 0;
   background:
     linear-gradient(90deg,
-      color-mix(in srgb, var(--site-bg) 52%, transparent),
-      color-mix(in srgb, var(--site-bg) 34%, transparent) 55%,
-      color-mix(in srgb, var(--site-bg) 14%, transparent));
+      color-mix(in srgb, var(--site-bg) 26%, transparent),
+      color-mix(in srgb, var(--site-bg) 16%, transparent) 55%,
+      color-mix(in srgb, var(--site-bg) 6%, transparent));
 }
 
 html[data-stage="opening"] .world-veil,

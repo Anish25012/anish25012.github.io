@@ -36,6 +36,8 @@ export interface Petals {
   setCount(n: number): void;
   /** Hold the current pose for reduced motion. */
   setFrozen(frozen: boolean): void;
+  /** A gust of wind that sweeps the petals along and swirls them for a few seconds ("hanami"). */
+  gust(elapsedSeconds: number): void;
   /** Supply elapsed scene seconds even while frozen to avoid a jump on resuming. */
   update(elapsedSeconds: number): void;
   dispose(): void;
@@ -126,6 +128,8 @@ uniform float uPetalTime;
 uniform vec3 uWind;
 uniform vec3 uBoundsMin;
 uniform vec3 uBoundsSize;
+uniform float uStorm;
+uniform float uStormTime;
 
 attribute float aRadius;
 attribute vec3 aStart;
@@ -152,6 +156,12 @@ void main() {
   centre += vec3(0.25 * sin(0.73 * t + aPhase), 0.045 * flutter,
                  0.22 * cos(0.51 * t + aPhase));
   centre = uBoundsMin + mod(centre - uBoundsMin, uBoundsSize);
+  // The hanami gust: a displacement that rises and settles back, so nothing jumps.
+  if (uStorm > 0.0) {
+    float st = uStormTime * (0.8 + aSpeed);
+    vec3 swirl = vec3(cos(aPhase * 3.0 + st * 2.4), 0.7 * sin(aPhase * 5.0 + st * 1.9), sin(aPhase * 3.0 + st * 2.4));
+    centre += uStorm * (vec3(3.2, 1.1, 0.6) * (0.5 + aSpeed) + swirl * 1.4);
+  }
 
   float angle = aPhase + aTumbleSpeed * t + 0.2 * flutter;
   float c = cos(angle);
@@ -211,6 +221,8 @@ export function createPetals(options: PetalOptions): Petals {
       uWind: { value: options.wind ?? new Vector3(0.35, -0.55, 0.1) },
       uBoundsMin: { value: bounds.min.clone() },
       uBoundsSize: { value: bounds.getSize(new Vector3()) },
+      uStorm: { value: 0 },
+      uStormTime: { value: 0 },
       // Three's colour management converts sRGB hex values to linear RGB.
       uEdge: { value: new Color(0xf7c6d0) },
       uCentre: { value: new Color(0xfff0f3) },
@@ -231,6 +243,9 @@ export function createPetals(options: PetalOptions): Petals {
   object.frustumCulled = false;
   let previous = 0;
   let frozen = false;
+  let gustAt = -Infinity;
+  /** Rises over 0.6 s, holds, and settles by 5.5 s. */
+  const envelope = (s: number) => (s < 0 || s > 5.5 ? 0 : Math.min(1, s / 0.6) * Math.min(1, (5.5 - s) / 3.5) ** 2);
   return {
     object,
     setCount(n) {
@@ -239,10 +254,16 @@ export function createPetals(options: PetalOptions): Petals {
     setFrozen(value) {
       frozen = value;
     },
+    gust(elapsedSeconds) {
+      if (!frozen) gustAt = elapsedSeconds;
+    },
     update(elapsedSeconds) {
       const delta = elapsedSeconds - previous;
       previous = elapsedSeconds;
       if (!frozen && delta > 0) time.value += delta;
+      const since = elapsedSeconds - gustAt;
+      material.uniforms.uStorm.value = frozen ? 0 : envelope(since);
+      material.uniforms.uStormTime.value = Math.max(0, since);
     },
     dispose() {
       object.dispose();

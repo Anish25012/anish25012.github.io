@@ -99,6 +99,8 @@ export interface HeroScene {
    * Releases a floating lantern or startles the koi (easter eggs); returns what was hit.
    */
   click(x: number, y: number): 'lantern' | 'koi' | null;
+  /** The hanami easter egg: a gust of petals across the lake. */
+  hanami(): void;
   readonly renderer: WebGLRenderer;
   dispose(): void;
 }
@@ -374,6 +376,9 @@ export async function createHeroScene(
       pointer.set(x, y);
     },
     applySettings,
+    hanami() {
+      petals.gust(lastSeconds);
+    },
     click(x, y) {
       picker.setFromCamera(pickAt.set(x, y), camera);
       const index = floating.pick(picker.ray);

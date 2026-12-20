@@ -61,10 +61,6 @@ export function mountHero(root: HTMLElement, onModeChange?: (mode: DayNight['mod
   import('./scene')
     .then(({ createHeroScene }) => createHeroScene(canvas, seam, TIER_SETTINGS[tier as 'full' | 'lite']))
     .then(async (hero) => {
-      if (new URLSearchParams(location.search).get('view') === 'world') {
-        const { devWorld } = await import('../world/dev');
-        return devWorld(root, canvas, hero, TIER_SETTINGS[tier as 'full' | 'lite']);
-      }
       const { runStage } = await import('../world/stage');
       runStage({
         root, canvas, hero,
