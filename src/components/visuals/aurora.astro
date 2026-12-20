@@ -1,0 +1,316 @@
+---
+import type { Project, WalkthroughStep } from '../../data/types';
+
+interface Props {
+  project: Project;
+  step: WalkthroughStep;
+  index: number;
+}
+
+const { project, step, index } = Astro.props;
+const { key, points = [] } = step;
+const symbol = `${project.id}-${index}`;
+
+// Keep the meter lengths and their labels tied to the same percentages.
+const percentages = key === 'efficient' ? points[0]?.match(/~?[\d.]+%/g) ?? [] : [];
+const values = percentages.map((label) => parseFloat(label.replace('~', '')));
+
+const lyricLines = [
+  'M71 65h48m17 0h95m17 0h55',
+  'M71 107h72m17 0h39m17 0h74m17 0h45',
+  'M71 149h36m17 0h60m17 0h69',
+];
+---
+
+<div class="aurora" aria-hidden="true">
+  {key === 'signin' ? (
+    <svg viewBox="0 0 400 340">
+      <g class="settle">
+        <text x="200" y="43" class="heading">{points[0]}</text>
+        <path class="rule-line" d="M34 37h88m156 0h88" />
+        <rect class="paper" x="10" y="78" width="107" height="85" rx="12" />
+        <path class="rule-line" d="M10 100h107" />
+        <path class="ink" stroke-width="4" stroke-dasharray=".1 8" d="M23 89h18" />
+        <circle class="soft" cx="64" cy="131" r="23" />
+        <circle class="ink" cx="64" cy="125" r="6" />
+        <path class="ink" d="M52 142a12 10 0 0 1 24 0" />
+
+        <circle class="paper" cx="340" cy="120" r="49" />
+        <circle class="rule-line" cx="340" cy="120" r="41" />
+        <circle class="rule-line" cx="340" cy="120" r="35" />
+        <circle class="soft" cx="340" cy="120" r="28" />
+        <path class="ink" d="M334 129v-18l17-4v18m-17-9 17-4" />
+        <ellipse class="accent" cx="330" cy="129" rx="5" ry="4" />
+        <ellipse class="accent" cx="347" cy="125" rx="5" ry="4" />
+      </g>
+      <g class="settle second">
+        <text x="202" y="91">code</text>
+        <path class="ink" d="M270 103H134l7-6m-7 6 7 6M134 132h136l-7-6m7 6-7 6" />
+        <text x="202" y="155">verifier</text>
+      </g>
+      <g class="settle third">
+        <rect class="paper" x="78" y="199" width="244" height="54" rx="27" />
+        <circle class="soft" cx="106" cy="226" r="19" />
+        <path class="ink" d="M96 225a10 10 0 0 1 18-5l-1-6m1 6h-6m8 7a10 10 0 0 1-18 5l1 6m-1-6h6" />
+        <text x="217" y="232">{points[2]}</text>
+        <path class="ink" d="M90 303v-9q0-10 10-10h33q10 0 10-10v-10l-5 5m5-5 5 5
+          M200 303v-39l-5 5m5-5 5 5M310 303v-9q0-10-10-10h-33q-10 0-10-10v-10l-5 5m5-5 5 5" />
+        {[90, 200, 310].map((x) => <circle class="accent" cx={x} cy="309" r="4" />)}
+      </g>
+    </svg>
+  ) : key === 'playback' || key === 'lyrics' ? (
+    <svg viewBox="0 0 400 340">
+      <defs>
+        <!-- A lakeside record sleeve, also used in the discovery shelf. -->
+        <svg id={symbol} viewBox="0 0 120 120">
+          <rect width="120" height="120" rx="13" fill="var(--site-surface-2)" />
+          <circle cx="72" cy="46" r="44" fill="rgb(var(--site-glow) / 24%)" />
+          <circle cx="72" cy="46" r="23" fill="currentColor" />
+          <path fill="var(--site-muted)" opacity=".65" d="M0 70V51l18-9 12 6 11-2 20 11 12-3 13 3 34-18v31Z" />
+          <path fill="var(--site-text)" d="M0 44q18 1 38 17l21 8H0ZM120 52q-14 1-24 9L80 69h40Z" />
+          <path fill="currentColor" opacity=".22" d="M0 69h120v38q0 13-13 13H13Q0 120 0 107Z" />
+          <path class="ink" stroke="currentColor" d="M53 74h35m-24 5h30m-43 6h25m-8 6h13m-20 7h12m-3 8h4" />
+          <path class="ink" stroke="var(--site-text)" d="M19 29q5-1 8 3 1-5 7-6m-1-8q4 0 6 2 2-4 6-4" />
+        </svg>
+      </defs>
+      {key === 'playback' ? (
+        <>
+          <g class="settle">
+            <rect class="paper" x="9" y="13" width="382" height="254" rx="24" />
+            <use href={`#${symbol}`} x="33" y="37" width="120" height="120" />
+            <path class="ink" stroke-width="4" d="M180 56v7m7-13v20m7-16v11m7-19v28m7-22v15m7-11v7" />
+            <path class="ink" stroke="var(--site-text)" stroke-width="9" d="M183 94h142" />
+            <path class="ink" stroke="var(--site-muted)" stroke-width="6" opacity=".45" d="M182 113h82" />
+            <path class="ink" d="M192 150h-15v-15h22v4m-17 15h10" />
+            <rect class="ink" x="196" y="142" width="8" height="12" rx="1.5" />
+            <text x="214" y="150" text-anchor="start" font-size="14">{points[0]}</text>
+          </g>
+          <g class="settle second">
+            <rect class="track" x="34" y="183" width="332" height="4" rx="2" />
+            <rect class="accent" x="34" y="183" width="142" height="4" rx="2" />
+            <circle class="accent" cx="176" cy="185" r="6" />
+            <circle class="accent" cx="200" cy="226" r="24" />
+            <path class="ink" stroke="var(--site-surface)" stroke-width="5" d="M195 218v16m10-16v16" />
+            <path fill="var(--site-text)" d="M134 217h3v18h-3Zm3 9 14-9v18Zm129-9h-3v18h3Zm-3 9-14-9v18Z" />
+          </g>
+          <g class="settle third">
+            <rect class="paper" x="9" y="289" width="78" height="38" rx="19" />
+            <rect class="paper" x="98" y="289" width="114" height="38" rx="19" />
+            <rect class="paper" x="223" y="289" width="168" height="38" rx="19" />
+            <text x="48" y="314">{points[1]?.split(' ').at(-1)}</text>
+            <text x="155" y="314">{points[2]?.split(' ')[0]}</text>
+            <text x="307" y="314">{points[3]}</text>
+          </g>
+        </>
+      ) : (
+        <>
+          <g class="settle">
+            <text class="heading" x="14" y="32" text-anchor="start">{points[0]}</text>
+            <g class="highlight">
+              <rect class="soft" x="5" y="86" width="390" height="41" rx="12" />
+              <path class="ink" stroke-width="3" d="M29 103v7m6-13v19m6-15v11m6-8v5" />
+            </g>
+            {lyricLines.map((line, i) => (
+              <path class:list={['words', { sung: i === 1 }]} d={line} style={`--offset:${(i - 1) * 3}s`} />
+            ))}
+          </g>
+          <g class="settle second">
+            <path class="rule-line" d="M14 184h372" />
+            <text class="heading" x="14" y="218" text-anchor="start">{points[1]}</text>
+          </g>
+          {Array.from({ length: 4 }, (_, i) => (
+            <g class="settle" style={`--delay:${240 + 75 * i}ms`}>
+              {i % 2 === 0 ? (
+                <use href={`#${symbol}`} x={14 + i * 97} y="238" width="81" height="81"
+                  color={i ? 'var(--site-muted)' : 'var(--site-accent)'} />
+              ) : (
+                <g transform={`translate(${14 + i * 97} 238)`}>
+                  <rect width="81" height="81" rx="10" fill={i === 1 ? 'var(--site-text)' : 'var(--site-accent)'} />
+                  <circle class="groove" cx="40.5" cy="40.5" r="32" />
+                  <circle class="groove" cx="40.5" cy="40.5" r="25" />
+                  <circle fill="var(--site-surface)" cx="40.5" cy="40.5" r="13" />
+                  <circle fill="var(--site-muted)" cx="40.5" cy="40.5" r="3" />
+                </g>
+              )}
+            </g>
+          ))}
+        </>
+      )}
+    </svg>
+  ) : key === 'efficient' ? (
+    <svg viewBox="0 0 400 340">
+      <g class="settle">
+        <rect class="paper" x="9" y="11" width="382" height="225" rx="22" />
+        <rect class="ink" x="36" y="36" width="20" height="20" rx="4" />
+        <path class="ink" d="M43 32v4m6-4v4m-6 20v4m6-4v4M32 43h4m-4 6h4m20-6h4m-4 6h4" />
+        <rect class="accent" x="42" y="42" width="8" height="8" rx="1" />
+        <text class="heading" x="73" y="53" text-anchor="start">{points[0]?.split(' ').at(-1)}</text>
+        <path class="rule-line" d="M34 75h332" />
+      </g>
+      {percentages.map((label, i) => (
+        <g class={`settle ${i ? 'third' : 'second'}`}>
+          <text class="figure" x="33" y={132 + 68 * i} text-anchor="start"
+            fill={i ? 'var(--site-accent)' : 'var(--site-text)'}>{label}</text>
+          <rect class="track" x="184" y={111 + 68 * i} width="179" height="12" rx="6" />
+          <rect class="meter" x="184" y={111 + 68 * i} width="179" height="12" rx="6"
+            fill={i ? 'var(--site-accent)' : 'var(--site-muted)'} style={`--ratio:${values[i] / values[0]}`} />
+        </g>
+      ))}
+      <g class="settle third">
+        <path class="ink" d="M27 289q19-28 38 0-19 28-38 0Z" />
+        <circle class="accent" cx="46" cy="289" r="6" />
+        <path class="ink" d="M77 289h12l5-8 6 19 7-28 7 17h12" />
+        <text x="235" y="295">{points[1]}</text>
+        <path class="ink" d="M368 284a13 13 0 1 0 0 11m0-11v-10m0 10h-10" />
+      </g>
+    </svg>
+  ) : key === 'tested' ? (
+    <svg viewBox="0 0 400 340">
+      <defs>
+        <g id={symbol}>
+          <rect class="soft" width="25" height="25" rx="6" />
+          <path class="ink" d="m7 13 4 4 8-9" />
+        </g>
+      </defs>
+      <path class="rule-line" d="M223 28v102" />
+      {points.map((point, i) => (
+        <g class={`settle ${i ? 'second' : ''}`}>
+          <text class="count" x={i ? 310 : 111} y="83">{point.split(' ')[0]}</text>
+          <text x={i ? 310 : 111} y="121">{point.slice(point.indexOf(' ') + 1)}</text>
+        </g>
+      ))}
+      {Array.from({ length: 5 }, (_, row) => (
+        <g class="settle" style={`--delay:${210 + row * 65}ms`}>
+          {Array.from({ length: 12 }, (_, col) => (
+            <use href={`#${symbol}`} x={11.5 + 32 * col} y={162 + 32 * row} />
+          ))}
+        </g>
+      ))}
+    </svg>
+  ) : (
+    <ul>
+      {(points.length ? points : [step.title]).map((point, i) => (
+        <li class="settle" style={`--delay:${i * 90}ms`}>{point}</li>
+      ))}
+    </ul>
+  )}
+</div>
+
+<style>
+  .aurora {
+    display: grid;
+    place-items: center;
+    width: 100%;
+    height: 100%;
+    min-width: 0;
+    min-height: 0;
+    color: var(--site-accent);
+    font: 500 16px/1.35 var(--sans);
+  }
+
+  .aurora > svg {
+    width: 100%;
+    height: 100%;
+    min-width: 0;
+    min-height: 0;
+    fill: var(--site-text);
+    text-anchor: middle;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+
+  .heading { font-size: 19px; font-weight: 600; }
+  .figure { font: 700 43px var(--mincho); }
+  .count { font: 700 76px var(--mincho); }
+  .accent, .count { fill: var(--site-accent); }
+  .soft { fill: var(--site-accent-soft); }
+  .track { fill: var(--site-line); }
+
+  .paper, .rule-line {
+    fill: var(--site-surface);
+    stroke: var(--site-line);
+    vector-effect: non-scaling-stroke;
+  }
+
+  .rule-line, .groove, .ink, .words { fill: none; }
+  .ink:not([stroke]) { stroke: var(--site-accent); }
+  .ink:not([stroke-width]) { stroke-width: 2; }
+  .groove { stroke: var(--site-surface); opacity: .5; }
+
+  .words {
+    stroke: var(--site-accent);
+    stroke-width: 9;
+    opacity: .25;
+  }
+
+  .sung { opacity: 1; }
+
+  .meter {
+    transform-box: fill-box;
+    transform-origin: left;
+    transform: scaleX(var(--ratio));
+  }
+
+  ul {
+    display: grid;
+    gap: 0.6rem;
+    padding: 0;
+    margin: 0;
+    list-style: none;
+    color: var(--site-text);
+  }
+
+  li {
+    padding: 0.8rem 1rem;
+    border: 1px solid var(--site-line);
+    border-radius: var(--radius);
+    background: var(--site-surface-2);
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .second { --delay: 140ms; }
+    .third { --delay: 280ms; }
+
+    .settle {
+      opacity: 0;
+      transform: translateY(12px);
+      transition: opacity 0.6s var(--ease-out), transform 0.85s var(--ease-out);
+    }
+
+    :global(.walk__panel[data-active]) .settle {
+      opacity: 1;
+      transform: none;
+      transition-delay: var(--delay, 60ms);
+    }
+
+    :global(.walk__panel[data-active]) .meter {
+      animation: measure 1s var(--ease-out) var(--delay) backwards;
+    }
+
+    @keyframes measure {
+      from { transform: scaleX(0); }
+    }
+
+    :global(.walk__panel[data-active]) .highlight {
+      animation: follow 9s var(--ease-out) infinite;
+    }
+
+    /* Each line gets one third of the highlight's cycle. */
+    :global(.walk__panel[data-active]) .words {
+      animation: sing 9s var(--ease-out) var(--offset) infinite;
+    }
+
+    @keyframes sing {
+      0%, 22%, 66%, 100% { opacity: .25; }
+      33%, 55% { opacity: 1; }
+    }
+
+    @keyframes follow {
+      0%, 22%, 100% { transform: translateY(-42px); opacity: 1; }
+      33%, 55% { transform: none; }
+      66%, 88% { transform: translateY(42px); opacity: 1; }
+      93% { transform: translateY(42px); opacity: 0; }
+      94% { transform: translateY(-42px); opacity: 0; }
+    }
+  }
+</style>
