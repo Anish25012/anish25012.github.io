@@ -43,13 +43,26 @@ export interface Project {
   steps: WalkthroughStep[];
 }
 
+/** One row of the skills strip. Only list skills that are on the CVs. */
+export interface SkillGroup {
+  name: string;
+  skills: string[];
+}
+
+/** A CV to download. The file lives under public/, with no phone number in it. */
+export interface CvLink {
+  label: string;
+  /** Path under public/, e.g. '/cv/anish-joshi-cv-developer.pdf'. */
+  href: string;
+}
+
 export interface SiteInfo {
   name: string;
-  /** Short role line for the header and page title. */
+  /** Short role line for the contact section. */
   role: string;
-  skills: string[];
-  /** Path under public/, e.g. '/cv/anish-joshi-cv.pdf'. Null hides the button. */
-  cv: string | null;
+  skills: SkillGroup[];
+  /** One button per CV. An empty list hides them. */
+  cvs: CvLink[];
   contact: {
     github: string;
     /** Null hides the link. */

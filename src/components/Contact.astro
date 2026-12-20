@@ -16,13 +16,17 @@ const { github, linkedin, email } = site.contact;
   <p class="role" data-reveal style="--reveal-delay:140">{site.role}.</p>
 
   <div class="actions" data-reveal style="--reveal-delay:200">
-    {site.cv !== null && (
-      <a class="button button--primary" href={site.cv} download>
-        <svg viewBox="0 0 24 24" aria-hidden="true">
-          <path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5" />
-        </svg>
-        Download CV
-      </a>
+    {site.cvs.length > 0 && (
+      <div class="cvs">
+        {site.cvs.map((cv) => (
+          <a class="button button--primary" href={cv.href} download>
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5" />
+            </svg>
+            {cv.label}
+          </a>
+        ))}
+      </div>
     )}
     <div class="links">
       <a class="link" href={github} target="_blank" rel="noopener">
@@ -104,6 +108,7 @@ const { github, linkedin, email } = site.contact;
   }
 
   .actions,
+  .cvs,
   .links,
   .byline {
     display: flex;
@@ -115,6 +120,10 @@ const { github, linkedin, email } = site.contact;
 
   .actions {
     margin-top: 1.5rem;
+  }
+
+  .cvs {
+    gap: 0.75rem;
   }
 
   .button {

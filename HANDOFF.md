@@ -29,15 +29,19 @@ Anish asked for: (1) subset the Japanese font; (2) fix the earlier open items (s
 - The tree (3.5 MB) is the largest download left; simplifying it to half saves ~1 MB but changes the approved look, so it was left alone.
 - On phones the stills are cropped from a 16:9 render, while the live scene widens its view in portrait, so the framing shifts during the crossfade.
 - `astro preview` allows one server per project: stop it (`npx astro preview stop`) before `npm run test:e2e`.
-- Codex left temporary verification copies in `%TEMP%` (`aurora-check-*`, `textfx-*` and similar); not removed (needs Anish's OK).
-- The codex/* worktrees in `../portfolio-wt/` and their branches (stealth, aurora, java, footer, textfx, e2e, plus `review`) are merged; not removed yet (needs Anish's OK).
 
-### Waiting on Anish
-1. Java marking system: solo or team? If team, which parts were his? (Copy currently says "A final year project at the University of Kent".)
-2. Should the site say Stealth is in progress ("phase 2 of 4")? (`status` field, currently unset.)
-3. Final skills list (currently from the repos: Python, Java, TypeScript, React, JUnit, Vitest, GitHub Actions, Git).
-4. CV PDF, email address, LinkedIn URL (all `null` in `src/data/site.ts`, hidden until set).
-5. May we take over the existing `anish25012.github.io` repo (keep its Google Search Console verification file: copy it into `public/` first), and switch Pages to GitHub Actions? Then push and deploy, only after asking.
+### Anish's answers (2026-12-20), now applied
+- **Site rules: never show his phone number, graduation year or any project grade anywhere (site, README, CV PDFs).** `tests/e2e/portfolio.spec.ts` fails if a UK phone number or `tel:` appears in the page.
+- He is going for both **data analyst and developer** roles: tagline, meta description and contact role line say so.
+- Java marking system: solo ("My final year project…"). Stealth: in use, v0.1.0 released (`status` tag); never "phase 2 of 4".
+- Skills strip: two rows, Data and Development, taken only from the skills sections of his two CVs (`src/data/site.ts`).
+- Two CV buttons, "Data analyst CV" and "Developer CV": `public/cv/*.pdf` are copies of his CVs with the phone number taken out of the header line by `scripts/redact-cv.py` (PyMuPDF + Roboto; the originals are outside the repo and must never be committed). When he sends new CVs, re-run it and check the result by eye.
+- Contact: email, LinkedIn and GitHub are set.
+- He approved taking over the existing `anish25012.github.io` repo. Its Google Search Console file is now `public/google0488e589882fc8fe.html`. `/stealth/` (project page + privacy policy) is served by the stealth repo's own Pages, not this one, and the Stealth walkthrough links to it.
+
+### Next steps
+1. Ask Anish before pushing. Then: push `main` to `Anish25012/anish25012.github.io` (histories are joined by a merge, so no force push), switch its Pages source from "Deploy from a branch" to "GitHub Actions", watch the Deploy workflow, and check https://anish25012.github.io/, `/google0488e589882fc8fe.html` and `/stealth/privacy.html` all return 200.
+2. Tagline wording may still change (Anish was offered options).
 
 ## Second round: done (2026-12-20), waiting for Anish's next review
 - **Toggle:** pill-shaped day/night switch (`.hero__switch`, built by Codex). The thumb's position and glow follow `--seam`; a pointer click on a side goes to that side; Enter/Space toggles.

@@ -86,3 +86,23 @@ test.describe('phone tap targets', () => {
     expect(small).toEqual([]);
   });
 });
+
+test('the contact section offers both CVs as real PDFs, plus email and LinkedIn', async ({ page, request }) => {
+  const contact = page.locator('#contact');
+  for (const name of ['Data analyst CV', 'Developer CV']) {
+    const link = contact.getByRole('link', { name });
+    await expect(link).toHaveAttribute('download', '');
+    const res = await request.get((await link.getAttribute('href'))!);
+    expect(res.ok()).toBe(true);
+    expect((await res.body()).subarray(0, 5).toString()).toBe('%PDF-');
+  }
+  await expect(contact.getByRole('link', { name: 'Email' })).toHaveAttribute('href', /^mailto:/);
+  await expect(contact.getByRole('link', { name: 'LinkedIn' })).toHaveAttribute('href', /linkedin\.com\/in\//);
+});
+
+test('no phone number appears anywhere on the page', async ({ page }) => {
+  const html = await page.content();
+  // UK numbers, with or without spaces or a +44 prefix.
+  expect(html).not.toMatch(/(\+44\s?|\b0)7\d{3}\s?\d{6}\b/);
+  expect(html).not.toMatch(/tel:/);
+});

@@ -5,19 +5,22 @@ import { site } from '../data/site';
 <section class="section" id="skills" aria-labelledby="skills-title">
   <p class="eyebrow" data-reveal>Skills</p>
   <h2 class="section-title" id="skills-title" data-reveal style="--reveal-delay:80">What I work with</h2>
-  <div class="strip" role="group" aria-label="Languages and tools" tabindex="0" data-reveal style="--reveal-delay:160">
-    <div class="window">
-      <div class="track">
-        {[false, true].map((copy) => (
-          <ul role="list" aria-hidden={copy || undefined}>
-            {site.skills.map((skill) => (
-              <li><span class="tag">{skill}</span></li>
-            ))}
-          </ul>
-        ))}
+  {site.skills.map((group, row) => (
+    <div class="strip" role="group" aria-labelledby={`skills-${row}`} tabindex="0" data-reveal style={`--reveal-delay:${160 + row * 80}`} data-row={row}>
+      <h3 class="group-name" id={`skills-${row}`}>{group.name}</h3>
+      <div class="window">
+        <div class="track">
+          {[false, true].map((copy) => (
+            <ul role="list" aria-hidden={copy || undefined}>
+              {group.skills.map((skill) => (
+                <li><span class="tag">{skill}</span></li>
+              ))}
+            </ul>
+          ))}
+        </div>
       </div>
     </div>
-  </div>
+  ))}
 </section>
 
 <style>
@@ -28,6 +31,19 @@ import { site } from '../data/site';
 
   .strip {
     margin-top: clamp(1.75rem, 4vw, 3rem);
+  }
+
+  .strip + .strip {
+    margin-top: clamp(1.25rem, 3vw, 2rem);
+  }
+
+  .group-name {
+    margin: 0 0 0.85rem;
+    color: var(--site-accent);
+    font-size: 0.78rem;
+    font-weight: 600;
+    letter-spacing: 0.22em;
+    text-transform: uppercase;
   }
 
   .window {
@@ -66,6 +82,10 @@ import { site } from '../data/site';
       /* Each copy must fill the window, even on wide screens. */
       min-width: 200%;
       animation: drift 54s linear infinite;
+    }
+
+    .strip[data-row="1"] .track {
+      animation-direction: reverse;
     }
 
     ul,

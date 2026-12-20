@@ -12,7 +12,11 @@ export const projects: Project[] = [
     summary:
       'A free, open-source desktop app that asks data brokers to delete your personal data under UK GDPR, and keeps on at them until they do.',
     stack: ['Python', 'Encrypted database', 'Windows installer'],
-    links: [{ label: 'Code on GitHub', href: 'https://github.com/Anish25012/stealth' }],
+    status: 'In use · v0.1.0 released',
+    links: [
+      { label: 'Project page', href: 'https://anish25012.github.io/stealth/' },
+      { label: 'Code on GitHub', href: 'https://github.com/Anish25012/stealth' },
+    ],
     steps: [
       {
         key: 'local',
@@ -93,7 +97,7 @@ export const projects: Project[] = [
     id: 'java-marking-system',
     name: 'Java marking system',
     summary:
-      'A final year project at the University of Kent that marks student Java coursework automatically: a ZIP goes in, a mark out of 100, a feedback PDF and a spreadsheet row come out.',
+      'My final year project at the University of Kent that marks student Java coursework automatically: a ZIP goes in, a mark out of 100, a feedback PDF and a spreadsheet row come out.',
     stack: ['Java', 'JUnit', 'PDF and Excel output'],
     links: [{ label: 'Code on GitHub', href: 'https://github.com/Anish25012/Java-marking-system' }],
     steps: [
