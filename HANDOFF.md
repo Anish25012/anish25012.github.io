@@ -9,6 +9,32 @@ Hero requirements (see `references/notes.md`): realistic, detailed 3D lakeside, 
 
 **The hero is approved (2026-12-20). Now building the rest of the site.**
 
+## Fifth round: samurai cut + Stealth journey checkpoint (2026-12-20 night). Branch `claude/world`; nothing pushed
+Anish asked for a checkpoint with just the samurai cut and one project (Stealth) in the new style before building the rest. **Do not merge to main or push.**
+
+### The brief (Anish's words, summarised)
+- **Samurai cut** replaces the slices: one diagonal katana slash through the name (blade flash), a beat of stillness, impact (small shake, light shockwave, petals blasted along the slash), then a slow ~2 s reveal: halves slide apart along the diagonal and back into depth while the camera pushes on into the walk. Once on first scroll, never traps (fast scroll / key / nav link skips), scrolling to the top restores the hero, lighter on phones, reduced motion = fade.
+- **Projects as one journey**: no cards or boxed panels. Each project is a place on the path: a glowing lantern lights and opens as you arrive; a cinematic chapter title (small Japanese numeral above "Chapter 1: Stealth"); a hanging scroll (kakemono) unrolls with the project's story, the steps as scenes, the demo one painted panel. Text stays real HTML; keep fonts, ink-brush buttons, day/night, eggs, 60 fps; phones lighter.
+- Also approved and done: old walkthrough + `src/site/walkthrough.ts` + `/lab/demos` + `?view=world` deleted; pale wash lighter; hero has its own petal gust on "sakura"; illustration depth layers skipped for now.
+
+### Done (commits on `claude/world`)
+- `src/world/cut.ts` (Claude): WAAPI/CSS cut over a snapshot of the last hero frame. Timing: slash 130 ms, still 360 ms, impact 490 ms, reveal from 570 ms for 2000 ms. `stage.ts` drives it (`cut.open()`, `cut.close(1500)` on return to top, `cut.fade(700)` for reduced motion). Debug: `window.stageHold(true)` freezes the stage clock (with `?debug`) for frame-exact captures.
+- Codex (reviewed, merged): `src/world/waylantern.ts` (paper andon, doors/lid open, emissive + sprite, no lights, 664 tris, tests); `src/journey/chapter.ts/.css` + `ChapterTitle.astro` (`setChapter(el,{in,out})`, `japaneseNumeral`, tests); `src/journey/kakemono.ts/.css` + `Kakemono.astro` + `KakemonoScene.astro` (`setKakemono(el,{unroll,read})`, scenes get `data-active`, tests). Their lab pages were not merged.
+- Claude: `src/components/journey/ProjectPlace.astro` (one project as a place: chapter title + kakemono with intro, step scenes, demo scene); `src/journey/journey.ts` (phases per place in screen heights: walk 1.1, title 0.8, unroll 0.5, read 0.6 per scene, roll 0.4; maps scroll → camera station with a slow creep; projects the lantern / hanging point to place the HTML each frame; text rects for the petal mask; focus into the scroll jumps to it). `world.ts`: way lanterns at the three project stations, `setPlace(i, open)`, `placePoints(i)`, `project(point)`. `path.ts`: optional `via` detour (the walk from the great tree to Stealth passes beside the trunk instead of through it). Only Stealth uses `ProjectPlace`; Aurora and Java still use `Storyboard.astro` until Anish approves the direction.
+- Verified: check 0 errors, 163 unit tests, build OK; Playwright (Chrome) at 2560×1440 day/night and 390×844 night: lantern lights, title reads, scroll unrolls/reads/rolls up, demo plays; frames median 6.1 / p95 6.2 ms.
+
+### Next steps (after Anish approves the checkpoint)
+1. Apply his checkpoint feedback.
+2. Switch Aurora and Java to `ProjectPlace` (index.astro), then delete `Storyboard.astro`, `src/site/storyboard.ts`, `storyboard-nav.*` if unused (ask first).
+3. Skills/contact in the world (proposal: ema plaques for skills, torii gate at the path's end for contact). Codex can build the HTML/CSS pieces with tests.
+4. Rewrite `tests/e2e/portfolio.spec.ts` for the journey (Codex). It is stale: not run since the walkthrough was removed.
+5. Phone test on the real phone (LAN preview: `npx astro preview --host --port 4322`).
+6. Anish approves locally → ask before merging to main / pushing.
+
+### Known issues
+- Cut: a brief glimpse of a half's right picture edge around 1.4 s into the reveal on wide screens (minor).
+- Phone emulation run showed one 100 ms frame spike (desktop Chrome at DPR 3, likely the screenshot); check on the real phone.
+
 ## Fourth round: in progress (started 2026-12-20). Branch `claude/world`; nothing pushed
 Anish approved this plan. The live site stays as it is until he approves the new version locally. **Do not push to main / the live site without asking him.**
 
