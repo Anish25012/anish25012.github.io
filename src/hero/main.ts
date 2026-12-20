@@ -1,7 +1,124 @@
+import { createDayNight } from './daynight';
+import { chooseTier, FrameGovernor, readDeviceInfo, TIER_SETTINGS, tierFromUrl } from './quality';
+import { createSharedUniforms, type Tier } from './types';
+
 /**
  * Starts the hero inside `root` (the element marked data-hero).
- * Stub: the real scene is wired in here.
+ *
+ * The day/night controller always runs, so the split, the controls and the saved
+ * choice work on every tier. The 3D scene is only loaded on the full and lite
+ * tiers; the fallback tier shows still images split by the same seam (in CSS).
  */
 export function mountHero(root: HTMLElement): void {
-  void root;
+  const canvas = root.querySelector<HTMLCanvasElement>('[data-hero-canvas]');
+  let tier: Tier = canvas ? chooseTier(readDeviceInfo(), tierFromUrl(location.search)) : 'fallback';
+  root.dataset.tier = tier;
+
+  const shared = createSharedUniforms();
+  createDayNight({
+    root,
+    onSeam(seam) {
+      shared.uSeam.value = seam;
+      root.style.setProperty('--seam', seam.toFixed(4));
+    },
+  });
+
+  if (tier === 'fallback' || !canvas) return;
+  const fallBack = (reason: unknown) => {
+    console.warn('Hero: showing the still images instead of 3D.', reason);
+    tier = 'fallback';
+    root.dataset.tier = tier;
+  };
+
+  // Load the scene code only when it will be used, so the fallback stays light.
+  import('./scene')
+    .then(({ createHeroScene }) => createHeroScene(canvas, shared, TIER_SETTINGS[tier as 'full' | 'lite']))
+    .then((hero) => run(root, canvas, hero, () => tier, (next) => { tier = next; root.dataset.tier = next; }))
+    .catch(fallBack);
+}
+
+type HeroScene = Awaited<ReturnType<typeof import('./scene').createHeroScene>>;
+
+function run(
+  root: HTMLElement,
+  canvas: HTMLCanvasElement,
+  hero: HeroScene,
+  getTier: () => Tier,
+  setTier: (t: Tier) => void,
+): void {
+  const motion = window.matchMedia('(prefers-reduced-motion: reduce)');
+  const governor = new FrameGovernor();
+  let visible = true;
+  let frame = 0;
+  let last = performance.now();
+  let sceneTime = 0;
+  let firstFrame = true;
+
+  const resize = () => {
+    const { width, height } = canvas.getBoundingClientRect();
+    hero.setSize(Math.max(1, Math.round(width)), Math.max(1, Math.round(height)));
+  };
+  new ResizeObserver(resize).observe(canvas);
+  resize();
+
+  // Gentle parallax, but not for touch or reduced motion.
+  root.addEventListener('pointermove', (e) => {
+    if (motion.matches || e.pointerType !== 'mouse') return;
+    const r = root.getBoundingClientRect();
+    hero.setPointer(((e.clientX - r.left) / r.width) * 2 - 1, ((e.clientY - r.top) / r.height) * -2 + 1);
+  });
+
+  function loop(now: number) {
+    frame = 0;
+    const delta = Math.min(0.1, Math.max(0, now - last) / 1000);
+    last = now;
+    // With reduced motion the scene holds still, but the seam still moves.
+    if (!motion.matches) sceneTime += delta;
+    hero.render(delta, sceneTime);
+    if (firstFrame) {
+      firstFrame = false;
+      root.dataset.ready = '';
+    } else if (governor.sample(delta * 1000, now) === 'downgrade') {
+      if (getTier() === 'full') {
+        setTier('lite');
+        hero.applySettings(TIER_SETTINGS.lite);
+      } else {
+        // Even the light version is too slow here: show the stills and stop.
+        setTier('fallback');
+        hero.dispose();
+        return;
+      }
+    }
+    schedule();
+  }
+
+  /** Pass resume after a pause, so the time away isn't counted as one long frame. */
+  function schedule(resume = false) {
+    if (frame || !visible || document.hidden || getTier() === 'fallback') return;
+    if (resume) last = performance.now();
+    frame = requestAnimationFrame(loop);
+  }
+
+  function pause() {
+    if (frame) cancelAnimationFrame(frame);
+    frame = 0;
+  }
+
+  new IntersectionObserver(([entry]) => {
+    visible = entry.isIntersecting;
+    if (visible) {
+      governor.reset(performance.now());
+      schedule(true);
+    } else pause();
+  }).observe(root);
+
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) pause();
+    else {
+      governor.reset(performance.now());
+      schedule(true);
+    }
+  });
+
+  schedule(true);
 }
