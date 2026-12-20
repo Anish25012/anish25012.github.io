@@ -1,0 +1,395 @@
+/* Ink stays dark on the painted surfaces in either theme. */
+.ema,
+.slips {
+  --site-text: #2a1a1f;
+  --site-muted: #5e4a4e;
+  --site-accent: #a8321f;
+  --site-bg: #f4ecdd;
+  --site-surface: #fbf6ec;
+  --site-line: rgb(42 26 31 / 16%);
+  --site-glow: 255 180 92;
+  --wood: #efd7ad;
+  --paper: #fffdf6;
+  color: var(--site-text);
+  text-align: center;
+  margin-inline: auto;
+}
+
+.ema ul,
+.slips ul {
+  padding: 0;
+  margin: 0;
+  list-style: none;
+}
+
+.stop-seal {
+  display: block;
+  width: 1.55rem;
+  aspect-ratio: 1;
+  background: var(--site-accent);
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-20 -20 40 40'%3E%3Ccircle r='18' fill='none' stroke='black' stroke-width='1.8'/%3E%3Cpath id='p' d='M0-3Q-8-10-3-15L0-12 3-15Q8-10 0-3'/%3E%3Cuse href='%23p' transform='rotate(72)'/%3E%3Cuse href='%23p' transform='rotate(144)'/%3E%3Cuse href='%23p' transform='rotate(216)'/%3E%3Cuse href='%23p' transform='rotate(288)'/%3E%3Ccircle r='2'/%3E%3C/svg%3E") center / contain no-repeat;
+}
+
+/* The darker cut edge sits behind the face, leaving the cord outside the clip. */
+.ema {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 26rem));
+  justify-content: center;
+  gap: clamp(1rem, 4vw, 3rem);
+}
+
+.ema__plaque {
+  --shape: polygon(50% 0, 100% 3.8rem, 100% 100%, 0 100%, 0 3.8rem);
+  position: relative;
+  display: grid;
+  padding-block: 3rem 0.35rem;
+  transform-origin: 50% 0.9rem;
+}
+
+.ema__plaque::before {
+  content: '';
+  position: absolute;
+  inset: 3rem 0 0;
+  clip-path: var(--shape);
+  background: repeating-linear-gradient(83deg, #ad6435, #bf8047 4px, #9c562e 7px);
+}
+
+.ema__wood {
+  position: relative;
+  clip-path: var(--shape);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 4.5rem 1.7rem 1.1rem;
+  background:
+    repeating-radial-gradient(ellipse 80% 9% at 82% 77%, transparent 0 32%, #8a451311 35%, transparent 40% 58%, #fffbdb33 61%, transparent 69%),
+    repeating-linear-gradient(179deg, transparent 0 4px, #94561710 5px, transparent 7px 10px, #fffbda45 11px, transparent 14px),
+    linear-gradient(104deg, #a45c232b, transparent 14%, #fff6cd55 52%, transparent 84%, #a45c2321),
+    var(--wood);
+}
+
+.ema__wood::before {
+  content: '';
+  position: absolute;
+  inset: 0.6rem;
+  border: 1px solid #9748206b;
+  border-top: 0;
+  background:
+    linear-gradient(to bottom right, transparent 49%, #9748206b 49.5% 50.5%, transparent 51%) left top / 50% 3.65rem no-repeat,
+    linear-gradient(to bottom left, transparent 49%, #9748206b 49.5% 50.5%, transparent 51%) right top / 50% 3.65rem no-repeat;
+  clip-path: polygon(50% -2px, 100% 3.5rem, 100% 100%, 0 100%, 0 3.5rem);
+  pointer-events: none;
+}
+
+.ema__cord,
+.ema__sprig {
+  position: absolute;
+  pointer-events: none;
+}
+
+.ema__cord {
+  width: 5.25rem;
+  left: calc(50% - 2.625rem);
+  top: 0;
+}
+
+.ema__sprig {
+  top: 1rem;
+  left: 0;
+  width: 35%;
+}
+
+.ema__plaque:nth-child(even) .ema__sprig {
+  left: auto;
+  right: 0;
+  transform: scaleX(-1);
+}
+
+.ema__wood h3 {
+  position: relative;
+  margin: 0;
+  font: 700 clamp(1.8rem, 3vw, 2.2rem)/1.25 var(--mincho);
+}
+
+.ema__wood h3::after {
+  content: '';
+  display: block;
+  margin: 0.65rem auto 1rem;
+  width: 4.5rem;
+  height: 0.34rem;
+  background: var(--site-accent);
+  mask: url('/brush/underline.svg') center / 100% 100% no-repeat;
+}
+
+.ema__wood ul {
+  display: flex;
+  flex: 1;
+  flex-wrap: wrap;
+  align-content: space-around;
+  justify-content: center;
+  gap: 0.45rem 0.65rem;
+  font: 500 max(14px, 0.96rem)/1.45 var(--sans);
+  padding-bottom: 1.2rem;
+}
+
+.ema__wood li {
+  position: relative;
+  padding-left: 0.7rem;
+}
+
+.ema__wood li::before {
+  content: '';
+  position: absolute;
+  top: calc(50% - 2px);
+  left: 1px;
+  width: 4px;
+  height: 4px;
+  background: var(--site-accent);
+  transform: rotate(45deg);
+}
+
+/* Twisted straw with vermilion bindings. */
+.slips {
+  max-width: 46rem;
+}
+
+.slips__list,
+.slips__cvs {
+  display: flex;
+  justify-content: center;
+  gap: clamp(1rem, 4vw, 3.5rem);
+}
+
+.slips__list {
+  position: relative;
+}
+
+.slips__list::before {
+  content: '';
+  position: absolute;
+  inset: 0.6rem 0 auto;
+  height: 0.9rem;
+  background:
+    linear-gradient(transparent, #ffe9ae77 24%, transparent 43%, #58361588 95%),
+    linear-gradient(to right, transparent 2%, #982919 2% 3.6%, transparent 3.6% 96.4%, #982919 96.4% 98%, transparent 98%),
+    repeating-linear-gradient(55deg, #704321, #b6894c 2px, #f4d59b 5px, #c8995b 9px, #82502c 11px);
+  clip-path: polygon(0 9%, 100% 0, 99.5% 42%, 100% 88%, 0 100%, 0.5% 53%);
+}
+
+.slips__list li {
+  --tilt: -3deg;
+  width: 9rem;
+  transform-origin: 50% 1rem;
+}
+
+.slips__list li:nth-child(even) {
+  --tilt: 2deg;
+}
+
+.slips__list li:nth-child(3n) {
+  --tilt: 4deg;
+}
+
+.slips__slip {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.7rem;
+  padding: 4.6rem 0 1.4rem;
+  color: var(--site-text);
+  font: 700 1.45rem/1.3 var(--mincho);
+  text-decoration: none;
+}
+
+.slips__slip::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: 1rem 0 0;
+  transform: rotate(var(--tilt));
+  transform-origin: top center;
+  background:
+    linear-gradient(173deg, #e5d8c1 8%, #fff6 8.4%, transparent 18%),
+    linear-gradient(176deg, transparent 58%, #88563218 64%, #ffffffe0 64.6%, transparent 68%),
+    linear-gradient(90deg, transparent 6%, #ad321b69 6% 6.7%, transparent 6.7% 93.3%, #ad321b69 93.3% 94%, transparent 94%),
+    repeating-linear-gradient(26deg, #b77b3107, transparent 2px 5px),
+    var(--paper);
+  clip-path: polygon(0 1%, 95% 0, 100% 2%, 99% 100%, 68% 99.5%, 40% 100%, 0 99%, 0.5% 46%);
+}
+
+.slips__knot {
+  position: absolute;
+  top: 0;
+  width: 3rem;
+  height: 3.3rem;
+  clip-path: polygon(0 5%, 72% 11%, 95% 0, 73% 50%, 100% 96%, 36% 87%, 0 100%, 24% 50%);
+  background:
+    linear-gradient(174deg, transparent 41%, #962518 42%, #e25332 48%, #8f2016 55%, transparent 56%),
+    conic-gradient(from 40deg, #cebda1, #fffdf5 22%, #d1bda2 30%, #fffdf5 39%, #d1bda2 69%, #fffdf5 76%, #cebda1);
+}
+
+.slips__slip svg {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.65;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+
+.slips .stop-seal {
+  margin-top: 1.55rem;
+}
+
+.slips__slip:is(:hover, :focus-visible) {
+  color: var(--site-accent);
+  text-decoration: underline;
+  text-underline-offset: 0.28em;
+  text-decoration-thickness: 1px;
+}
+
+.slips .slips__cvs {
+  flex-wrap: wrap;
+  gap: 1rem;
+  margin-top: 2.5rem;
+}
+
+.ema__plaque:focus-visible,
+.slips__slip:focus-visible {
+  outline: 3px solid var(--site-focus);
+  outline-offset: 5px;
+}
+
+html[data-theme='night'] :is(.ema, .slips) {
+  --wood: #e5c497;
+  --paper: #f5e5ca;
+  filter: drop-shadow(0 0 1.1rem rgb(var(--site-glow) / 28%));
+}
+
+@media (max-width: 700px) {
+  .ema {
+    grid-template-columns: minmax(0, 26rem);
+  }
+
+  .ema__wood {
+    padding: 4.2rem 1.15rem 0.9rem;
+  }
+
+  .ema__wood ul {
+    font-size: max(14px, 0.875rem);
+    gap: 0.3rem 0.55rem;
+    padding-bottom: 0.8rem;
+  }
+
+  .ema__wood h3::after {
+    margin-block: 0.35rem 0.6rem;
+  }
+
+  .ema__sprig {
+    top: 1.2rem;
+  }
+
+  .slips__list,
+  .slips__cvs {
+    flex-direction: column;
+    align-items: center;
+  }
+
+  .slips__list li {
+    width: min(100%, 19rem);
+    z-index: 1;
+  }
+
+  .slips__list::after {
+    content: '';
+    position: absolute;
+    top: 1rem;
+    bottom: 4rem;
+    width: 0.35rem;
+    background: repeating-linear-gradient(35deg, #87231c, #dc5935 3px, #87231c 5px);
+  }
+
+  .slips__slip {
+    flex-direction: row;
+    justify-content: center;
+    padding: 2.75rem 0 1rem;
+    font-size: 1.25rem;
+  }
+
+  .slips__slip::before {
+    transform: none;
+    background-size: 100% 75%, 100% 45%, auto, auto, auto;
+    background-repeat: no-repeat;
+  }
+
+  .slips__knot {
+    width: 2.25rem;
+    height: 2.5rem;
+  }
+
+  .slips .stop-seal {
+    margin: 0;
+  }
+
+  .slips .slips__cvs {
+    margin-top: 1.5rem;
+    gap: 0.4rem;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  /* Each item starts halfway through the previous entrance. The initial
+     visibility keeps unseen links out of the tab order. No forwards fill,
+     so the resting text has no transform. */
+  .ema__plaque,
+  .slips li {
+    animation: var(--arrival, none), var(--sway, none);
+  }
+
+  html[data-stops] :is(.ema__plaque, .slips li):not(:focus-within) {
+    --progress: calc((var(--total) + 1) * var(--arrive, 1) - var(--index));
+    --arrival: var(--entrance) 1s ease-out calc(-0.5s * var(--progress)) backwards paused;
+  }
+
+  .ema__plaque {
+    --entrance: ema-arrive;
+  }
+
+  .slips__list li {
+    --entrance: slip-arrive;
+  }
+
+  .slips__cvs li {
+    --entrance: scroll-arrive;
+  }
+
+  @keyframes ema-arrive {
+    0% { transform: rotate(-25deg); opacity: 0; visibility: hidden; }
+    65% { transform: rotate(4deg); opacity: 1; }
+    100% { transform: none; }
+  }
+
+  @keyframes slip-arrive {
+    0% { transform: translateY(-2.4rem) rotate(12deg); opacity: 0; visibility: hidden; }
+    50% { transform: translateY(-0.5rem) rotate(-6deg); opacity: 1; }
+    78% { transform: rotate(2deg); }
+    100% { transform: none; }
+  }
+
+  @keyframes scroll-arrive {
+    from { transform: translateX(-2rem) rotate(-12deg); opacity: 0; visibility: hidden; }
+    to { transform: none; opacity: 1; }
+  }
+}
+
+@media (min-width: 701px) and (prefers-reduced-motion: no-preference) {
+  :is(.ema__plaque, .slips__list li):is(:hover, :focus-within) {
+    --sway: stop-sway 800ms ease-in-out;
+  }
+
+  @keyframes stop-sway {
+    25% { rotate: 1.8deg; }
+    65% { rotate: -1deg; }
+  }
+}

@@ -1,12 +1,42 @@
 ---
-/** Skills as ema plaques (CONTRACT stub; built in codex/ema). One plaque per skill group. */
 import { site } from '../../data/site';
+import '../../journey/stopparts.css';
 ---
-<div class="ema" data-ema>
+
+<div class="ema" data-ema style={`--total: ${site.skills.length}`}>
   {site.skills.map((group, i) => (
-    <section class="ema__plaque" aria-labelledby={`ema-${i}`}>
-      <h3 id={`ema-${i}`}>{group.name}</h3>
-      <ul>{group.skills.map((s) => <li>{s}</li>)}</ul>
+    <section class="ema__plaque" aria-labelledby={`ema-${i}`} tabindex="0" style={`--index: ${i}`}>
+      <div class="ema__wood">
+        <svg class="ema__sprig" viewBox="0 0 140 86" aria-hidden="true">
+          <path fill="#5c3022" d="M0 76Q19 58 38 55L61 38 77 34 95 20 79 36 64 40 43 57 25 64 0 86ZM34 59L52 58 65 51 54 60 31 63ZM23 63L32 40 27 63ZM74 36L94 32 107 35 91 34Z" />
+          <path fill="#96623e" d="M57 56Q66 41 77 46Q71 52 57 56M90 26Q95 13 109 14Q104 23 90 26M32 47Q41 35 48 37Q46 44 32 47" />
+          {[[24, 59, 1], [48, 48, 0.76], [76, 34, 0.87], [102, 35, 0.46]].map(([x, y, scale], n) => (
+            <g transform={`translate(${x} ${y}) scale(${scale}) rotate(${n * 24})`}>
+              {[0, 72, 144, 216, 288].map((angle) => (
+                <path transform={`rotate(${angle})`} fill={n % 2 ? '#cf6760' : '#fff1df'}
+                  d="M0 1C-2 0-11-11-3-15L0-12 2-15C11-11 4-2 0 1Z" />
+              ))}
+              <circle r="3.2" fill="#ab3d2a" />
+              <path d="M-6-2L6 2M-1-6L1 6M-5 4L5-4" stroke="#e99a47" stroke-width="1.5" />
+            </g>
+          ))}
+          <path fill="#bb493e" d="M116 28Q117 20 128 22L126 24 128 25Q121 30 116 28M52 69Q63 63 67 71L64 71 65 73Q58 75 52 69" />
+        </svg>
+        <h3 id={`ema-${i}`}>{group.name}</h3>
+        <ul>{group.skills.map((skill) => <li>{skill}</li>)}</ul>
+        <span class="stop-seal" aria-hidden="true"></span>
+      </div>
+      <svg class="ema__cord" viewBox="0 0 84 94" aria-hidden="true">
+        <circle cx="42" cy="74" r="10" fill="#e5af5e" stroke="#9d5f2a" stroke-width="2" />
+        <circle cx="42" cy="74" r="7" fill="#492320" />
+        <path d="M42 74C14 66 28 47 33 15Q42-5 51 15C55 48 71 64 42 74" fill="none" stroke="#711c16" stroke-width="6" />
+        <path d="M42 73C14 65 28 46 33 14Q42-6 51 14C55 47 71 63 42 73" fill="none" stroke="#da4126" stroke-width="3.5" />
+        <circle cx="42" cy="15" r="7" fill="#a35924" stroke="#66391f" />
+        <circle cx="42" cy="13" r="5.5" fill="#e3aa54" />
+        <path d="M38 13Q39 9 44 10" fill="none" stroke="#fff1b3" stroke-width="2" />
+        <path d="M33 68Q41 61 51 68L50 76Q42 71 34 76Z" fill="#a82a18" />
+        <path d="M33 69Q41 63 51 69M34 72Q41 67 50 72" fill="none" stroke="#ef5832" stroke-width="2" />
+      </svg>
     </section>
   ))}
 </div>
