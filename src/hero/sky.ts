@@ -72,7 +72,7 @@ vec3 sampleCrop( sampler2D tex, vec4 crop, vec3 dir ) {
   float elevation = asin( clamp( dir.y, - 1.0, 1.0 ) );
   vec2 uv = vec2( 0.5 + azimuth / crop.x, ( elevation - crop.z ) / ( crop.y - crop.z ) );
   uv = clamp( uv, vec2( 0.001 ), vec2( 0.999 ) );
-  vec3 c = min( texture2D( tex, uv ).rgb, vec3( 0.985 ) );
+  vec3 c = min( texture2D( tex, uv ).rgb, vec3( 0.95 ) );
   return c / ( 1.0 - c ) / crop.w;
 }
 
@@ -107,8 +107,8 @@ export function createSky(options: SkyOptions): Mesh {
       uDayCrop: { value: toCrop(options.day.crop) },
       uNightCrop: { value: toCrop(options.night.crop) },
       // Warm the dawn towards peach and amber, and pull the night towards plum.
-      uDayGrade: { value: new Color(1.08, 0.9, 0.78) },
-      uNightGrade: { value: new Color(0.95, 0.62, 1.0) },
+      uDayGrade: { value: new Color(1.12, 0.84, 0.64) },
+      uNightGrade: { value: new Color(0.16, 0.12, 0.22) },
       uHazeDay: { value: options.hazeDay },
       uHazeNight: { value: options.hazeNight },
     },

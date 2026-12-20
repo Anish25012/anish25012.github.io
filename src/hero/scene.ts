@@ -8,7 +8,7 @@ import {
   MeshStandardMaterial,
   NoToneMapping,
   Object3D,
-  PCFSoftShadowMap,
+  PCFShadowMap,
   PerspectiveCamera,
   PMREMGenerator,
   type PointLight,
@@ -41,13 +41,14 @@ const BASE = '/hero';
 const LAYOUT = {
   camera: { position: new Vector3(3, 2.3, 20), target: new Vector3(-6, 6, -100), fov: 38 },
   tree: { x: -21, z: -4, scale: 0.95, rotation: 0.6 },
-  jetty: { x: -6, z: 5, rotation: Math.PI / 2, y: -0.25 },
+  /** Its shore end (local z = -12) sits at the waterline near (-6, 0); it runs out into the lake. */
+  jetty: { x: -0.8, z: -10.8, rotation: 2.7, y: -0.25 },
   shoreLanterns: [
     { x: -16, z: 9, scale: 2.2 },
     { x: -19, z: -14, scale: 2.0 },
   ],
   /** Jetty-end lantern, relative to the jetty origin along its length. */
-  jettyLantern: { along: 8.5, side: 1.1, scale: 1.8 },
+  jettyLantern: { along: 5.5, side: 1.1, scale: 1.8 },
   rocks: [
     { x: -13, z: 13, s: 0.9, r: 0.2 },
     { x: -15.5, z: -2, s: 1.1, r: 1.7 },
@@ -59,7 +60,7 @@ const LAYOUT = {
     { x: -28, z: -12, s: 1.7, r: 2.4 },
     { x: -17, z: 16, s: 1.1, r: 4.0 },
   ],
-  crag: { x: 85, z: -190, scale: 13, rotation: -0.9 },
+  crag: { x: 125, z: -270, scale: 11, rotation: -0.9 },
   floating: { xRange: [-8, 26] as [number, number], zRange: [-150, 10] as [number, number] },
   petals: new Box3(new Vector3(-32, 0, -34), new Vector3(22, 15, 18)),
 };
@@ -102,6 +103,11 @@ export async function createHeroScene(
   shared: SharedUniforms,
   settings: TierSettings,
 ): Promise<HeroScene> {
+  const debug = new URLSearchParams(location.search).has('debug');
+  const t0 = performance.now();
+  const timing: string[] = [];
+  if (debug) Object.assign(window, { heroTiming: timing });
+  const mark = (label: string) => { if (debug) timing.push(`${label} at ${Math.round(performance.now() - t0)} ms`); };
   const renderer = new WebGLRenderer({
     canvas,
     antialias: false,
@@ -111,7 +117,7 @@ export async function createHeroScene(
   });
   renderer.outputColorSpace = SRGBColorSpace;
   renderer.toneMapping = NoToneMapping; // tone mapping happens in post
-  renderer.shadowMap.type = PCFSoftShadowMap;
+  renderer.shadowMap.type = PCFShadowMap;
   prepareDayNightChunks(ShaderChunk as unknown as Record<string, string>);
 
   const textures = new TextureLoader();
@@ -136,6 +142,7 @@ export async function createHeroScene(
       gltf.loadAsync(`${BASE}/models/mountainside.glb`),
     ]);
 
+  mark('assets loaded');
   const scene = new Scene();
   const camera = new PerspectiveCamera(LAYOUT.camera.fov, 1, 0.5, 4000);
   camera.position.copy(LAYOUT.camera.position);
@@ -153,14 +160,14 @@ export async function createHeroScene(
   scene.environmentIntensity = 0.55;
   const night = createNightEnvironment();
   night.map.value = nightPm;
-  night.intensity.value = 0.9;
+  night.intensity.value = 0.12;
 
   // Sky, sun and moon. The sun's light is raised a little above the sun in the
   // sky so the low light still models the shore instead of grazing it.
   const sunDir = lightDirection(crops.day);
   const moonDir = lightDirection(crops.night);
   const sunLightDir = lightDirection({ ...crops.day, sunElevation: Math.max(crops.day.sunElevation, 11) });
-  const hazeDay = new Color(0.98, 0.7, 0.55);
+  const hazeDay = new Color(1.0, 0.64, 0.42);
   const hazeNight = new Color(0.06, 0.04, 0.08);
   scene.add(createSky({ shared, day: { texture: dayTex, crop: crops.day }, night: { texture: nightTex, crop: crops.night }, hazeDay, hazeNight }));
 
@@ -174,7 +181,7 @@ export async function createHeroScene(
   Object.assign(sun.shadow.camera, { left: -45, right: 45, top: 30, bottom: -30, near: 60, far: 260 });
   sun.shadow.bias = -0.0004;
   sun.shadow.normalBias = 0.04;
-  const moon = new DirectionalLight(new Color(0.62, 0.68, 1.0), 0.5);
+  const moon = new DirectionalLight(new Color(0.55, 0.62, 1.0), 0.22);
   moon.position.copy(focus).addScaledVector(moonDir, 150);
   moon.target.position.copy(focus);
   scene.add(sun, sun.target, moon, moon.target);
@@ -260,6 +267,7 @@ export async function createHeroScene(
   // Casting and receiving shadows on the near shore only.
   for (const o of [cherry, jetty]) o.traverse((c) => { c.castShadow = true; c.receiveShadow = true; });
 
+  mark('scene built');
   const water = createWater({ shared, reflectionScale: settings.reflectionScale, sunDirection: sunDir, moonDirection: moonDir });
   scene.add(water.mesh);
 
@@ -313,8 +321,12 @@ export async function createHeroScene(
   }
 
   applySettings(settings);
+  // Compile every shader now, so the first seconds on screen don't stutter.
+  mark('settings applied');
+  await renderer.compileAsync(scene, camera);
+  mark('shaders compiled');
   // Inspect the scene from the console with ?debug.
-  if (new URLSearchParams(location.search).has('debug')) Object.assign(window, { hero: { scene, camera, renderer, post, LAYOUT } });
+  if (debug) Object.assign(window, { hero: { scene, camera, renderer, post, LAYOUT, night } });
 
   return {
     renderer,

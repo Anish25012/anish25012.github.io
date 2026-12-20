@@ -135,7 +135,7 @@ export class AtmosphereEffect extends Effect {
         ['uCamPos', new Uniform(new Vector3())],
         ['uSunDir', new Uniform(options.sunDirection)],
         ['uMoonDir', new Uniform(options.moonDirection)],
-        ['uHazeDay', new Uniform(new Color(0.95, 0.66, 0.5))],
+        ['uHazeDay', new Uniform(new Color(1.0, 0.6, 0.38))],
         ['uHazeNight', new Uniform(new Color(0.05, 0.035, 0.07))],
         ['uSunGlow', new Uniform(new Color(1.0, 0.62, 0.32))],
         ['uMoonGlow', new Uniform(new Color(0.45, 0.48, 0.7))],
@@ -202,10 +202,12 @@ export function createPost(options: PostOptions): Post {
     }));
   }
   finish.push(
-    new ToneMappingEffect({ mode: ToneMappingMode.AGX }),
+    new ToneMappingEffect({ mode: ToneMappingMode.ACES_FILMIC }),
     new VignetteEffect({ offset: 0.32, darkness: 0.55, blendFunction: BlendFunction.NORMAL }),
   );
-  composer.addPass(new EffectPass(camera, ...finish));
+  const finishPass = new EffectPass(camera, ...finish);
+  finishPass.dithering = true; // hides banding in the soft gradients of the sky and haze
+  composer.addPass(finishPass);
 
   return {
     composer,

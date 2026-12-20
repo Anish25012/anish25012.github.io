@@ -130,7 +130,7 @@ export function createTerrain(rock: GroundTextures, grass: GroundTextures): Terr
   const group = new Group();
   group.name = 'terrain';
   // Left and right mountains frame a low gap straight ahead, where the sun sits.
-  group.add(ridge({ x: -330, z: -620, width: 620, depth: 360, height: 210, peak: 0.42, seed: 3, segments: 220 }, rockMat));
+  group.add(ridge({ x: -330, z: -620, width: 680, depth: 360, height: 130, peak: 0.3, seed: 3, segments: 220 }, rockMat));
   group.add(ridge({ x: 340, z: -560, width: 600, depth: 380, height: 260, peak: 0.6, seed: 5, segments: 220 }, rockMat));
   group.add(ridge({ x: 0, z: -1300, width: 1600, depth: 500, height: 70, peak: 0.5, seed: 9, segments: 200 }, farRockMat));
   group.add(ridge({ x: -150, z: -260, width: 260, depth: 160, height: 55, peak: 0.3, seed: 13, segments: 140 }, rockMat));

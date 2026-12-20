@@ -48,6 +48,10 @@ function run(
 ): void {
   const motion = window.matchMedia('(prefers-reduced-motion: reduce)');
   const governor = new FrameGovernor();
+  // ?debug keeps the chosen tier and records frame times in window.heroFrames.
+  const debug = new URLSearchParams(location.search).has('debug');
+  const frames: number[] = [];
+  if (debug) Object.assign(window, { heroFrames: frames });
   let visible = true;
   let frame = 0;
   let last = performance.now();
@@ -75,10 +79,17 @@ function run(
     // With reduced motion the scene holds still, but the seam still moves.
     if (!motion.matches) sceneTime += delta;
     hero.render(delta, sceneTime);
+    if (debug) {
+      frames.push(delta * 1000);
+      if (frames.length > 300) frames.shift();
+    }
     if (firstFrame) {
       firstFrame = false;
       root.dataset.ready = '';
-    } else if (governor.sample(delta * 1000, now) === 'downgrade') {
+      if (debug) (window as unknown as { heroTiming?: string[] }).heroTiming?.push(`first frame at ${Math.round(now)} ms since page start`);
+      governor.reset(now);
+    } else if (!debug && governor.sample(delta * 1000, now) === 'downgrade') {
+      console.info(`Hero: frames running long, lowering quality from ${getTier()}.`);
       if (getTier() === 'full') {
         setTier('lite');
         hero.applySettings(TIER_SETTINGS.lite);
