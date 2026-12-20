@@ -1,0 +1,14 @@
+---
+/** Side dots for the stops along the path; see src/site/stopdots.ts. */
+interface Props {
+  stops: { id: string; label: string }[];
+}
+const { stops } = Astro.props;
+---
+<nav class="stop-dots" data-stop-dots aria-label="Stops along the path">
+  <ol>
+    {stops.map((s, i) => (
+      <li><a href={`#${s.id}`} data-stop-dot={i}><span class="stop-dots__label">{s.label}</span></a></li>
+    ))}
+  </ol>
+</nav>

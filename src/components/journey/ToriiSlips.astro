@@ -1,0 +1,12 @@
+---
+/** Contact as paper slips tied at the torii, plus the CV scrolls (CONTRACT stub; built in codex/ema). */
+import { site } from '../../data/site';
+---
+<div class="slips" data-slips>
+  <ul class="slips__list">
+    <li><a class="slips__slip" href={`mailto:${site.contact.email}`}>Email</a></li>
+  </ul>
+  <ul class="slips__cvs">
+    {site.cvs.map((cv) => <li><a class="slips__cv" href={cv.href} download>{cv.label}</a></li>)}
+  </ul>
+</div>

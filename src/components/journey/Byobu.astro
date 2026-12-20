@@ -1,0 +1,16 @@
+---
+/** A painted folding screen; its panels are ByobuPanel children. See src/journey/byobu.ts. */
+interface Props {
+  /** id of the heading that names this screen (the chapter title). */
+  labelledby?: string;
+}
+const { labelledby } = Astro.props;
+---
+<div class="byobu" data-byobu role="group" aria-roledescription="folding screen" aria-labelledby={labelledby}>
+  <div class="byobu__panels"><slot /></div>
+  <div class="byobu__controls">
+    <button type="button" class="button byobu__prev" data-byobu-prev aria-label="Previous panel">←</button>
+    <span class="byobu__count" data-byobu-count aria-live="polite"></span>
+    <button type="button" class="button byobu__next" data-byobu-next aria-label="Next panel">→</button>
+  </div>
+</div>

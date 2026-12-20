@@ -1,0 +1,12 @@
+---
+/** Skills as ema plaques (CONTRACT stub; built in codex/ema). One plaque per skill group. */
+import { site } from '../../data/site';
+---
+<div class="ema" data-ema>
+  {site.skills.map((group, i) => (
+    <section class="ema__plaque" aria-labelledby={`ema-${i}`}>
+      <h3 id={`ema-${i}`}>{group.name}</h3>
+      <ul>{group.skills.map((s) => <li>{s}</li>)}</ul>
+    </section>
+  ))}
+</div>

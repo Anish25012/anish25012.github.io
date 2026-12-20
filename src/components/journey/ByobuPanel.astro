@@ -1,0 +1,17 @@
+---
+/** One panel of a folding screen: an optional picture, a small number, a title and text. */
+interface Props {
+  /** e.g. "02 / 07". */
+  number?: string;
+  title?: string;
+  /** The live demo's panel. */
+  demo?: boolean;
+}
+const { number, title, demo = false } = Astro.props;
+---
+<section class="byobu__panel" data-byobu-panel data-story-panel data-demo={demo ? '' : undefined} aria-label={title}>
+  {Astro.slots.has('picture') && <div class="byobu__picture"><slot name="picture" /></div>}
+  {number && <span class="byobu__number">{number}</span>}
+  {title && <h3 class="byobu__title">{title}</h3>}
+  <div class="byobu__text"><slot /></div>
+</section>
