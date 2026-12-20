@@ -1,0 +1,16 @@
+---
+import '../site/stopbar.css';
+
+interface Props {
+  stops: { id: string; label: string; index: number }[];
+}
+
+const { stops } = Astro.props;
+---
+<nav class="stop-bar" data-stop-bar aria-label="Sections">
+  <ol>
+    {stops.map(({ id, label, index }) => (
+      <li><a href={`#${id}`} data-stop-bar-item={index}>{label}</a></li>
+    ))}
+  </ol>
+</nav>
