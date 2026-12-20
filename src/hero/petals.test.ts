@@ -9,7 +9,7 @@ import {
 } from 'three';
 import { describe, expect, it, vi } from 'vitest';
 import { createPetals } from './petals';
-import { createSharedUniforms } from './types';
+import { createSharedUniforms } from './uniforms';
 
 const count = 32;
 const bounds = new Box3(new Vector3(-4, 1, -8), new Vector3(3, 6, -2));

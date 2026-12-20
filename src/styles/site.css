@@ -1,0 +1,224 @@
+/*
+ * Site-wide tokens and shared styles for everything below the hero.
+ *
+ * Theme: <html data-theme="day|night"> follows the hero's choice. With no saved
+ * choice (the hero is split) the page follows the visitor's system setting.
+ * Use the --site-* variables in every section so both themes work.
+ *
+ * Motion: animate transform and opacity only. Put every movement inside
+ * @media (prefers-reduced-motion: no-preference) so reduced motion shows the end
+ * state at once.
+ */
+
+:root {
+  --site-bg: #f6eee5;
+  --site-surface: #fffaf4;
+  --site-surface-2: #f0e4d8;
+  --site-text: #2a1a1f;
+  --site-muted: #6d5559;
+  --site-line: rgb(42 26 31 / 12%);
+  --site-accent: #b83c28;
+  --site-accent-soft: rgb(184 60 40 / 12%);
+  /* Text glow colour: golden sunlight by day, lantern amber by night. */
+  --site-glow: 255 196 110;
+  --site-focus: #b83c28;
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --radius: 14px;
+  --content: min(1120px, 100% - 2 * clamp(1.25rem, 6vw, 4rem));
+  color-scheme: light;
+}
+
+:root[data-theme="night"] {
+  --site-bg: #140d12;
+  --site-surface: #1d141b;
+  --site-surface-2: #261a22;
+  --site-text: #f6ece4;
+  --site-muted: #b8a3a6;
+  --site-line: rgb(255 236 220 / 11%);
+  --site-accent: #ffbf73;
+  --site-accent-soft: rgb(255 191 115 / 12%);
+  --site-glow: 255 176 92;
+  --site-focus: #ffcf8a;
+  color-scheme: dark;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme]) {
+    --site-bg: #140d12;
+    --site-surface: #1d141b;
+    --site-surface-2: #261a22;
+    --site-text: #f6ece4;
+    --site-muted: #b8a3a6;
+    --site-line: rgb(255 236 220 / 11%);
+    --site-accent: #ffbf73;
+    --site-accent-soft: rgb(255 191 115 / 12%);
+    --site-glow: 255 176 92;
+    --site-focus: #ffcf8a;
+    color-scheme: dark;
+  }
+}
+
+html {
+  scroll-behavior: smooth;
+  -webkit-text-size-adjust: 100%;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+}
+
+body {
+  background: var(--site-bg);
+  color: var(--site-text);
+  line-height: 1.6;
+  -webkit-font-smoothing: antialiased;
+}
+
+main {
+  padding: 0;
+  color: inherit;
+  font-size: 1rem;
+  text-align: left;
+}
+
+/* Shared pieces sections can reuse. */
+
+.section {
+  width: var(--content);
+  margin-inline: auto;
+  padding-block: clamp(4.5rem, 12vw, 9rem);
+}
+
+.eyebrow {
+  margin: 0 0 1rem;
+  color: var(--site-accent);
+  font: 600 0.72rem/1.2 var(--sans);
+  letter-spacing: 0.28em;
+  text-transform: uppercase;
+}
+
+.section-title {
+  margin: 0;
+  font: 700 clamp(2rem, 5vw, 3.6rem)/1.1 var(--mincho);
+  letter-spacing: -0.01em;
+}
+
+.rule {
+  height: 1px;
+  border: 0;
+  margin: 0;
+  background: var(--site-line);
+}
+
+.tag {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.3rem 0.7rem;
+  border: 1px solid var(--site-line);
+  border-radius: 999px;
+  color: var(--site-muted);
+  font: 500 0.78rem/1.2 var(--sans);
+  white-space: nowrap;
+}
+
+/*
+ * Buttons and links: a glow and a small lift on hover, a clear focus ring for
+ * keyboards. The glow is a pseudo-element faded with opacity, so nothing but
+ * transform and opacity animates.
+ */
+.button,
+.link {
+  position: relative;
+  isolation: isolate;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  color: inherit;
+  text-decoration: none;
+  transition: transform 0.35s var(--ease-out);
+}
+
+.button {
+  min-height: 44px;
+  padding: 0.7rem 1.25rem;
+  border: 1px solid var(--site-line);
+  border-radius: 999px;
+  background: var(--site-surface);
+  font: 600 0.9rem/1 var(--sans);
+  cursor: pointer;
+}
+
+.button--primary {
+  border-color: transparent;
+  background: var(--site-accent);
+  color: var(--site-bg);
+}
+
+.link {
+  min-height: 44px;
+  color: var(--site-accent);
+  font: 600 0.92rem/1 var(--sans);
+}
+
+.button::after,
+.link::after {
+  position: absolute;
+  z-index: -1;
+  inset: -6px;
+  border-radius: 999px;
+  background: radial-gradient(closest-side, rgb(var(--site-glow) / 38%), transparent);
+  content: "";
+  opacity: 0;
+  transition: opacity 0.35s var(--ease-out);
+  pointer-events: none;
+}
+
+@media (hover: hover) {
+  .button:hover::after,
+  .link:hover::after {
+    opacity: 1;
+  }
+}
+
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .button:hover,
+  .link:hover {
+    transform: translateY(-2px);
+  }
+}
+
+:where(a, button, [tabindex]):focus-visible {
+  outline: 2px solid var(--site-focus);
+  outline-offset: 3px;
+  border-radius: 6px;
+}
+
+.button:focus-visible {
+  border-radius: 999px;
+}
+
+/* Reveal on scroll: add data-reveal; reveal.ts sets data-revealed when it's on screen. */
+@media (prefers-reduced-motion: no-preference) {
+  .js [data-reveal] {
+    opacity: 0;
+    transform: translateY(24px);
+    transition: opacity 0.9s var(--ease-out), transform 0.9s var(--ease-out);
+    transition-delay: calc(var(--reveal-delay, 0) * 1ms);
+  }
+
+  .js [data-reveal][data-revealed] {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}

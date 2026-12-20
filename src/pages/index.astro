@@ -1,5 +1,12 @@
 ---
+import Contact from '../components/Contact.astro';
 import Hero from '../components/Hero.astro';
+import SiteHeader from '../components/SiteHeader.astro';
+import Skills from '../components/Skills.astro';
+import Walkthrough from '../components/Walkthrough.astro';
+import { projects } from '../data/projects';
+import { site } from '../data/site';
+import '../styles/site.css';
 ---
 <!doctype html>
 <html lang="en-GB">
@@ -8,16 +15,44 @@ import Hero from '../components/Hero.astro';
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta name="description" content="Anish Joshi’s 2026 portfolio. Explore the projects I’ve built as I look for analyst roles." />
     <meta name="color-scheme" content="light dark" />
-    <title>Anish Joshi</title>
+    <title>{site.name} · Portfolio</title>
+    <!-- Set the theme before first paint, from the hero's saved choice, so nothing flashes. -->
+    <script is:inline>
+      document.documentElement.classList.add('js');
+      try {
+        const m = localStorage.getItem('aj-portfolio-mode');
+        if (m === 'day' || m === 'night') document.documentElement.dataset.theme = m;
+      } catch {}
+    </script>
   </head>
-  <body>
+  <body id="top">
+    <SiteHeader />
     <Hero />
-    <main>The rest of the site is coming once the hero is approved.</main>
+    <main>
+      <div id="projects">
+        {projects.map((project, index) => <Walkthrough project={project} index={index} />)}
+      </div>
+      <Skills />
+    </main>
+    <Contact />
 
     <script>
+      import { mountTextFx } from '../fx/textfx';
       import { mountHero } from '../hero/main';
+      import { mountReveal } from '../site/reveal';
+      import { mountHeader } from '../site/theme';
+      import { mountWalkthroughs } from '../site/walkthrough';
+
       const root = document.querySelector<HTMLElement>('[data-hero]');
-      if (root) mountHero(root);
+      if (root) {
+        let sync: ((mode: Parameters<typeof mountHeader>[0]['mode']) => void) | undefined;
+        const dayNight = mountHero(root, (mode) => sync?.(mode));
+        sync = mountHeader(dayNight, root);
+        window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => sync?.(dayNight.mode));
+      }
+      mountReveal();
+      mountWalkthroughs();
+      mountTextFx();
     </script>
   </body>
 </html>

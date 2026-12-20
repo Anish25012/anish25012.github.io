@@ -1,0 +1,118 @@
+---
+/**
+ * A slim header that slides in once the hero has scrolled away, with links to
+ * the sections and a small day/night toggle that drives the hero's controller
+ * (see site/theme.ts).
+ */
+import { site } from '../data/site';
+---
+
+<header class="site-header" data-site-header data-hidden>
+  <a class="site-header__name" href="#top">{site.name}</a>
+  <nav class="site-header__nav" aria-label="Sections">
+    <a href="#projects">Projects</a>
+    <a href="#skills">Skills</a>
+    <a href="#contact">Contact</a>
+  </nav>
+  <button class="site-header__toggle" type="button" data-site-toggle aria-label="Switch to night" aria-pressed="false">
+    <svg class="site-header__icon site-header__icon--sun" viewBox="0 0 24 24" aria-hidden="true">
+      <circle cx="12" cy="12" r="4.5" />
+      <path d="M12 2v2.5m0 15V22M2 12h2.5m15 0H22M4.9 4.9l1.8 1.8m10.6 10.6 1.8 1.8M4.9 19.1l1.8-1.8M17.3 6.7l1.8-1.8" />
+    </svg>
+    <svg class="site-header__icon site-header__icon--moon" viewBox="0 0 24 24" aria-hidden="true">
+      <path d="M20.8 14A9 9 0 0 1 10 3.2 9 9 0 1 0 20.8 14Z" />
+    </svg>
+  </button>
+</header>
+
+<style>
+  .site-header {
+    position: fixed;
+    z-index: 20;
+    inset: 0 0 auto;
+    display: flex;
+    align-items: center;
+    gap: 1.5rem;
+    height: 3.75rem;
+    padding: 0 max(clamp(1rem, 4vw, 2.5rem), env(safe-area-inset-left));
+    border-bottom: 1px solid var(--site-line);
+    background: color-mix(in srgb, var(--site-bg) 86%, transparent);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+  }
+
+  .site-header[data-hidden] {
+    opacity: 0;
+    transform: translateY(-100%);
+    pointer-events: none;
+  }
+
+  .site-header__name {
+    margin-right: auto;
+    color: inherit;
+    font: 700 1.05rem/1 var(--mincho);
+    text-decoration: none;
+  }
+
+  .site-header__nav {
+    display: flex;
+    gap: 1.25rem;
+  }
+
+  .site-header__nav a {
+    padding-block: 0.75rem;
+    color: var(--site-muted);
+    font: 500 0.85rem/1 var(--sans);
+    text-decoration: none;
+  }
+
+  @media (hover: hover) {
+    .site-header__nav a:hover {
+      color: var(--site-text);
+    }
+  }
+
+  .site-header__toggle {
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    border: 1px solid var(--site-line);
+    border-radius: 999px;
+    background: var(--site-surface);
+    color: var(--site-accent);
+    cursor: pointer;
+  }
+
+  .site-header__icon {
+    grid-area: 1 / 1;
+    width: 20px;
+    height: 20px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.7;
+    stroke-linecap: round;
+  }
+
+  /* Show the side you'd switch to: the moon by day, the sun by night. */
+  .site-header__toggle[aria-pressed="false"] .site-header__icon--sun,
+  .site-header__toggle[aria-pressed="true"] .site-header__icon--moon {
+    opacity: 0;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .site-header {
+      transition: opacity 0.5s var(--ease-out), transform 0.6s var(--ease-out);
+    }
+
+    .site-header__icon {
+      transition: opacity 0.4s var(--ease-out);
+    }
+  }
+
+  @media (max-width: 560px) {
+    .site-header__nav {
+      display: none;
+    }
+  }
+</style>

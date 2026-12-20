@@ -1,0 +1,67 @@
+---
+/**
+ * The default walkthrough picture: the step's number and its points as cards
+ * that settle in one after another. Used for any project without a custom
+ * visual in src/components/visuals/<id>.astro.
+ */
+import type { Project, WalkthroughStep } from '../data/types';
+
+interface Props {
+  project: Project;
+  step: WalkthroughStep;
+  index: number;
+}
+
+const { step, index } = Astro.props;
+---
+
+<div class="gv">
+  <span class="gv__num">{String(index + 1).padStart(2, '0')}</span>
+  <ul class="gv__points">
+    {(step.points ?? [step.title]).map((p, i) => <li class="gv__point" style={`--i:${i}`}>{p}</li>)}
+  </ul>
+</div>
+
+<style>
+  .gv {
+    display: grid;
+    gap: 1.5rem;
+    width: min(100%, 26rem);
+  }
+
+  .gv__num {
+    color: var(--site-accent);
+    font: 700 clamp(3rem, 8vw, 5.5rem)/1 var(--mincho);
+    opacity: 0.85;
+  }
+
+  .gv__points {
+    display: grid;
+    gap: 0.6rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .gv__point {
+    padding: 0.8rem 1rem;
+    border: 1px solid var(--site-line);
+    border-radius: var(--radius);
+    background: var(--site-surface-2);
+    font: 500 0.95rem/1.35 var(--sans);
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .gv__point {
+      opacity: 0;
+      transform: translateY(12px);
+      transition: opacity 0.6s var(--ease-out), transform 0.7s var(--ease-out);
+      transition-delay: calc(var(--i) * 90ms + 150ms);
+    }
+
+    :global(.walk__panel[data-active]) .gv__point {
+      opacity: 1;
+      transform: none;
+    }
+  }
+</style>

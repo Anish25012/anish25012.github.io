@@ -1,4 +1,4 @@
-import { Vector2, type IUniform } from 'three';
+import type { IUniform, Vector2 } from 'three';
 
 /**
  * The hero is one scene with two lighting states. `split` shows day on the
@@ -41,11 +41,10 @@ export interface SharedUniforms {
   uTime: IUniform<number>;
 }
 
-export function createSharedUniforms(mode: Mode = 'split'): SharedUniforms {
-  return {
-    uSeam: { value: seamFor(mode) },
-    uSeamWidth: { value: SEAM_WIDTH },
-    uResolution: { value: new Vector2(1, 1) },
-    uTime: { value: 0 },
-  };
+/**
+ * The seam position on its own, as a plain object, so the page can drive it before
+ * (or without) the 3D code loading. createSharedUniforms() in uniforms.ts wraps it.
+ */
+export function createSeamUniform(mode: Mode = 'split'): IUniform<number> {
+  return { value: seamFor(mode) };
 }

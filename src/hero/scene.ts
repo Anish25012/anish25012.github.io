@@ -32,7 +32,8 @@ import { createPost } from './post';
 import type { TierSettings } from './quality';
 import { createSky, lightDirection, type SkyCrop } from './sky';
 import { createTerrain, type GroundTextures } from './terrain';
-import type { SharedUniforms } from './types';
+import type { IUniform } from 'three';
+import { createSharedUniforms } from './uniforms';
 import { createWater } from './water';
 
 const BASE = '/hero';
@@ -100,9 +101,10 @@ function materialsOf(root: Object3D): Material[] {
 
 export async function createHeroScene(
   canvas: HTMLCanvasElement,
-  shared: SharedUniforms,
+  seam: IUniform<number>,
   settings: TierSettings,
 ): Promise<HeroScene> {
+  const shared = createSharedUniforms(seam);
   const debug = new URLSearchParams(location.search).has('debug');
   const t0 = performance.now();
   const timing: string[] = [];

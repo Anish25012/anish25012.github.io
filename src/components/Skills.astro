@@ -1,0 +1,10 @@
+---
+// Placeholder: the skills strip is built in a separate task. Reads site.skills.
+import { site } from '../data/site';
+---
+
+<section class="section" id="skills" aria-labelledby="skills-title">
+  <p class="eyebrow">Skills</p>
+  <h2 class="section-title" id="skills-title">What I work with</h2>
+  <ul>{site.skills.map((s) => <li>{s}</li>)}</ul>
+</section>

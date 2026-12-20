@@ -1,6 +1,6 @@
-import { createDayNight } from './daynight';
+import { createDayNight, type DayNight } from './daynight';
 import { chooseTier, FrameGovernor, readDeviceInfo, TIER_SETTINGS, tierFromUrl } from './quality';
-import { createSharedUniforms, type Tier } from './types';
+import { createSeamUniform, type Tier } from './types';
 
 /**
  * Starts the hero inside `root` (the element marked data-hero).
@@ -9,17 +9,19 @@ import { createSharedUniforms, type Tier } from './types';
  * choice work on every tier. The 3D scene is only loaded on the full and lite
  * tiers; the fallback tier shows still images split by the same seam (in CSS).
  */
-export function mountHero(root: HTMLElement): void {
+export function mountHero(root: HTMLElement, onModeChange?: (mode: DayNight['mode']) => void): DayNight {
   const canvas = root.querySelector<HTMLCanvasElement>('[data-hero-canvas]');
   let tier: Tier = canvas ? chooseTier(readDeviceInfo(), tierFromUrl(location.search)) : 'fallback';
   root.dataset.tier = tier;
 
-  const shared = createSharedUniforms();
-  createDayNight({
+  // Only the seam lives here; the scene wraps it in its shared uniforms once three loads.
+  const seam = createSeamUniform();
+  const dayNight = createDayNight({
     root,
-    onSeam(seam) {
-      shared.uSeam.value = seam;
-      root.style.setProperty('--seam', seam.toFixed(4));
+    onModeChange,
+    onSeam(value) {
+      seam.value = value;
+      root.style.setProperty('--seam', value.toFixed(4));
     },
   });
 
@@ -37,7 +39,7 @@ export function mountHero(root: HTMLElement): void {
     measure();
   }
 
-  if (tier === 'fallback' || !canvas) return;
+  if (tier === 'fallback' || !canvas) return dayNight;
   const fallBack = (reason: unknown) => {
     console.warn('Hero: showing the still images instead of 3D.', reason);
     tier = 'fallback';
@@ -46,9 +48,10 @@ export function mountHero(root: HTMLElement): void {
 
   // Load the scene code only when it will be used, so the fallback stays light.
   import('./scene')
-    .then(({ createHeroScene }) => createHeroScene(canvas, shared, TIER_SETTINGS[tier as 'full' | 'lite']))
+    .then(({ createHeroScene }) => createHeroScene(canvas, seam, TIER_SETTINGS[tier as 'full' | 'lite']))
     .then((hero) => run(root, canvas, hero, () => tier, (next) => { tier = next; root.dataset.tier = next; }))
     .catch(fallBack);
+  return dayNight;
 }
 
 type HeroScene = Awaited<ReturnType<typeof import('./scene').createHeroScene>>;
