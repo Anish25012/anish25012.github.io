@@ -1,10 +1,108 @@
 ---
-// Placeholder: the skills strip is built in a separate task. Reads site.skills.
 import { site } from '../data/site';
 ---
 
 <section class="section" id="skills" aria-labelledby="skills-title">
-  <p class="eyebrow">Skills</p>
-  <h2 class="section-title" id="skills-title">What I work with</h2>
-  <ul>{site.skills.map((s) => <li>{s}</li>)}</ul>
+  <p class="eyebrow" data-reveal>Skills</p>
+  <h2 class="section-title" id="skills-title" data-reveal style="--reveal-delay:80">What I work with</h2>
+  <div class="strip" role="group" aria-label="Languages and tools" tabindex="0" data-reveal style="--reveal-delay:160">
+    <div class="window">
+      <div class="track">
+        {[false, true].map((copy) => (
+          <ul role="list" aria-hidden={copy || undefined}>
+            {site.skills.map((skill) => (
+              <li><span class="tag">{skill}</span></li>
+            ))}
+          </ul>
+        ))}
+      </div>
+    </div>
+  </div>
 </section>
+
+<style>
+  #skills {
+    text-align: center;
+    padding-bottom: clamp(3rem, 7vw, 5rem);
+  }
+
+  .strip {
+    margin-top: clamp(1.75rem, 4vw, 3rem);
+  }
+
+  .window {
+    overflow: hidden;
+  }
+
+  ul {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 0.65rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  ul[aria-hidden] {
+    display: none;
+  }
+
+  .tag {
+    padding: 0.65rem 1.15rem;
+    background: var(--site-surface);
+    color: var(--site-text);
+    font-size: clamp(0.9rem, 1.3vw, 1rem);
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .window {
+      mask-image: linear-gradient(to right, transparent, currentColor 9%, currentColor 91%, transparent);
+    }
+
+    .track {
+      display: flex;
+      width: max-content;
+      /* Each copy must fill the window, even on wide screens. */
+      min-width: 200%;
+      animation: drift 54s linear infinite;
+    }
+
+    ul,
+    ul[aria-hidden] {
+      display: flex;
+      flex: 1 0 auto;
+      flex-wrap: nowrap;
+      gap: 0;
+    }
+
+    li {
+      display: flex;
+      flex: 1 0 auto;
+      align-items: center;
+    }
+
+    li::after {
+      content: "";
+      width: 5px;
+      height: 5px;
+      margin-inline: auto;
+      border-radius: 50%;
+      background: var(--site-accent);
+      box-shadow: 0 0 0 4px var(--site-accent-soft), 0 0 12px rgb(var(--site-glow) / 60%);
+    }
+
+    .tag {
+      margin-inline: clamp(1rem, 1.7vw, 1.5rem);
+    }
+
+    .strip:hover .track,
+    .strip:focus-within .track {
+      animation-play-state: paused;
+    }
+
+    @keyframes drift {
+      to { transform: translateX(-50%); }
+    }
+  }
+</style>
