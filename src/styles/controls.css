@@ -1,0 +1,92 @@
+/*
+ * Buttons, links and tags across the site, and the keyboard focus style.
+ * Uses the --site-* tokens from site.css.
+ */
+
+.tag {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.3rem 0.7rem;
+  border: 1px solid var(--site-line);
+  border-radius: 999px;
+  color: var(--site-muted);
+  font: 500 0.78rem/1.2 var(--sans);
+  white-space: nowrap;
+}
+
+/*
+ * Buttons and links: a glow and a small lift on hover, a clear focus ring for
+ * keyboards. The glow is a pseudo-element faded with opacity, so nothing but
+ * transform and opacity animates.
+ */
+.button,
+.link {
+  position: relative;
+  isolation: isolate;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  color: inherit;
+  text-decoration: none;
+  transition: transform 0.35s var(--ease-out);
+}
+
+.button {
+  min-height: 44px;
+  padding: 0.7rem 1.25rem;
+  border: 1px solid var(--site-line);
+  border-radius: 999px;
+  background: var(--site-surface);
+  font: 600 0.9rem/1 var(--sans);
+  cursor: pointer;
+}
+
+.button--primary {
+  border-color: transparent;
+  background: var(--site-accent);
+  color: var(--site-bg);
+}
+
+.link {
+  min-height: 44px;
+  color: var(--site-accent);
+  font: 600 0.92rem/1 var(--sans);
+}
+
+.button::after,
+.link::after {
+  position: absolute;
+  z-index: -1;
+  inset: -6px;
+  border-radius: 999px;
+  background: radial-gradient(closest-side, rgb(var(--site-glow) / 38%), transparent);
+  content: "";
+  opacity: 0;
+  transition: opacity 0.35s var(--ease-out);
+  pointer-events: none;
+}
+
+@media (hover: hover) {
+  .button:hover::after,
+  .link:hover::after {
+    opacity: 1;
+  }
+}
+
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .button:hover,
+  .link:hover {
+    transform: translateY(-2px);
+  }
+}
+
+:where(a, button, [tabindex]):focus-visible {
+  outline: 2px solid var(--site-focus);
+  outline-offset: 3px;
+  border-radius: 6px;
+}
+
+.button:focus-visible {
+  border-radius: 999px;
+}
+

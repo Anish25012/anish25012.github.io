@@ -11,6 +11,7 @@ import {
   PointLight,
   Quaternion,
   Vector3,
+  type Ray,
 } from 'three';
 
 /**
@@ -25,6 +26,10 @@ export interface FloatingLanterns {
   wood: MeshStandardMaterial;
   /** Bob and drift on the water. Pass frozen scene time for reduced motion. */
   update(seconds: number): void;
+  /** Easter egg: index of the lantern the ray hits, or -1. */
+  pick(ray: Ray): number;
+  /** Easter egg: let lantern `index` rise up into the sky. `seconds` is scene time. */
+  release(index: number, seconds: number): void;
   dispose(): void;
 }
 
@@ -127,6 +132,9 @@ export function createFloatingLanterns(options: FloatingLanternOptions): Floatin
     paper,
     wood,
     update,
+    // Easter egg hooks; implemented in their own task.
+    pick: () => -1,
+    release: () => {},
     dispose() {
       shade.dispose();
       raft.dispose();

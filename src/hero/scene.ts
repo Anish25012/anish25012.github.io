@@ -25,6 +25,7 @@ import {
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { HDRLoader } from 'three/examples/jsm/loaders/HDRLoader.js';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
+import { createKoi } from './koi';
 import { createFloatingLanterns, flicker, lanternLight, makeGlassGlow } from './lanterns';
 import { applyDayNight, createNightEnvironment, prepareDayNightChunks } from './lighting';
 import { createPetals } from './petals';
@@ -73,6 +74,11 @@ export interface HeroScene {
   /** Move the camera a little towards the pointer, -1..1 on each axis. */
   setPointer(x: number, y: number): void;
   applySettings(settings: TierSettings): void;
+  /**
+   * A click or tap on the scene at normalised device coordinates (-1..1).
+   * Releases a floating lantern or startles the koi (easter eggs); returns what was hit.
+   */
+  click(x: number, y: number): 'lantern' | 'koi' | null;
   readonly renderer: WebGLRenderer;
   dispose(): void;
 }
@@ -248,6 +254,8 @@ export async function createHeroScene(
 
   const floating = createFloatingLanterns({ count: 44, ...LAYOUT.floating });
   scene.add(floating.group);
+  const koi = createKoi(LAYOUT.floating);
+  scene.add(koi.group);
   // A few floating lanterns also light the water around them.
   for (let i = 0; i < 3; i++) {
     const light = lanternLight(new Vector3(2 + i * 6, 0.5, -6 - i * 14), 3, 10);
@@ -329,6 +337,10 @@ export async function createHeroScene(
   mark('shaders compiled');
   // Inspect the scene from the console with ?debug.
 
+  const picker = new Raycaster();
+  const pickAt = new Vector2();
+  let lastSeconds = 0;
+
   const api: HeroScene = {
     renderer,
     setSize: resize,
@@ -336,10 +348,25 @@ export async function createHeroScene(
       pointer.set(x, y);
     },
     applySettings,
+    click(x, y) {
+      picker.setFromCamera(pickAt.set(x, y), camera);
+      const index = floating.pick(picker.ray);
+      if (index >= 0) {
+        floating.release(index, lastSeconds);
+        return 'lantern';
+      }
+      if (koi.pick(picker.ray)) {
+        koi.splash(lastSeconds);
+        return 'koi';
+      }
+      return null;
+    },
     render(delta, seconds) {
+      lastSeconds = seconds;
       shared.uTime.value = seconds;
       petals.update(seconds);
       floating.update(seconds);
+      koi.update(seconds);
       for (let i = 0; i < lights.length; i++) lights[i].intensity = (i < 3 ? 7 : 3) * flicker(seconds, i * 1.7);
 
       // A slow drift, plus a little parallax towards the pointer.
@@ -357,6 +384,7 @@ export async function createHeroScene(
       water.dispose();
       petals.dispose();
       floating.dispose();
+      koi.dispose();
       dayPm.dispose();
       nightPm.dispose();
       renderer.dispose();

@@ -7,6 +7,8 @@ import Walkthrough from '../components/Walkthrough.astro';
 import { projects } from '../data/projects';
 import { site } from '../data/site';
 import '../styles/site.css';
+import '../styles/controls.css';
+import '../styles/reveal.css';
 ---
 <!doctype html>
 <html lang="en-GB">
@@ -38,7 +40,10 @@ import '../styles/site.css';
     <Contact />
 
     <script>
+      import { mountEggs } from '../eggs/index';
+      import { mountCursor } from '../fx/cursor';
       import { mountTextFx } from '../fx/textfx';
+      import { emit, on } from '../site/events';
       import { mountHero } from '../hero/main';
       import { mountReveal } from '../site/reveal';
       import { mountHeader } from '../site/theme';
@@ -47,13 +52,19 @@ import '../styles/site.css';
       const root = document.querySelector<HTMLElement>('[data-hero]');
       if (root) {
         let sync: ((mode: Parameters<typeof mountHeader>[0]['mode']) => void) | undefined;
-        const dayNight = mountHero(root, (mode) => sync?.(mode));
+        const dayNight = mountHero(root, (mode) => {
+          sync?.(mode);
+          emit('aj:mode', { mode });
+        });
         sync = mountHeader(dayNight, root);
+        on('aj:set-mode', ({ mode }) => dayNight.set(mode));
         window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => sync?.(dayNight.mode));
       }
       mountReveal();
       mountWalkthroughs();
       mountTextFx();
+      mountCursor();
+      mountEggs();
     </script>
   </body>
 </html>

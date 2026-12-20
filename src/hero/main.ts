@@ -112,6 +112,13 @@ function run(
     hero.setPointer(((e.clientX - r.left) / r.width) * 2 - 1, ((e.clientY - r.top) / r.height) * -2 + 1);
   });
 
+  // Clicks and taps on the scene itself (not on text or controls) can hit easter eggs.
+  root.addEventListener('click', (e) => {
+    if ((e.target as Element).closest('a, button, input, [data-fx], [data-hero-seal]')) return;
+    const r = canvas.getBoundingClientRect();
+    hero.click(((e.clientX - r.left) / r.width) * 2 - 1, ((e.clientY - r.top) / r.height) * -2 + 1);
+  });
+
   function loop(now: number) {
     frame = 0;
     const delta = Math.min(0.1, Math.max(0, now - last) / 1000);

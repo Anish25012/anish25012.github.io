@@ -9,6 +9,35 @@ Hero requirements (see `references/notes.md`): realistic, detailed 3D lakeside, 
 
 **The hero is approved (2026-12-20). Now building the rest of the site.**
 
+## Fourth round: in progress (started 2026-12-20). Branch `claude/world`; nothing pushed
+Anish approved this plan. The live site stays as it is until he approves the new version locally. **Do not push to main / the live site without asking him.**
+
+### The brief (Anish's words, summarised)
+1. **Slice transition**: on the first scroll the hero slices apart in 3D (layered slices peeling away in depth; name and tagline split with them), a ~2–3 s cinematic, then normal scrolling. Scrolling back to the top reassembles it. Never trap the scroll: a fast scroll, keyboard or nav link skips to the end. Phones: lighter (5 slices, no shading). Reduced motion: a fade.
+2. **Sakura world** behind the projects, matching the hero's quality: a grove at several depths you move through; branches framing the content from edges/top; one great ancient sakura revealed by the transition; each project's storyboard with its own tree state (buds, full bloom, petals falling). Sakura petals only: gentle drift; the cursor sends a breeze; fast scrolling swirls them, they settle; clicking a tree shakes loose a burst; fallen petals gather at section bottoms (desktop only). Day: sunlit blossom. Night: moonlight, paper lanterns hanging in branches lighting the petals, fireflies. Text stays readable: clear or softly darkened space behind text; petals/fireflies never over text. Instancing, LOD, sensible download; phones lighter; 60 fps.
+3. **Storyboard layout** (emakimono): each project is a run of horizontal panels; vertical scrolling moves sideways; arrow keys and buttons too; phones swipe. Don't trap the scroll.
+4. **Walkthroughs**: click forward/back; illustrations tilt/glow/depth with the cursor; richer step entrances; **mini live demos** with made-up data, labelled as demos, true to the repos (fact sheets in `docs/demo-facts/`). Java demo may show a mark for a made-up sample student, labelled as sample work.
+5. **Ink-brush buttons and tags** that paint in on hover; clear keyboard focus.
+6. **Day/night across the whole site**, including the world and the storyboard.
+7. **Extras**: custom cursor (desktop only; normal cursor over text/links); smooth section reveals; easter eggs: (a) click a floating lantern in the hero → it rises into the sky; (b) type "sakura" → hanami petal storm (phones: long press on the 灯 seal); (c) at night, hold the cursor still among fireflies → they form 灯 (phones: long press in the world); (d) click the footer sun → it sets/rises and flips day/night; (e) a koi shadow sometimes glides under the hero lake; click → splash. Every egg works or has an equivalent on phones.
+
+### Who does what
+- **Claude**: slice transition, sakura world (incl. firefly gather and hanami storm rendering), storyboard structure, day/night architecture, integration, performance and contrast passes.
+- **Codex** (each in `../portfolio-wt/<task>` on `codex/<task>`): `demos`, `controls` (ink-brush), `cursor`, `reveals`, `eggs`; later `tests`.
+
+### Contracts set up in phase 0 (commit on `claude/world`)
+- `src/site/events.ts`: window events `aj:hanami`, `aj:set-mode` (handled in index.astro → dayNight.set), `aj:firefly-gather`, `aj:mode`.
+- Styles split: `src/styles/controls.css` (buttons/links/tags/focus), `src/styles/reveal.css` (data-reveal).
+- Stubs wired into index.astro: `mountCursor()` (`src/fx/cursor.ts`), `mountEggs()` (`src/eggs/index.ts`).
+- Hero egg hooks: `FloatingLanterns.pick/release` (`src/hero/lanterns.ts`, stubs), `src/hero/koi.ts` (stub), `HeroScene.click(x, y)` in scene.ts, called from main.ts for clicks not on text/controls.
+- Demos: `src/components/demos/<project id>.astro`, props `{ project }`, plays while its closest `[data-story-panel]` has `data-active`. Dev page `/lab/demos` (`src/pages/lab/demos.astro`), **delete before release**.
+
+### Next steps
+1. Codex tasks run in parallel; Claude builds the world, transition and storyboard on `claude/world`.
+2. Checkpoint: show Anish an early local version of the world + transition.
+3. Merge verified Codex work; performance/contrast/phone passes; Codex writes e2e tests; delete the lab page.
+4. Anish approves locally → ask before pushing.
+
 ## Third round: done (2026-12-20), waiting for Anish's review and answers
 Anish asked for: (1) subset the Japanese font; (2) fix the earlier open items (slow first load, dawn-sky streak, three on devices that don't run 3D, phone + reduced-motion check in a real browser); (3) text glow (golden by day, lantern by night, per side of the seam) and hover/tap effects; (4) start the rest of the site with Codex taking its share.
 
