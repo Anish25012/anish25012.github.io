@@ -21,6 +21,10 @@ URL options: `?tier=full|lite|fallback` forces a tier; `?debug` keeps the tier f
 - `public/hero/fallback/day.webp`, `night.webp`: 1920x1080 stills rendered from the scene (full tier) for the fallback tier. Re-render them after visual changes: load `/?debug&tier=full`, call `hero.api.setSize(1920,1080)`, set `hero.shared.uSeam.value` to 1.06 (day) or -0.06 (night), `hero.api.render(0.016, 20)`, then `renderer.domElement.toDataURL('image/webp', 0.82)`.
 - `scripts/fetch-assets.mjs --only-sky` rebuilds the sky crops from `assets-src/` without touching models.
 
+### Repo state
+- All work is committed on `main` (nothing pushed; no GitHub repo yet). The untracked `Portfolio - Shortcut.lnk` is Anish's own file: leave it alone and don't commit it.
+- Four Codex worktrees remain in `../portfolio-wt/` (`daynight`, `petals`, `quality`, `page`), on branches `codex/*`. All are fully merged into `main`. They can be removed (`git worktree remove`, `git branch -d`), but only after asking Anish (no deleting without asking).
+
 ### Verified
 - `npm run check` (0 errors), `npm test` (68 pass), `npm run build`.
 - In Chrome (RTX 3070 Ti): full tier renders in ~4 ms a frame at 2560x1223; split, sweep to night, saved choice, hidden choice buttons, toggle label; fallback tier shows the split stills.
