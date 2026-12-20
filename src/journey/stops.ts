@@ -135,13 +135,14 @@ export function mountStops(hero: HTMLElement, host: StopsHost, options: { reduce
     if (i === 0) return;
     delete s.el.dataset.shown;
     const left = s.arrivedAt;
-    timers.push(window.setTimeout(() => {
+    // (Its own timer: a new move during the flight mustn't cancel this stop's clean-up.)
+    window.setTimeout(() => {
       if (s.el.hasAttribute('data-shown') || s.arrivedAt !== left) return;
       s.arrivedAt = null;
       s.petals?.reset();
       s.byobu?.setOpen(0);
       s.arriveEls.forEach((e) => setArrive(e, 0));
-    }, LEAVE_MS + 50));
+    }, LEAVE_MS + 50);
   }
 
   function mark(i: number) {

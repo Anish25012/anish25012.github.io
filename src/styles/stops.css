@@ -153,3 +153,28 @@ html[data-stops] .stop-section .chapter__name {
 [data-chapter] h2[tabindex="-1"]:focus {
   outline: none;
 }
+
+/* At the stops the petals carry the title's entrance: the HTML only fades and rises
+   (no animated letter-spacing, which lays out every frame, and no blur on the large
+   type, which repaints it every frame). */
+@media (prefers-reduced-motion: no-preference) {
+  html[data-stops] .chapter .chapter__label {
+    letter-spacing: 0.35em;
+  }
+
+  html[data-stops] .chapter .chapter__name {
+    filter: none;
+  }
+}
+
+/* The title already sits on its own soft shade: two close halo layers are enough
+   (a wide blurred one on type this large costs a long first paint). */
+html[data-stops] .chapter {
+  text-shadow: 0 0 6px var(--site-bg), 0 0 18px var(--site-bg);
+}
+
+/* The title's soft shade fades with the title: on its own layer it is painted once and
+   only blended after, instead of repainting a large gradient every frame. */
+html[data-stops] .chapter::before {
+  will-change: opacity;
+}

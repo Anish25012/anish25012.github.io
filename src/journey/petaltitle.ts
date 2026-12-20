@@ -167,7 +167,18 @@ function targets(chapter: HTMLElement, light: boolean): Point[] {
 
 // Each sprite is one cleft petal from a five-petalled blossom. Paint the wash
 // and halo once at double resolution, including space for the glow.
+const spriteCache = new Map<string, HTMLCanvasElement[]>();
+
 function sprites(night: boolean, light: boolean): HTMLCanvasElement[] {
+  const key = `${night}-${light}`;
+  const cached = spriteCache.get(key);
+  if (cached) return cached;
+  const made = paintSprites(night, light);
+  if (made.length) spriteCache.set(key, made);
+  return made;
+}
+
+function paintSprites(night: boolean, light: boolean): HTMLCanvasElement[] {
   const tips = night ? ['#ffcabd', '#ffd6cb', '#ffe6d9'] : ['#f6c8d2', '#fad5de', '#fbe3e8'];
   const result: HTMLCanvasElement[] = [];
   for (const size of light ? [6, 7] : [6, 8.5, 11]) {
@@ -223,8 +234,11 @@ function gather(ctx: CanvasRenderingContext2D, points: Point[], night: boolean, 
   if (!palette.length) return null;
   const dpr = Math.min(2, window.devicePixelRatio || 1);
   const { innerWidth: width, innerHeight: height } = window;
-  ctx.canvas.width = Math.round(width * dpr);
-  ctx.canvas.height = Math.round(height * dpr);
+  // (Setting a canvas's size reallocates it, even to the same size: only when it changed.)
+  const w = Math.round(width * dpr);
+  const h = Math.round(height * dpr);
+  if (ctx.canvas.width !== w) ctx.canvas.width = w;
+  if (ctx.canvas.height !== h) ctx.canvas.height = h;
   ctx.globalCompositeOperation = night ? 'lighter' : 'source-over';
   const petals = points.map(point => launch(point, width, height, palette));
   const scratch = { x: 0, y: 0 };

@@ -288,7 +288,7 @@ const intervals = key === 'repeat' ? points[0]?.match(/\d+/g) ?? [] : [];
     .third { --delay: 280ms; }
     .last { --delay: 420ms; }
 
-    :global([data-story-panel][data-active]) .enter {
+    :global(:is([data-story-panel][data-active], html:not([data-stops]) [data-story-panel])) .enter {
       opacity: 1;
       transform: none;
       transition-delay: var(--delay, 0ms);

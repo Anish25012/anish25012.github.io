@@ -88,7 +88,7 @@ export function runStage(options: StageOptions): void {
     world.setMode(visibleTheme(options.mode()), false);
     resize();
     warmWorld = true;
-    if (debug) Object.assign(window, { world });
+    if (debug) Object.assign(window, { world, heroScene: hero });
   }).catch((error) => console.warn('World: could not load the sakura world.', error));
 
   on('aj:mode', ({ mode }) => world?.setMode(visibleTheme(mode), !motion.matches));

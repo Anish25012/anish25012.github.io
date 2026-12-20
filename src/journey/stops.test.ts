@@ -1,0 +1,377 @@
+// @vitest-environment jsdom
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { mountByobu } from './byobu';
+import { mountStops } from './stops';
+
+vi.mock('./petaltitle', () => ({
+  mountPetalTitle: () => ({ reset: vi.fn(), play: vi.fn() }),
+}));
+vi.mock('./byobu', () => ({ mountByobu: vi.fn() }));
+
+function screen() {
+  return {
+    index: 0, count: 3, go: vi.fn(), setOpen: vi.fn(), destroy: vi.fn(),
+    next: vi.fn(() => true), prev: vi.fn(() => true),
+  };
+}
+
+function stop(id: string, station: number, tag = 'section') {
+  return `
+    <${tag} id="${id}" data-stop data-station="${station}">
+      <div data-stop-title><header data-chapter><h2 id="${id}-t">${id.toUpperCase()}</h2></header></div>
+      <div data-stop-anchor>${station <= 2 ? '<div data-byobu></div>' : ''}</div>
+    </${tag}>`;
+}
+
+function element(selector: string) {
+  return document.querySelector<HTMLElement>(selector)!;
+}
+
+beforeEach(() => {
+  vi.useFakeTimers();
+  vi.stubGlobal('requestAnimationFrame', (callback: FrameRequestCallback) =>
+    window.setTimeout(() => callback(performance.now()), 16));
+  vi.stubGlobal('matchMedia', () => ({ matches: false }));
+  document.body.innerHTML = `
+    <header class="site-header"></header>
+    <section data-hero><h1>Hero</h1></section>
+    <main>
+      <div id="projects">${stop('a', 1)}${stop('b', 2)}</div>
+      ${stop('skills', 4)}
+    </main>
+    ${stop('contact', 5, 'footer')}
+    <nav data-stop-dots>
+      ${['top', 'a', 'b', 'skills', 'contact'].map((id, i) =>
+        `<a href="#${id}" data-stop-dot="${i}">${id}</a>`).join('')}
+    </nav>`;
+
+  // mountStops has no destroy method. Detach its global listeners between fixtures.
+  const windowListeners = vi.spyOn(globalThis, 'addEventListener');
+  const documentListeners = vi.spyOn(document, 'addEventListener');
+  return () => {
+    for (const [type, listener, options] of windowListeners.mock.calls) {
+      removeEventListener(type, listener, options);
+    }
+    for (const [type, listener, options] of documentListeners.mock.calls) {
+      document.removeEventListener(type, listener, options);
+    }
+    vi.restoreAllMocks();
+    vi.unstubAllGlobals();
+    vi.useRealTimers();
+    document.body.replaceChildren();
+    delete document.documentElement.dataset.stops;
+    delete document.documentElement.dataset.stop;
+    history.replaceState(null, '', '/');
+  };
+});
+
+function mount(reducedMotion = false) {
+  const a = screen();
+  const b = screen();
+  vi.mocked(mountByobu).mockReset().mockReturnValueOnce(a).mockReturnValueOnce(b);
+  const travel = vi.fn(() => 1000);
+  const stops = mountStops(element('[data-hero]'), { travel }, {
+    reducedMotion: () => reducedMotion,
+    night: () => false,
+  });
+  return { stops, travel, a, b };
+}
+
+it('starts at the hero with the site header hidden', () => {
+  const { stops, travel } = mount();
+  expect(document.documentElement.hasAttribute('data-stops')).toBe(true);
+  expect(stops.count).toBe(5);
+  expect(stops.index).toBe(0);
+  expect(element('[data-hero]').hasAttribute('data-current')).toBe(true);
+  expect(element('.site-header').hasAttribute('data-hidden')).toBe(true);
+  expect(travel).not.toHaveBeenCalled();
+});
+
+it('marks the destination immediately, shows it at 62% of the flight and hides it on departure', () => {
+  const { stops, travel } = mount();
+  const a = element('#a');
+  const historyLength = history.length;
+  stops.go(1);
+  expect(travel).toHaveBeenCalledExactlyOnceWith(0, 1, 'flight');
+  expect(stops.index).toBe(1);
+  expect(a.hasAttribute('data-current')).toBe(true);
+  expect(element('[data-hero]').hasAttribute('data-current')).toBe(false);
+  expect(element('[data-stop-dot="1"]').getAttribute('aria-current')).toBe('location');
+  expect(element('[data-stop-dot="0"]').hasAttribute('aria-current')).toBe(false);
+  expect(location.hash).toBe('#a');
+  expect(history.length).toBe(historyLength);
+  expect(element('.site-header').hasAttribute('data-hidden')).toBe(false);
+
+  vi.advanceTimersByTime(619);
+  expect(a.hasAttribute('data-shown')).toBe(false);
+  vi.advanceTimersByTime(1);
+  expect(a.hasAttribute('data-shown')).toBe(true);
+  vi.advanceTimersByTime(380);
+  stops.go(2);
+  expect(a.hasAttribute('data-shown')).toBe(false);
+  expect(a.hasAttribute('data-current')).toBe(false);
+});
+
+it('retargets a flight from its destination and cancels the old arrival', () => {
+  const { stops, travel } = mount();
+  stops.go(1);
+  vi.advanceTimersByTime(200);
+  stops.go(2);
+  expect(travel.mock.calls).toEqual([[0, 1, 'flight'], [1, 2, 'flight']]);
+  expect(stops.index).toBe(2);
+  vi.advanceTimersByTime(420);
+  expect(document.querySelector('[data-shown]')).toBeNull();
+  vi.advanceTimersByTime(200);
+  expect(element('[data-shown]')).toBe(element('#b'));
+});
+
+describe('departure from a visible project', () => {
+  function leaveProject(retarget: boolean) {
+    const { stops } = mount();
+    const world = {
+      setPlace: vi.fn(),
+      anchor: () => null,
+      project: vi.fn(),
+    };
+    stops.go(1);
+    vi.advanceTimersByTime(2000);
+    stops.update(world, performance.now());
+    expect(world.setPlace).toHaveBeenCalledWith(0, 1);
+    world.setPlace.mockClear();
+
+    stops.go(2);
+    vi.advanceTimersByTime(100);
+    if (retarget) stops.go(3);
+    vi.advanceTimersByTime(1000);
+    stops.update(world, performance.now());
+    return world.setPlace;
+  }
+
+  it('extinguishes the first lantern after leaving for the second project', () => {
+    expect(leaveProject(false)).toHaveBeenCalledWith(0, 0);
+  });
+
+  // A new move during the flight must not cancel the clean-up of the stop being left.
+  it('extinguishes the first lantern even when retargeting to skills during the fade', () => {
+    expect(leaveProject(true)).toHaveBeenCalledWith(0, 0);
+  });
+});
+
+it('ignores the current stop both during and after a flight', () => {
+  const { stops, travel } = mount();
+  stops.go(1);
+  vi.advanceTimersByTime(300);
+  stops.go(1);
+  vi.advanceTimersByTime(320);
+  expect(element('#a').hasAttribute('data-shown')).toBe(true);
+  vi.advanceTimersByTime(380);
+  stops.go(1);
+  expect(travel).toHaveBeenCalledExactlyOnceWith(0, 1, 'flight');
+});
+
+it('uses calm travel and shows the stop halfway through with reduced motion', () => {
+  const { stops, travel } = mount(true);
+  stops.go(1);
+  expect(travel).toHaveBeenCalledExactlyOnceWith(0, 1, 'calm');
+  vi.advanceTimersByTime(499);
+  expect(element('#a').hasAttribute('data-shown')).toBe(false);
+  vi.advanceTimersByTime(1);
+  expect(element('#a').hasAttribute('data-shown')).toBe(true);
+});
+
+it('returns only the shown title and anchor rectangles, excluding departing and pending stops', () => {
+  const { stops } = mount();
+  const title = new DOMRect(10, 20, 150, 40);
+  const anchor = new DOMRect(200, 80, 300, 240);
+  vi.spyOn(element('#a [data-chapter]'), 'getBoundingClientRect').mockReturnValue(title);
+  vi.spyOn(element('#a [data-stop-anchor]'), 'getBoundingClientRect').mockReturnValue(anchor);
+  stops.go(1);
+  expect(stops.textRects()).toEqual([]);
+  vi.advanceTimersByTime(620);
+  const rects = stops.textRects();
+  expect(rects).toHaveLength(2);
+  expect(rects).toContain(title);
+  expect(rects).toContain(anchor);
+  stops.go(2);
+  expect(stops.textRects()).toEqual([]);
+});
+
+describe('keyboard navigation', () => {
+  function press(key: string, options: KeyboardEventInit = {}, target = document.body) {
+    const event = new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true, ...options });
+    target.dispatchEvent(event);
+    return event.defaultPrevented;
+  }
+
+  it.each([
+    { keys: 'PageDown and PageUp', forward: 'PageDown', back: 'PageUp' },
+    { keys: 'ArrowDown and ArrowUp', forward: 'ArrowDown', back: 'ArrowUp' },
+    { keys: 'Space and Shift+Space', forward: ' ', back: ' ' },
+  ])('moves forward and back with $keys', ({ forward, back }) => {
+    const { travel } = mount();
+    expect(press(forward)).toBe(true);
+    expect(press(back, { shiftKey: back === ' ' })).toBe(true);
+    expect(travel.mock.calls).toEqual([[0, 1, 'flight'], [1, 0, 'flight']]);
+  });
+
+  it('jumps to contact with End and returns to the hero with Home', () => {
+    const { travel } = mount();
+    expect(press('End')).toBe(true);
+    expect(location.hash).toBe('#contact');
+    expect(press('Home')).toBe(true);
+    expect(travel.mock.calls).toEqual([[0, 4, 'flight'], [4, 0, 'flight']]);
+    expect(location.hash).toBe('');
+  });
+
+  it('leaves modified keys, input editing and Space on buttons to the browser', () => {
+    const { travel } = mount();
+    for (const modifier of [{ ctrlKey: true }, { altKey: true }, { metaKey: true }]) {
+      expect(press('ArrowDown', modifier)).toBe(false);
+    }
+    const input = document.createElement('input');
+    const button = document.createElement('button');
+    document.body.append(input, button);
+    expect(press('PageDown', {}, input)).toBe(false);
+    expect(press(' ', {}, button)).toBe(false);
+    expect(travel).not.toHaveBeenCalled();
+  });
+
+  it('routes horizontal arrows to the current project screen only', () => {
+    const { stops, travel, a, b } = mount();
+    stops.go(2);
+    expect(press('ArrowRight')).toBe(true);
+    expect(b.next).toHaveBeenCalledOnce();
+    expect(b.prev).not.toHaveBeenCalled();
+    expect(press('ArrowLeft')).toBe(true);
+    expect(b.prev).toHaveBeenCalledOnce();
+    expect(a.next).not.toHaveBeenCalled();
+    expect(a.prev).not.toHaveBeenCalled();
+    expect(travel).toHaveBeenCalledExactlyOnceWith(0, 2, 'flight');
+  });
+});
+
+describe('wheel and touch', () => {
+  it('travels just once for a decaying burst of wheel events', () => {
+    const { travel } = mount();
+    for (let i = 0; i < 30; i++) {
+      const event = new WheelEvent('wheel', { bubbles: true, deltaY: 90 * 0.88 ** i });
+      Object.defineProperty(event, 'timeStamp', { value: 100 + i * 16 });
+      document.body.dispatchEvent(event);
+    }
+    expect(travel).toHaveBeenCalledExactlyOnceWith(0, 1, 'flight');
+  });
+
+  it('leaves the wheel to a scrollable ancestor until it reaches the bottom', () => {
+    const { travel } = mount();
+    const box = element('[data-hero]');
+    box.style.overflowY = 'auto';
+    Object.defineProperties(box, {
+      scrollHeight: { value: 600 },
+      clientHeight: { value: 200 },
+    });
+    const wheel = () => element('h1').dispatchEvent(new WheelEvent('wheel', { bubbles: true, deltaY: 100 }));
+    box.scrollTop = 100;
+    wheel();
+    expect(travel).not.toHaveBeenCalled();
+    box.scrollTop = 400;
+    wheel();
+    expect(travel).toHaveBeenCalledExactlyOnceWith(0, 1, 'flight');
+  });
+
+  it('ignores Ctrl+wheel zoom', () => {
+    const { travel } = mount();
+    document.body.dispatchEvent(new WheelEvent('wheel', { bubbles: true, deltaY: 100, ctrlKey: true }));
+    expect(travel).not.toHaveBeenCalled();
+  });
+
+  function swipe(dx: number, dy: number) {
+    const start = { clientX: 150, clientY: 200 };
+    const end = { clientX: start.clientX + dx, clientY: start.clientY + dy };
+    document.body.dispatchEvent(Object.assign(new Event('touchstart', { bubbles: true }), {
+      touches: [start], changedTouches: [start],
+    }));
+    vi.advanceTimersByTime(150);
+    document.body.dispatchEvent(Object.assign(new Event('touchend', { bubbles: true }), {
+      touches: [], changedTouches: [end],
+    }));
+  }
+
+  it('moves on an upward swipe', () => {
+    const { travel } = mount();
+    swipe(10, -100);
+    expect(travel).toHaveBeenCalledExactlyOnceWith(0, 1, 'flight');
+  });
+
+  it('ignores a sideways swipe even with substantial vertical movement', () => {
+    const { travel } = mount();
+    swipe(120, -60);
+    expect(travel).not.toHaveBeenCalled();
+  });
+});
+
+describe('links, location and focus', () => {
+  function link(hash: string) {
+    const anchor = document.createElement('a');
+    anchor.href = hash;
+    element('.site-header').append(anchor);
+    return anchor;
+  }
+
+  function click(target: HTMLElement, options: MouseEventInit = {}) {
+    const event = new MouseEvent('click', { bubbles: true, cancelable: true, ...options });
+    target.dispatchEvent(event);
+    return event.defaultPrevented;
+  }
+
+  it('intercepts project, projects and back-to-top links', () => {
+    const { travel } = mount();
+    expect(click(link('#b'))).toBe(true);
+    expect(click(link('#projects'))).toBe(true);
+    expect(click(link('#top'))).toBe(true);
+    expect(travel.mock.calls).toEqual([[0, 2, 'flight'], [2, 1, 'flight'], [1, 0, 'flight']]);
+  });
+
+  it('leaves modified clicks alone', () => {
+    const { travel } = mount();
+    const anchor = link('#b');
+    for (const modifier of [{ ctrlKey: true }, { metaKey: true }, { shiftKey: true }, { altKey: true }]) {
+      expect(click(anchor, modifier)).toBe(false);
+    }
+    expect(travel).not.toHaveBeenCalled();
+  });
+
+  it('selects a dot by index and focuses its heading on arrival', () => {
+    const { travel } = mount();
+    const dot = element('[data-stop-dot="2"]');
+    // A different href distinguishes the dot callback from ordinary link handling.
+    dot.setAttribute('href', '#a');
+    expect(click(dot)).toBe(true);
+    expect(travel).toHaveBeenCalledExactlyOnceWith(0, 2, 'flight');
+    vi.advanceTimersByTime(620);
+    expect(document.activeElement).toBe(element('#b-t'));
+  });
+
+  it('flies to skills on hashchange', () => {
+    const { travel } = mount();
+    history.replaceState(null, '', '#skills');
+    window.dispatchEvent(new HashChangeEvent('hashchange'));
+    expect(travel).toHaveBeenCalledExactlyOnceWith(0, 3, 'flight');
+  });
+
+  it('shows skills instantly when the page opens at #skills', () => {
+    location.hash = '#skills';
+    const { travel, stops } = mount();
+    expect(travel).toHaveBeenCalledExactlyOnceWith(0, 3, 'instant');
+    expect(stops.index).toBe(3);
+    expect(element('#skills').hasAttribute('data-shown')).toBe(true);
+    expect(location.hash).toBe('#skills');
+  });
+
+  it('travels to the stop containing a newly focused control', () => {
+    const { travel } = mount();
+    const button = document.createElement('button');
+    element('#b [data-stop-anchor]').append(button);
+    button.focus();
+    expect(travel).toHaveBeenCalledExactlyOnceWith(0, 2, 'flight');
+  });
+});

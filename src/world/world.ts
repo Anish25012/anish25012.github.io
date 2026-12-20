@@ -703,7 +703,20 @@ export async function createWorld(res: HeroResources, settings: TierSettings, op
     precompile() {
       // Every material in the scene, seen or not: otherwise the props further down the
       // path compile their shaders mid-flight, the first time they come into view.
+      // Drawn once from every stop through the real post chain (compile() alone builds the
+      // variants for drawing straight to the screen, which the chain doesn't use), with
+      // the lanterns lit, since their flames and glows only show once lit.
+      places.forEach((p) => p.lantern.setOpen(1));
       renderer.compile(scene, camera);
+      for (let t = 0; t < STATIONS.length; t++) {
+        const pose = viewAt({ t, lateral: 0 });
+        camera.position.copy(pose.position);
+        camera.lookAt(pose.target);
+        post.render(0);
+      }
+      camera.position.copy(eased.position);
+      camera.lookAt(eased.target);
+      places.forEach((p) => p.lantern.setOpen(p.open));
     },
     hanami() {
       petals.storm(lastSeconds);
