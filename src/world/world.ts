@@ -57,6 +57,8 @@ export interface World {
   setSize(width: number, height: number): void;
   /** Where along the path the camera is (see path.ts). */
   setView(view: WorldView): void;
+  /** The opening dolly: 0 starts high and further back, 1 is the normal view. */
+  setIntro(amount: number): void;
   /** Pointer in normalised device coordinates, or null when it leaves. */
   setPointer(x: number, y: number): void;
   clearPointer(): void;
@@ -522,6 +524,8 @@ export async function createWorld(res: HeroResources, settings: TierSettings, op
   let sweep: { from: number; to: number; start: number } | null = null;
   let lastSeconds = 0;
   let frame = 0;
+  let intro = 1;
+  const look = new Vector3();
 
   function applySettings(next: TierSettings) {
     current = next;
@@ -599,6 +603,9 @@ export async function createWorld(res: HeroResources, settings: TierSettings, op
       view.t = next.t;
       view.lateral = next.lateral;
     },
+    setIntro(amount) {
+      intro = MathUtils.clamp(amount, 0, 1);
+    },
     setPointer(x, y) {
       pointer.set(x, y);
       pointerActive = true;
@@ -652,7 +659,12 @@ export async function createWorld(res: HeroResources, settings: TierSettings, op
       eased.target.lerp(target.target, follow);
       camera.position.copy(eased.position);
       if (pointerActive && !options.reducedMotion()) camera.position.x += pointer.x * 0.25, camera.position.y += pointer.y * 0.12;
-      camera.lookAt(eased.target);
+      // The opening: a slow crane down and dolly in towards the great tree.
+      const k = (1 - intro) * (1 - intro);
+      camera.position.y += k * 2.4;
+      camera.position.z += k * 9;
+      look.copy(eased.target).setY(eased.target.y + k * 1.6);
+      camera.lookAt(look);
 
       const treesMoved = placeTrees();
       placeLights(seconds);

@@ -1,0 +1,114 @@
+/*
+ * The stage: one fixed canvas behind the whole page (see src/world/stage.ts).
+ * At the top it shows the hero; past it, the sakura world. Only on the 3D tiers:
+ * without data-stage (the fallback tier) the page keeps its plain background.
+ */
+
+html[data-stage] .hero__stage {
+  position: fixed;
+}
+
+/* Content sits above the world (and above the veil). */
+html[data-stage] main,
+html[data-stage] #contact {
+  position: relative;
+  z-index: 1;
+}
+
+/* While the slices are out, the real hero text hides behind them. */
+.hero[data-sliced] > :not(.hero__stage) {
+  visibility: hidden;
+}
+
+/* A soft wash of the page colour over the world, so text reads easily: stronger on
+   the left, where the text column starts, and lighter towards the right. */
+.world-veil {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  opacity: 0;
+  background:
+    linear-gradient(90deg,
+      color-mix(in srgb, var(--site-bg) 52%, transparent),
+      color-mix(in srgb, var(--site-bg) 34%, transparent) 55%,
+      color-mix(in srgb, var(--site-bg) 14%, transparent));
+}
+
+html[data-stage="opening"] .world-veil,
+html[data-stage="world"] .world-veil {
+  opacity: 1;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .world-veil {
+    transition: opacity 1.2s var(--ease-out, ease-out);
+  }
+}
+
+/* Over the world, text gets a soft halo of the page colour (on top of the veil). */
+html[data-stage] main :is(h2, h3, p, li, .eyebrow),
+html[data-stage] #contact :is(h2, p) {
+  text-shadow: 0 0 14px var(--site-bg), 0 0 28px var(--site-bg);
+}
+
+/* The slices: a fixed overlay above the page while they fly. */
+.hero.slices {
+  position: fixed;
+  inset: 0;
+  z-index: 18;
+  display: block;
+  height: auto;
+  min-height: 0;
+  overflow: visible;
+  pointer-events: none;
+  perspective: 1400px;
+  perspective-origin: 50% 45%;
+}
+
+.hero.slices[hidden] {
+  display: none;
+}
+
+/* The copied text is shown as it stands: no entrance animations again. */
+.slices *,
+.slices *::before,
+.slices *::after {
+  animation: none !important;
+}
+
+.slice {
+  position: absolute;
+  top: 0;
+  height: 100%;
+  overflow: hidden;
+  backface-visibility: hidden;
+  will-change: transform, opacity;
+}
+
+.slice__shot {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+/* Each slice darkens a little at its edges as it turns: cheap, painted shading. */
+.slice__shade {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  background: linear-gradient(90deg, rgb(12 5 14 / 55%), transparent 35%, transparent 65%, rgb(12 5 14 / 55%));
+}
+
+/* The page's content waits for the slices to clear, then settles in. */
+html[data-stage="opening"] main,
+html[data-stage="closing"] main {
+  opacity: 0;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  html[data-stage] main {
+    transition: opacity 0.7s var(--ease-out, ease-out);
+  }
+}

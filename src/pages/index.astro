@@ -9,6 +9,7 @@ import { site } from '../data/site';
 import '../styles/site.css';
 import '../styles/controls.css';
 import '../styles/reveal.css';
+import '../styles/stage.css';
 ---
 <!doctype html>
 <html lang="en-GB">
@@ -31,6 +32,7 @@ import '../styles/reveal.css';
   <body id="top">
     <SiteHeader />
     <Hero />
+    <div class="world-veil" aria-hidden="true"></div>
     <main>
       <!-- data-world: the area the sakura world shows through (used by the firefly easter egg). -->
       <div id="projects" data-world>
