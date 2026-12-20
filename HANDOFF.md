@@ -2,11 +2,35 @@
 
 ## Goal
 Anish's portfolio site (Astro + TypeScript + Three.js, static, for GitHub Pages at https://anish25012.github.io, repo to be named `anish25012.github.io`).
-**Current stage: a working prototype of the hero only** (the "Lantern lake" direction). Do not build the rest of the site until Anish approves the hero.
 
 Hero requirements (see `references/notes.md`): realistic, detailed 3D lakeside, warm, mellow Japanese-animation mood, bloom on lanterns, fog, good lighting and tone mapping, drifting sakura petals. A day and a night version of one scene: it opens split down the middle (day left, night right, glowing seam). The visitor picks a side or uses the toggle and the seam sweeps across. Remember the choice; with reduced motion, switch instantly. Full quality on capable devices, a lighter tier on weak ones, still images as the fallback. Must hold 60 fps.
 
 **Never push, create the GitHub repo or deploy without asking Anish first.**
+
+**The hero is approved (2026-12-20). Now building the rest of the site.**
+
+## Third round: in progress (2026-12-20)
+Anish asked for: (1) subset the Japanese font; (2) check and fix the earlier open items: ~5 s first load while shaders compile, the pink/green streak in the dawn sky, only download three on devices that run 3D, phone layout and reduced motion checked in a real browser; (3) text glow (golden by day, lantern by night, each side of the seam) and hover effects (name: cursor light + ripple + petals, seal hover re-paints the ink; tagline: light; project titles: light + ripple; buttons/links: glow + lift + focus ring; touch equivalent; reduced motion = static glow only); (4) start the rest of the site with Codex taking its share.
+
+### Done
+- Site skeleton (Claude): `src/data/{types,projects,site}.ts` (all content; add a project = add an entry), `src/styles/site.css` (theme tokens `--site-*`, buttons/links with glow + lift + focus ring, `data-reveal`), `SiteHeader.astro` + `src/site/theme.ts` (header slides in after the hero; its toggle drives the hero's day/night controller; `<html data-theme>` follows the hero mode, split = system setting), `Walkthrough.astro` + `GenericVisual.astro` + `src/site/walkthrough.ts` (sticky stage + steps; custom visual per project auto-loaded from `src/components/visuals/<id>.astro`), `src/site/reveal.ts`.
+- three no longer in the entry script (233 KB → 10 KB): `types.ts` is type-only; `uniforms.ts` builds the shared uniforms inside the scene chunk.
+- Day glow on the name (`.hero__glow--day`, golden) beside the night glow; letters have an inner `[data-fx-letter][data-fx-index]` span for hover effects. Seal hover re-paints the wash (`mountSealRepaint` in `main.ts`).
+- `@playwright/test` installed; use the local Chrome (`channel: 'chrome'`), never download browsers.
+
+### In progress (Codex, worktrees in `../portfolio-wt/<task>` on `codex/<task>`)
+- `stealth`, `aurora`, `java`: `src/components/visuals/<project id>.astro`.
+- `footer`: `Skills.astro`, `Contact.astro`.
+- `textfx`: `src/fx/textfx.ts` + `.css` + test (contract: `[data-fx="name|tagline|title"]`, transforms only on `[data-fx-letter]`).
+- `e2e`: `playwright.config.ts`, `tests/e2e/*` and the `test:e2e` script.
+- Claude, on main: font subset, faster first frame, sky streak, then phone/reduced-motion checks.
+
+### Waiting on Anish
+Open questions from the first session: Java marking system solo or team (and which parts); say Stealth is in progress?; final skills list; CV PDF; email; LinkedIn URL; may we take over the existing `anish25012.github.io` repo. CV/LinkedIn/email are `null` in `src/data/site.ts` and hidden until set.
+
+### Next steps
+1. Review each Codex branch (diff, check/test/build, view in Chrome at 1440 and 390, both themes, reduced motion), send back with feedback if needed (two rounds), merge.
+2. README, GitHub Actions deploy workflow (ask before creating the repo / pushing).
 
 ## Second round: done (2026-12-20), waiting for Anish's next review
 - **Toggle:** pill-shaped day/night switch (`.hero__switch`, built by Codex). The thumb's position and glow follow `--seam`; a pointer click on a side goes to that side; Enter/Space toggles.
