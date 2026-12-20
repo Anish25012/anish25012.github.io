@@ -1,0 +1,183 @@
+.stop-dots {
+  --step: clamp(34px, 6svh, 50px);
+  --bead: 9px;
+  display: none;
+  position: fixed;
+  z-index: 24;
+  top: 50%;
+  right: clamp(12px, 1.6vw, 40px);
+  transform: translateY(-50%);
+  transition: opacity 180ms;
+}
+
+html[data-stops] .stop-dots {
+  display: block;
+}
+
+html:is([data-stage='opening'], [data-stage='closing']) .stop-dots {
+  opacity: 0;
+  pointer-events: none;
+  visibility: hidden;
+  transition: opacity 180ms, visibility 0s 180ms;
+}
+
+.stop-dots ol {
+  position: relative;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+/* Both washes follow the same uneven stroke, from centre to centre. */
+.stop-dots ol::before,
+.stop-dots ol::after {
+  content: '';
+  position: absolute;
+  inset-block: calc(var(--step) / 2);
+  left: calc(50% - 2px);
+  width: 4px;
+  background: var(--site-text);
+  opacity: 0.48;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 4 240' preserveAspectRatio='none'%3E%3Cpath d='M1 0Q2 33 1 56T1.5 114L1 146Q2 183 1 215L2 240Q3.5 196 2.6 155T3 92L2.3 64Q3.5 21 3 0Z'/%3E%3Cpath opacity='.45' d='M.3 26L1 82L.2 64ZM3.8 91L3 139L3 108ZM.5 160L1 206L.2 187Z'/%3E%3C/svg%3E") center / 100% 100%;
+}
+
+.stop-dots ol::after {
+  background: var(--site-accent);
+  opacity: 1;
+  clip-path: inset(0 0 calc(100% - var(--stop-progress, 0) * 100%) 0);
+}
+
+.stop-dots a {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: var(--step);
+  text-decoration: none;
+}
+
+.stop-dots a:focus-visible {
+  outline: 2px solid var(--site-focus);
+  outline-offset: -5px;
+  border-radius: 50%;
+}
+
+.stop-dots a::before {
+  content: '';
+  box-sizing: border-box;
+  width: var(--bead);
+  height: var(--bead);
+  border: 1.5px solid var(--site-text);
+  border-radius: 48% 54% 46% 51%;
+  background: var(--site-surface);
+}
+
+.stop-dots li:nth-child(even) a::before {
+  transform: rotate(34deg);
+}
+
+.stop-dots a:not([data-current]):is(:hover, :focus-visible)::before {
+  border-color: var(--site-accent);
+  background: rgb(var(--site-glow));
+}
+
+.stop-dots [data-current]::before {
+  --bead: 12px;
+  border: 1px solid #863423;
+  background: radial-gradient(circle at 45% 40%, #fffbe0 12%, rgb(var(--site-glow)) 50%, #d34a25 80%);
+  filter: drop-shadow(0 0 3px rgb(var(--site-glow))) drop-shadow(0 0 8px rgb(var(--site-glow)));
+}
+
+.stop-dots [data-current]::after {
+  content: '';
+  position: absolute;
+  width: 19px;
+  height: 18px;
+  border: 1px solid var(--site-accent);
+  border-left-color: transparent;
+  border-radius: 53% 49% 54% 46%;
+  transform: rotate(-35deg);
+}
+
+.stop-dots__label {
+  --site-text: #2a1a1f;
+  --site-muted: #5e4a4e;
+  --site-accent: #a8321f;
+  --site-bg: #f4ecdd;
+  --site-surface: #fbf6ec;
+  --site-line: rgb(42 26 31 / 16%);
+  --site-glow: 255 180 92;
+  position: absolute;
+  isolation: isolate;
+  right: 100%;
+  padding: 0.52rem 1.1rem;
+  font: 600 0.8125rem/1.25 var(--sans, system-ui);
+  color: var(--site-text);
+  white-space: nowrap;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 150ms;
+}
+
+.stop-dots__label::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  background: linear-gradient(105deg, var(--site-bg), var(--site-surface) 72%, var(--site-bg));
+  mask: url('/brush/ink.svg') center / 100% 100% no-repeat;
+}
+
+html[data-theme='night'] .stop-dots__label {
+  --site-surface: #f5e5c9;
+  --site-bg: #ebd3ad;
+  filter: drop-shadow(0 0 5px rgb(var(--site-glow) / 38%));
+}
+
+.stop-dots [data-announce] .stop-dots__label {
+  opacity: 1;
+}
+
+@media (width > 700px) {
+  .stop-dots a:is(:hover, :focus-visible) .stop-dots__label {
+    opacity: 1;
+    pointer-events: auto;
+  }
+}
+
+@media (max-width: 700px) {
+  .stop-dots {
+    --step: clamp(32px, 5svh, 40px);
+    --bead: 7px;
+    right: 4px;
+  }
+
+  .stop-dots a {
+    width: 38px;
+  }
+
+  .stop-dots [data-current]::before {
+    --bead: 10px;
+  }
+
+  .stop-dots [data-current]::after {
+    width: 16px;
+    height: 15px;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .stop-dots ol::after {
+    transition: clip-path 420ms var(--ease-out);
+  }
+
+  .stop-dots__label {
+    transform: translateX(9px);
+    transition: opacity 150ms, transform 260ms var(--ease-out);
+  }
+
+  .stop-dots a:is(:hover, :focus-visible, [data-announce]) .stop-dots__label {
+    transform: translateX(0);
+  }
+}
