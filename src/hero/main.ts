@@ -23,6 +23,20 @@ export function mountHero(root: HTMLElement): void {
     },
   });
 
+  // The name's night glow is clipped at the seam in CSS, which needs the hero's width
+  // and the name's left edge in pixels.
+  const name = root.querySelector<HTMLElement>('[data-hero-name]');
+  if (name) {
+    const measure = () => {
+      const box = root.getBoundingClientRect();
+      root.style.setProperty('--hero-w', `${box.width}px`);
+      root.style.setProperty('--name-x', `${name.getBoundingClientRect().left - box.left}px`);
+    };
+    new ResizeObserver(measure).observe(root);
+    document.fonts?.ready.then(measure);
+    measure();
+  }
+
   if (tier === 'fallback' || !canvas) return;
   const fallBack = (reason: unknown) => {
     console.warn('Hero: showing the still images instead of 3D.', reason);

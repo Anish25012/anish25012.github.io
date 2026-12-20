@@ -1,5 +1,13 @@
 ---
+import '@fontsource/zen-old-mincho/500.css';
+import '@fontsource/zen-old-mincho/700.css';
+import '@fontsource-variable/dm-sans';
 import '../styles/hero.css';
+
+const name = 'Anish Joshi';
+// One span per letter, so each can rise in on its own. Spaces become no-break
+// spaces so the inline-block letters keep the gap.
+const letters = [...name].map((l) => (l === ' ' ? '\u00a0' : l));
 ---
 
 <section class="hero" data-hero data-mode="split" aria-label="Introduction">
@@ -37,8 +45,25 @@ import '../styles/hero.css';
 
   <div class="hero__copy">
     <p class="hero__label">PORTFOLIO · 2026</p>
-    <h1 class="hero__title">Anish Joshi</h1>
-    <p class="hero__intro">I'm looking for analyst roles. Here's what I've built.</p>
+    <div class="hero__name" data-hero-name>
+      <!-- A sumi ink wash, painted left to right by two opposing transforms. -->
+      <div class="hero__wash" aria-hidden="true">
+        <div class="hero__wash-move"><div class="hero__wash-ink"></div></div>
+      </div>
+      <h1 class="hero__title" aria-label={name}>
+        {letters.map((l, i) => <span class="hero__letter" style={`--i:${i}`} aria-hidden="true">{l}</span>)}
+      </h1>
+      <!-- The lantern glow on the name. The window is clipped to the night side of the seam. -->
+      <div class="hero__glow" aria-hidden="true">
+        <div class="hero__glow-inner">
+          <p class="hero__title hero__title--glow">
+            {letters.map((l, i) => <span class="hero__letter" style={`--i:${i}`}>{l}</span>)}
+          </p>
+        </div>
+      </div>
+      <span class="hero__seal" lang="ja" aria-hidden="true">灯</span>
+    </div>
+    <p class="hero__intro">I like turning messy data into something people can use. Here's what I've built.</p>
   </div>
 
   <div class="hero__controls">

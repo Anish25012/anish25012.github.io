@@ -8,17 +8,18 @@ Hero requirements (see `references/notes.md`): realistic, detailed 3D lakeside, 
 
 **Never push, create the GitHub repo or deploy without asking Anish first.**
 
-## Current round (Anish approved the hero and asked for changes on 2026-12-20)
-1. **Done, merged:** pill-shaped day/night toggle (`.hero__switch`), written by Codex and reviewed by Claude. The thumb's position and glow are driven by `--seam`. A pointer click on a side goes to that side; the keyboard (Enter/Space) toggles. 73 tests pass. The worktree `../portfolio-wt/toggle` (branch `codex/toggle`, merged) is still there; ask Anish before removing it.
-2. **Done, merged:** the jetty's gallows-like frame (node `modular_wooden_pier_section_05`: tall posts, crossbar, rope loop) is removed in `scripts/fetch-assets.mjs` (`preparePier`). Rebuild with `node scripts/fetch-assets.mjs --skip-download --only-model=modular_wooden_pier`. The fallback stills were re-rendered without it.
-3. **Waiting for Anish to pick:** type mockups at `/type-lab/` (`src/pages/type-lab.astro`, temporary, `noindex`):
-   - A: Shippori Mincho + vermilion brush underline + Manrope labels.
-   - B: Zen Old Mincho on a sumi ink wash + a vermilion 灯 seal + DM Sans labels.
-   - C: Cormorant Garamond + gold brush sweeping under the name + Jost labels, italic tagline.
+## Second round: done (2026-12-20), waiting for Anish's next review
+- **Toggle:** pill-shaped day/night switch (`.hero__switch`, built by Codex). The thumb's position and glow follow `--seam`; a pointer click on a side goes to that side; Enter/Space toggles.
+- **Jetty:** the gallows-like frame (node `modular_wooden_pier_section_05`) is removed by `preparePier` in `scripts/fetch-assets.mjs`. Rebuild with `node scripts/fetch-assets.mjs --skip-download --only-model=modular_wooden_pier`. Fallback stills re-rendered.
+- **Type (Anish chose option B):** name in Zen Old Mincho 700 on a sumi ink wash, with a vermilion 灯 seal; labels, tagline and buttons in DM Sans. Fonts are self-hosted via `@fontsource` (OFL, in `CREDITS.md`). The wash mask is `public/hero/brush/wash.webp` from `scripts/make-brushes.mjs`.
+  - Entrance (CSS only, transform/opacity, off with reduced motion): label rises → wash paints (two opposing transforms under a static feathered mask) → letters surface one by one → seal stamps → tagline.
+  - Night glow: `.hero__glow` holds a glowing copy of the name in a window that starts at the seam (transforms from `--seam`, `--hero-w`, `--name-x`; `main.ts` measures the last two on resize). In split view only the night side glows. Letter alignment checked at 0 px offset on desktop and at 390 px wide.
+- **Tagline (Anish chose option 4 for now; may tweak):** "I like turning messy data into something people can use. Here's what I've built." It's in `src/components/Hero.astro`.
+- No worktrees or extra branches remain; `main` only.
 
-   Each has an entrance (letters rise/surface/drift, the brush paints itself in via two opposing transforms under a static feathered mask) and a night state (a warm glow copy of the name fades in; the brush recolours). Brushes come from `scripts/make-brushes.mjs` → `public/hero/brush/*.webp`, used as CSS masks. Fonts are self-hosted via `@fontsource` (OFL).
-   **Once Anish picks:** build that variant into `src/components/Hero.astro` + `src/styles/hero.css`. In the split view the night glow should appear only right of the seam (use a transform-driven clip window positioned from `--seam`, not an animated mask). Make sure the entrance starts after `data-ready` or immediately, whichever looks better. Uninstall the unused `@fontsource` packages, delete `type-lab.astro`, and add the fonts to `CREDITS.md`.
-4. **Waiting for Anish to pick:** tagline. The options are in the chat reply; the placeholder stays until then.
+### Open
+1. A visit downloads ~180 KB of fonts. Seven of the nine files are Japanese chunks for six decorative characters (湖畔の灯, 夜明け, 夜). Subsetting a tiny font for those would save most of it.
+2. Earlier open items below still apply (first-visit shader compile, entry script size, sky streak).
 
 ## Status: prototype finished, waiting for Anish's review
 Open it: `npm run build` then `npm run preview`, then http://localhost:4321 (or `npm run dev`).

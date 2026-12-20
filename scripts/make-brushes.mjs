@@ -96,24 +96,12 @@ const swell = (max, land = 0.08, lift = 0.75) => (t) => {
 };
 
 const brushes = {
-  // A: a confident underline, rising slightly to the right.
-  underline: svg(1000, 140, stroke({
-    seed: 11, dryFrom: 0.62,
-    path: (t) => [30 + t * 940, 92 - 26 * t + 10 * Math.sin(t * Math.PI)],
-    width: swell(46, 0.06, 0.7),
-  }), '0.012 0.06'),
-  // B: a broad ink wash laid behind the name.
+  // A broad sumi ink wash laid behind the name.
   wash: svg(1100, 300, stroke({
     seed: 23, dryFrom: 0.55, strands: 140,
     path: (t) => [40 + t * 1020, 170 - 30 * t - 18 * Math.sin(t * Math.PI)],
     width: swell(180, 0.05, 0.62),
   }), '0.01 0.05'),
-  // C: a long, thin stroke sweeping through the name at a slight angle.
-  sweep: svg(1200, 200, stroke({
-    seed: 37, dryFrom: 0.5, strands: 60,
-    path: (t) => [20 + t * 1160, 150 - 100 * t + 22 * Math.sin(t * Math.PI * 1.1)],
-    width: swell(26, 0.04, 0.55),
-  }), '0.015 0.08'),
 };
 
 mkdirSync(OUT, { recursive: true });
