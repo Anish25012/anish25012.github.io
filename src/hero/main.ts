@@ -88,17 +88,16 @@ function run(
       root.dataset.ready = '';
       if (debug) (window as unknown as { heroTiming?: string[] }).heroTiming?.push(`first frame at ${Math.round(now)} ms since page start`);
       governor.reset(now);
-    } else if (!debug && governor.sample(delta * 1000, now) === 'downgrade') {
-      console.info(`Hero: frames running long, lowering quality from ${getTier()}.`);
-      if (getTier() === 'full') {
-        setTier('lite');
-        hero.applySettings(TIER_SETTINGS.lite);
-      } else {
-        // Even the light version is too slow here: show the stills and stop.
-        setTier('fallback');
-        hero.dispose();
-        return;
-      }
+    } else if (
+      // Browsers slow down frames in covered or unfocused windows; only judge focused ones.
+      !debug && getTier() === 'full' && document.hasFocus()
+      && governor.sample(delta * 1000, now) === 'downgrade'
+    ) {
+      // Step down once. The lite tier is the floor here: a slow spell (or a throttled
+      // window the focus check missed) shouldn't take the visitor to stills for good.
+      console.info('Hero: frames running long, switching to the lighter version.');
+      setTier('lite');
+      hero.applySettings(TIER_SETTINGS.lite);
     }
     schedule();
   }

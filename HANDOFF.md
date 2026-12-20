@@ -4,27 +4,30 @@
 Anish's portfolio site (Astro + TypeScript + Three.js, static, for GitHub Pages at https://anish25012.github.io, repo to be named `anish25012.github.io`).
 **Current stage: a working prototype of the hero only** (the "Lantern lake" direction). Do not build the rest of the site until Anish approves the hero.
 
-Hero requirements (see `references/notes.md`): realistic, detailed 3D lakeside (cherry tree, jetty, lanterns, mountains, reflective water), warm, mellow Japanese-animation mood, bloom on lanterns, fog, good lighting and tone mapping, drifting sakura petals. A day and a night version of one scene: it opens split down the middle (day left, night right, glowing seam). The visitor picks a side or uses the toggle and the seam sweeps across. Remember the choice; with reduced motion, switch instantly. Full quality on capable devices, a lighter tier on weak ones, still images as the fallback. Must hold 60 fps.
+Hero requirements (see `references/notes.md`): realistic, detailed 3D lakeside, warm, mellow Japanese-animation mood, bloom on lanterns, fog, good lighting and tone mapping, drifting sakura petals. A day and a night version of one scene: it opens split down the middle (day left, night right, glowing seam). The visitor picks a side or uses the toggle and the seam sweeps across. Remember the choice; with reduced motion, switch instantly. Full quality on capable devices, a lighter tier on weak ones, still images as the fallback. Must hold 60 fps.
 
 **Never push, create the GitHub repo or deploy without asking Anish first.**
 
-## Done (on `main`)
-- Astro/Three setup, assets fetched by `scripts/fetch-assets.mjs` (all CC0, listed in `CREDITS.md`).
-- `src/hero/`: `types.ts` + `glsl.ts` (shared seam uniforms), `daynight.ts` (controller), `petals.ts`, `quality.ts` (tiers + frame governor), `lighting.ts` (per-pixel day/night blend patched into Standard materials), `sky.ts`, `water.ts`, `terrain.ts`, `lanterns.ts`, `post.ts` (atmosphere fog/mist/seam glow → bloom → AgX tone mapping → vignette), `scene.ts` (assembly; all placement in the `LAYOUT` constant), `main.ts` (`mountHero(root)`: tier choice, controller, render loop, pause off-screen, downgrade on slow frames).
-- `npm run check`-level types pass (`npx tsc --noEmit`), `npm test` passes (68 tests).
-- The scene renders in Chrome with no console errors.
+## Status: prototype finished, waiting for Anish's review
+Open it: `npm run build` then `npm run preview`, then http://localhost:4321 (or `npm run dev`).
+URL options: `?tier=full|lite|fallback` forces a tier; `?debug` keeps the tier fixed, records frame times in `window.heroFrames` and start-up timings in `window.heroTiming`, and exposes `window.hero` (scene, camera, shared uniforms, api).
 
-## In progress
-- **Codex task, branch `codex/page`, worktree `../portfolio-wt/page`:** the hero markup and CSS (`src/pages/index.astro`, `src/components/Hero.astro`, `src/styles/hero.css`). Brief contract: root `[data-hero]` with `data-mode`, `data-tier`, `data-ready`, `--seam`; canvas `[data-hero-canvas]`; fallback images `/hero/fallback/day.webp` and `night.webp`; buttons `data-daynight="day|night|toggle"`. Review its diff against that contract before merging.
-- **Visual tuning** of the scene (Claude): fog strength, framing (the cherry tree was out of frame; the jetty deck wasn't visible, only the posts), exposure.
-- `src/pages/scratch-hero.astro` is a temporary test page. Delete it once the real page is merged. Don't commit it.
+### What's where
+- `src/components/Hero.astro`, `src/styles/hero.css`: markup and CSS (written by Codex, reviewed). Contract: root `[data-hero]` with `data-mode`, `data-tier`, `data-ready`, `data-transitioning`, `--seam`; canvas `[data-hero-canvas]`; buttons `data-daynight="day|night|toggle"`.
+- `src/hero/main.ts`: `mountHero(root)`: tier choice, day/night controller, render loop, pause off-screen or in hidden tabs, one-step downgrade full → lite on sustained slow frames (only while the page has focus; it never drops to stills by itself).
+- `src/hero/scene.ts`: scene assembly; all placement is in the `LAYOUT` constant at the top. Shaders compile with `compileAsync` before the first frame.
+- `src/hero/post.ts`: atmosphere pass (height fog, low mist on the full tier, seam glow) → bloom → ACES tone mapping → vignette, with dithering.
+- `src/hero/lighting.ts`: patches Standard materials so day and night lighting blend per pixel by the seam (sun = directional light 0, moon = 1, point lights and emissive glow are night-only).
+- `public/hero/fallback/day.webp`, `night.webp`: 1920x1080 stills rendered from the scene (full tier) for the fallback tier. Re-render them after visual changes: load `/?debug&tier=full`, call `hero.api.setSize(1920,1080)`, set `hero.shared.uSeam.value` to 1.06 (day) or -0.06 (night), `hero.api.render(0.016, 20)`, then `renderer.domElement.toDataURL('image/webp', 0.82)`.
+- `scripts/fetch-assets.mjs --only-sky` rebuilds the sky crops from `assets-src/` without touching models.
 
-## Next steps, in order
-1. Tune the look at http://localhost:4321/scratch-hero?debug (`npx astro dev`); `window.hero` exposes scene, camera and LAYOUT. Fix the framing (tree, jetty deck), fog and exposure. Check day, night and split.
-2. Review and merge `codex/page`; delete the scratch page.
-3. Make the fallback stills: render full day and full night at 1920x1080 and save them as `public/hero/fallback/day.webp` and `night.webp`.
-4. Check performance: 60 fps on the full tier, and `?tier=lite` and `?tier=fallback` work. Check reduced motion and the saved choice.
-5. Run `npm run check`, `npm test`, `npm run build`. Commit. Tell Anish how to open it (`npm run dev`, then http://localhost:4321).
+### Verified
+- `npm run check` (0 errors), `npm test` (68 pass), `npm run build`.
+- In Chrome (RTX 3070 Ti): full tier renders in ~4 ms a frame at 2560x1223; split, sweep to night, saved choice, hidden choice buttons, toggle label; fallback tier shows the split stills.
 
-## Known issues
-- None blocking. `import.meta.env` isn't typed under plain `tsc` (no `.astro` types until `astro sync`), so `scene.ts` uses a literal `/hero` base path.
+## Known issues / next steps if Anish wants changes
+1. Not yet checked on a phone-sized screen or with reduced motion on in a real browser (unit tests cover reduced motion in the controller).
+2. First visit on Windows: shaders take ~5 s to compile (Direct3D); the warm gradient shows meanwhile. Cached afterwards.
+3. The entry script is ~233 KB because `src/hero/types.ts` imports `Vector2` from three at runtime; making the fallback tier skip three would need that removed.
+4. A faint pink/green streak right of the sun in the dawn sky comes from the source HDR.
+5. Then (after approval): the rest of the site per the original brief (projects with walkthroughs, skills, CV, contact), README, GitHub Actions deploy.

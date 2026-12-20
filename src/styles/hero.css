@@ -117,14 +117,15 @@ main {
   content: "";
   position: absolute;
   z-index: -1;
-  inset: -125% -80%;
-  background: radial-gradient(ellipse closest-side, #301222 20%, #341123e6 42%, #46152a40 72%, transparent);
-  opacity: 0.64;
+  inset: -60% -45%;
+  /* A light, warm shade: just enough to lift the text without muddying the dawn. */
+  background: radial-gradient(ellipse closest-side, #2b150f 15%, #2b150fb0 45%, #2b150f30 75%, transparent);
+  opacity: 0.4;
   pointer-events: none;
 }
 
 .hero[data-mode="night"] .hero__copy::before {
-  opacity: 0.8;
+  opacity: 0.7;
 }
 
 .hero__label,

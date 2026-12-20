@@ -1,7 +1,7 @@
 {
   "day": {
     "key": "day",
-    "exposure": 1,
+    "exposure": 0.5,
     "sunU": 0.6015625,
     "sunElevation": 2.724609375,
     "cropWidth": 0.32,
@@ -14,7 +14,7 @@
   },
   "night": {
     "key": "night",
-    "exposure": 4,
+    "exposure": 1,
     "sunU": 0.5986328125,
     "sunElevation": 12.83203125,
     "cropWidth": 0.32,

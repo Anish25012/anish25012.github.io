@@ -326,9 +326,8 @@ export async function createHeroScene(
   await renderer.compileAsync(scene, camera);
   mark('shaders compiled');
   // Inspect the scene from the console with ?debug.
-  if (debug) Object.assign(window, { hero: { scene, camera, renderer, post, LAYOUT, night } });
 
-  return {
+  const api: HeroScene = {
     renderer,
     setSize: resize,
     setPointer(x, y) {
@@ -361,4 +360,7 @@ export async function createHeroScene(
       renderer.dispose();
     },
   };
+  // Inspect the scene from the console with ?debug.
+  if (debug) Object.assign(window, { hero: { scene, camera, renderer, post, LAYOUT, night, shared, api } });
+  return api;
 }

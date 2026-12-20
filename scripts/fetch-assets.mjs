@@ -25,6 +25,8 @@ const OUT = join(ROOT, 'public', 'hero');
 const API = 'https://api.polyhaven.com';
 const UA = { 'User-Agent': 'portfolio-asset-fetch/1.0' };
 const skipDownload = process.argv.includes('--skip-download');
+/** Rebuild only the sky crops from the downloaded HDRs (implies --skip-download). */
+const onlySky = process.argv.includes('--only-sky');
 
 /** Models: Poly Haven id, how hard to simplify, and the texture size to keep. */
 const MODELS = [
@@ -38,8 +40,10 @@ const MODELS = [
 
 /** Skies: a full 1k HDR for lighting, plus a sharp cropped band of the 8k HDR for the visible sky. */
 const SKIES = [
-  { id: 'kloppenheim_06_puresky', role: 'Dawn sky (day)', key: 'day', exposure: 1.0 },
-  { id: 'qwantani_moonrise_puresky', role: 'Moonrise sky (night)', key: 'night', exposure: 4.0 },
+  // Exposure scales the HDR before the Reinhard curve. Keep it low: bright areas near
+  // the top of the curve get few 8-bit levels and band when the shader undoes it.
+  { id: 'kloppenheim_06_puresky', role: 'Dawn sky (day)', key: 'day', exposure: 0.5 },
+  { id: 'qwantani_moonrise_puresky', role: 'Moonrise sky (night)', key: 'night', exposure: 1.0 },
 ];
 
 /** Ground textures for the terrain shader. */
@@ -129,7 +133,7 @@ async function prepareTree(gltf) {
 async function buildSky(s) {
   const hdr1k = join(SRC, 'sky', `${s.id}_1k.hdr`);
   const hdr8k = join(SRC, 'sky', `${s.id}_8k.hdr`);
-  if (!skipDownload) {
+  if (!skipDownload && !onlySky) {
     const files = await json(`${API}/files/${s.id}`);
     await download(files.hdri['1k'].hdr.url, hdr1k);
     await download(files.hdri['8k'].hdr.url, hdr8k);
@@ -223,14 +227,18 @@ async function credits(entries) {
   ].join('\n'));
 }
 
-console.log('Models');
-for (const m of MODELS) await fetchModel(m);
+if (!onlySky) {
+  console.log('Models');
+  for (const m of MODELS) await fetchModel(m);
+}
 console.log('Skies');
 const skies = [];
 for (const s of SKIES) skies.push(await buildSky(s));
 writeFileSync(join(OUT, 'sky', 'sky.json'), JSON.stringify(Object.fromEntries(skies.map((s) => [s.key, s])), null, 2) + '\n');
-console.log('Textures');
-for (const t of TEXTURES) await fetchTexture(t);
-console.log('Credits');
-await credits([...MODELS, ...SKIES, ...TEXTURES]);
+if (!onlySky) {
+  console.log('Textures');
+  for (const t of TEXTURES) await fetchTexture(t);
+  console.log('Credits');
+  await credits([...MODELS, ...SKIES, ...TEXTURES]);
+}
 console.log('Done');
