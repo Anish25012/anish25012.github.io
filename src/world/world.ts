@@ -571,8 +571,8 @@ export async function createWorld(res: HeroResources, settings: TierSettings, op
     const away = ramp((k - 0.8) / 0.2);
     fly.lead.copy(camera.position)
       .addScaledVector(fly.forward, 4.4 + away * 8)
-      .addScaledVector(fly.right, 0.75)
-      .addScaledVector(up, 0.15 + 0.08 * Math.sin(seconds * 2.3) + away * 1.8);
+      .addScaledVector(fly.right, 1.15)
+      .addScaledVector(up, 0.45 + 0.08 * Math.sin(seconds * 2.3) + away * 1.8);
     // (It stays a flat letter until the book has faded from in front of it.)
     crane.group.position.lerpVectors(c.start, fly.lead, ramp((k - 0.3) / 0.38));
     // Face on while it's a letter, then turning to fly away down the path.

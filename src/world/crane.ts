@@ -1,4 +1,5 @@
 import {
+  AlwaysDepth,
   BufferAttribute,
   BufferGeometry,
   CanvasTexture,
@@ -132,6 +133,8 @@ export function createPaperCrane(): PaperCrane {
 
   const map = letterTexture();
   const material = new MeshStandardMaterial({
+    // Warm washi, so it stands out from the pale pink haze by day.
+    color: new Color(1, 0.9, 0.76),
     map,
     emissiveMap: map,
     emissive: new Color(0, 0, 0),
@@ -140,8 +143,10 @@ export function createPaperCrane(): PaperCrane {
     flatShading: true,
     side: DoubleSide,
     transparent: true,
-    // It flies just ahead of the camera: drawn over the branches it passes.
-    depthTest: false,
+    // It flies just ahead of the camera: drawn over the branches it passes, while still
+    // writing its depth, so the haze treats it as near (with no depth test at all,
+    // nothing is written and it would be fogged like the far end of the grove).
+    depthFunc: AlwaysDepth,
   });
   const mesh = new Mesh(geometry, material);
   mesh.renderOrder = 10;
@@ -180,8 +185,9 @@ export function createPaperCrane(): PaperCrane {
       group.visible = material.opacity > 0.001;
     },
     setNight(amount) {
-      // Lantern-lit paper: it glows a little so it still reads against the night grove.
-      material.emissive.setRGB(0.55, 0.42, 0.3).multiplyScalar(MathUtils.clamp(amount, 0, 1));
+      // A little warm light of its own by day; lantern-lit paper at night, so it still
+      // reads against the dark grove.
+      material.emissive.setRGB(0.55, 0.42, 0.3).multiplyScalar(MathUtils.lerp(0.12, 1, MathUtils.clamp(amount, 0, 1)));
     },
     dispose() {
       geometry.dispose();
