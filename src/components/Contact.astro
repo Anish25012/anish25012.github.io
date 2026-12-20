@@ -1,10 +1,145 @@
 ---
-// Placeholder: the CV button and contact footer are built in a separate task. Reads site.cv and site.contact.
 import { site } from '../data/site';
+
+const { github, linkedin, email } = site.contact;
 ---
 
 <footer class="section" id="contact" aria-labelledby="contact-title">
-  <p class="eyebrow">Contact</p>
-  <h2 class="section-title" id="contact-title">Get in touch</h2>
-  <a class="link" href={site.contact.github} target="_blank" rel="noopener">GitHub</a>
+  <div class="horizon" aria-hidden="true" data-reveal>
+    <svg width="120" height="54" viewBox="0 0 120 54">
+      <path d="M42 27a18 18 0 0 1 36 0Z" fill="currentColor" stroke="none" />
+      <path d="M12 27h96M34 33h16m7 0h24M46 39h22m6 0h8M55 45h10" />
+    </svg>
+  </div>
+  <p class="eyebrow" data-reveal>Contact</p>
+  <h2 class="section-title" id="contact-title" data-reveal style="--reveal-delay:80">Let’s talk</h2>
+  <p class="role" data-reveal style="--reveal-delay:140">{site.role}.</p>
+
+  <div class="actions" data-reveal style="--reveal-delay:200">
+    {site.cv !== null && (
+      <a class="button button--primary" href={site.cv} download>
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5" />
+        </svg>
+        Download CV
+      </a>
+    )}
+    <div class="links">
+      <a class="link" href={github} target="_blank" rel="noopener">
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="m7 6-5 6 5 6m10-12 5 6-5 6M14 4l-4 16" />
+        </svg>
+        GitHub
+      </a>
+      {linkedin !== null && (
+        <a class="link" href={linkedin} target="_blank" rel="noopener">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <rect x="3" y="3" width="18" height="18" rx="4" />
+            <path d="M8 11v5m0-8v.1M12 16v-5m0 2.5c0-3.5 4.5-3.5 4.5 0V16" />
+          </svg>
+          LinkedIn
+        </a>
+      )}
+      {email !== null && (
+        <a class="link" href={`mailto:${email}`}>
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <rect x="2" y="5" width="20" height="14" rx="3" />
+            <path d="m3 7 9 7 9-7" />
+          </svg>
+          Email
+        </a>
+      )}
+    </div>
+  </div>
+
+  <div class="closing" data-reveal style="--reveal-delay:240">
+    <hr class="rule" />
+    <div class="byline">
+      <small>© {new Date().getFullYear()} {site.name}</small>
+      <a class="link" href="#top">
+        Back to top
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M12 20V4m-7 7 7-7 7 7" />
+        </svg>
+      </a>
+    </div>
+  </div>
 </footer>
+
+<style>
+  #contact {
+    padding-block: 0 max(2rem, env(safe-area-inset-bottom));
+    text-align: center;
+  }
+
+  svg {
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.75;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+
+  .horizon {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin-bottom: clamp(2rem, 5vw, 4rem);
+    color: var(--site-accent);
+    background: radial-gradient(ellipse 6rem 50% at center, rgb(var(--site-glow) / 25%), transparent);
+  }
+
+  .horizon::before,
+  .horizon::after {
+    content: "";
+    flex: 1;
+    height: 1px;
+    background: var(--site-line);
+  }
+
+  .role {
+    margin: 1rem 0 0;
+    color: var(--site-muted);
+    font-size: clamp(1rem, 1.6vw, 1.15rem);
+  }
+
+  .actions,
+  .links,
+  .byline {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: 0.75rem clamp(1rem, 4vw, 2rem);
+  }
+
+  .actions {
+    margin-top: 1.5rem;
+  }
+
+  .button {
+    box-sizing: border-box;
+  }
+
+  a svg {
+    width: 1.25rem;
+    height: 1.25rem;
+  }
+
+  .closing {
+    /* Let the last reveal reach the observer's 8% bottom inset on tall screens. */
+    padding-top: max(3rem, 8vh);
+  }
+
+  .byline {
+    justify-content: space-between;
+    margin-top: 1.5rem;
+    color: var(--site-muted);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    a::after {
+      transition: none;
+    }
+  }
+</style>
