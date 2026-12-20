@@ -39,9 +39,10 @@ Anish asked for: (1) subset the Japanese font; (2) fix the earlier open items (s
 - Contact: email, LinkedIn and GitHub are set.
 - He approved taking over the existing `anish25012.github.io` repo. Its Google Search Console file is now `public/google0488e589882fc8fe.html`. `/stealth/` (project page + privacy policy) is served by the stealth repo's own Pages, not this one, and the Stealth walkthrough links to it.
 
-### Next steps
-1. Ask Anish before pushing. Then: push `main` to `Anish25012/anish25012.github.io` (histories are joined by a merge, so no force push), switch its Pages source from "Deploy from a branch" to "GitHub Actions", watch the Deploy workflow, and check https://anish25012.github.io/, `/google0488e589882fc8fe.html` and `/stealth/privacy.html` all return 200.
-2. Tagline wording may still change (Anish was offered options).
+### Live (2026-12-20)
+- Pushed to `Anish25012/anish25012.github.io`, Pages source switched to GitHub Actions; the Deploy workflow passed. https://anish25012.github.io/ serves the portfolio (full 3D tier, no errors), and the verification file (byte-identical), `/stealth/`, `/stealth/privacy.html`, both CVs and the favicon all return 200.
+- Tagline option 1 confirmed. "First Class Honours" stays in the CVs (Anish's choice; it is a degree result, not a project grade).
+- Every push to `main` now redeploys. Still ask Anish before each push.
 
 ## Second round: done (2026-12-20), waiting for Anish's next review
 - **Toggle:** pill-shaped day/night switch (`.hero__switch`, built by Codex). The thumb's position and glow follow `--seam`; a pointer click on a side goes to that side; Enter/Space toggles.
