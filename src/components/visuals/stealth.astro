@@ -1,0 +1,297 @@
+---
+import type { Project, WalkthroughStep } from '../../data/types';
+
+interface Props {
+  project: Project;
+  step: WalkthroughStep;
+  index: number;
+}
+
+const { step } = Astro.props;
+const { key, points = [] } = step;
+const illustrated = ['local', 'request', 'replies', 'escalate', 'repeat'].includes(key);
+const envelope = `stealth-mail-${key}`;
+const recipients = key === 'request' ? points.slice(2).map(label => {
+  const [count, ...words] = label.split(' ');
+  return { count, caption: words.join(' ') };
+}) : [];
+const intervals = key === 'repeat' ? points[0]?.match(/\d+/g) ?? [] : [];
+---
+
+{illustrated ? (
+  <div class="scene">
+    <svg viewBox="0 0 400 360" fill="none" stroke-linecap="round" stroke-linejoin="round">
+      {['request', 'replies', 'repeat'].includes(key) && (
+        <defs>
+          <g id={envelope} class="outline">
+            <rect class="paper" x="-50" y="-34" width="100" height="68" rx="6" />
+            <path class="shade" d="M-48 32 -6 -2Q0 -7 6 -2L48 32Q47 34 44 34H-44Q-47 34 -48 32Z" />
+            <path class="paper" d="M-49 -30 -5 4Q0 8 5 4L49 -30Q47 -34 44 -34H-44Q-47 -34 -49 -30Z" />
+            <circle class="seal" cy="5" r="10" />
+            <path class="cut" d="M0 -1Q1 4 6 5Q1 6 0 11Q-1 6 -6 5Q-1 4 0 -1" />
+          </g>
+        </defs>
+      )}
+
+      {key === 'local' && (
+        <>
+          <g class="enter outline">
+            <ellipse class="shadow" cx="200" cy="235" rx="155" ry="7" />
+            <rect class="shade" x="65" y="29" width="270" height="194" rx="14" />
+            <rect class="paper" x="74" y="38" width="252" height="176" rx="7" />
+            <path class="paper" d="M41 220H359Q355 235 338 235H62Q45 235 41 220Z" />
+            <path class="shade" d="M173 220Q175 226 181 226H219Q225 226 227 220Z" />
+          </g>
+          <g class="enter second accent">
+            <circle class="sun" cx="200" cy="111" r="65" />
+            <path class="paper" d="M155 83V139A39 13 0 0 0 233 139V83" />
+            <path class="tint" d="M155 83V139A39 13 0 0 0 233 139V83" />
+            <ellipse class="paper" cx="194" cy="83" rx="39" ry="13" />
+            <path d="M155 101a39 13 0 0 0 78 0M155 120a39 13 0 0 0 78 0" />
+            <path stroke-width="4" d="M216 130V118a12 12 0 0 1 24 0V130" />
+            <rect class="seal" x="207" y="125" width="42" height="34" rx="7" />
+            <circle class="cut" cx="228" cy="139" r="4" />
+            <path class="keyhole" d="M228 141v7" />
+            <text x="200" y="194">{points[3]}</text>
+          </g>
+          <g class="enter third">
+            {points.slice(0, 3).map((label, i) => (
+              <g transform={`translate(${66 + i * 134} 289)`}>
+                <g class="outline" opacity=".65">
+                  {i === 0 && <>
+                    <circle cy="-8" r="7" />
+                    <path d="M-15 14a15 12 0 0 1 30 0Z" />
+                  </>}
+                  {i === 1 && <path d="M-11 11a9 9 0 0 1-2-18a13 13 0 0 1 25 0a9 9 0 0 1-1 18Z" />}
+                  {i === 2 && <path d="M0 15V0m-7 7a10 10 0 1 1 14 0M-12 12a17 17 0 1 1 24 0" />}
+                </g>
+                <path class="slash" d="M-17 17 17 -17" />
+                <path class="accent" d="M-17 17 17 -17" />
+                <text class="muted" y="47">{label}</text>
+              </g>
+            ))}
+          </g>
+        </>
+      )}
+
+      {key === 'request' && (
+        <>
+          <g class="enter">
+            <use href={`#${envelope}`} transform="translate(84 68) rotate(-8)" />
+            <text x="265" y="54">{points[0]}</text>
+            <rect class="paper line" x="158" y="69" width="214" height="37" rx="18.5" />
+            <g class="accent">
+              <rect x="175" y="80" width="17" height="16" rx="3" />
+              <path d="M179 78v4m9-4v4m-13 3h17m-11 5 2 2 4-4" />
+            </g>
+            <text class="muted" x="279" y="93">{points[1]}</text>
+          </g>
+          <g class="enter second accent" stroke-dasharray="2 5">
+            <path d="M84 112Q84 132 60 146M84 112C84 135 200 118 200 146M84 112C84 137 340 105 340 146" />
+          </g>
+          {/* Five rows of fifteen defaults, then a sample of the optional companies. */}
+          <g class="enter third">
+            {Array.from({ length: 8 }, (_, row) => (
+              <g class={row < 5 ? 'selected' : 'optional'}>
+                {Array.from({ length: 15 }, (_, col) => (
+                  <rect x={54 + col * 20} y={153 + row * 16} width="12" height="10" rx="2.5" />
+                ))}
+              </g>
+            ))}
+          </g>
+          <g class="enter last">
+            <path class="line" d="M200 289v50" />
+            {recipients.map(({ count, caption }, i) => (
+              <g transform={`translate(${110 + i * 180} 0)`}>
+                <text class:list={['number', { muted: i === 1 }]} y="315">{count}</text>
+                <text y="340">{caption}</text>
+              </g>
+            ))}
+          </g>
+        </>
+      )}
+
+      {key === 'replies' && (
+        <>
+          <g class="enter">
+            <use href={`#${envelope}`} transform="translate(71 50) rotate(-18) scale(.65)" />
+            <use href={`#${envelope}`} transform="translate(113 56) rotate(9) scale(.78)" />
+            <path class="shade outline" d="M39 75H82L90 85H116L124 75H167V96Q167 103 160 103H46Q39 103 39 96Z" />
+            <circle class="paper accent" cx="157" cy="90" r="19" />
+            <path class="accent" d="M145 90Q157 75 169 90Q157 105 145 90Z" />
+            <circle class="seal" cx="157" cy="90" r="4" />
+            <text x="289" y="76">{points[0]}</text>
+          </g>
+          <g class="enter second">
+            <path class="line" stroke-dasharray="3 5" d="M74 114V140M103 114V140M132 114V140" />
+            <path class="outline" d="M34 151H172M49 174H157M64 197H142" />
+            <g class="accent paper">
+              <circle cx="74" cy="151" r="6" />
+              <circle cx="132" cy="174" r="6" />
+              <circle cx="103" cy="197" r="6" />
+            </g>
+            <text x="289" y="180">{points[1]}</text>
+          </g>
+          <g class="enter third">
+            <path class="accent" stroke-dasharray="2 5" d="M103 211V221Q103 231 93 231H70Q60 231 60 241V254M103 221Q103 231 113 231H136Q146 231 146 241V254" />
+            {[60, 146].map(x => (
+              <g class="outline" transform={`translate(${x} 260)`}>
+                <rect class="paper" x="-26" width="52" height="40" rx="4" />
+                <path d="M-16 10H15M-16 17H3" opacity=".5" />
+                <path class="shade" d="M-37 22H-12L-7 28H7L12 22H37V49Q37 54 32 54H-32Q-37 54 -37 49Z" />
+              </g>
+            ))}
+            <circle class="seal" cx="167" cy="270" r="16" />
+            <path class="keyhole" d="M160 270l5 5 9-10" />
+            <text x="289" y="291">{points[2]}</text>
+          </g>
+        </>
+      )}
+
+      {key === 'escalate' && (
+        <>
+          <g class="enter">
+            <path class="line" d="M16 76H384M100 76V128M300 76V128" />
+            <path class="accent" d="M38 85V29M38 76H344m-7-6 7 6-7 6" />
+            <path class="seal" d="M38 29h28l-7 9 7 9H38Z" />
+            <text x="143" y="44">{points[0]}</text>
+          </g>
+          {points.slice(1).map((label, i) => (
+            <g transform={`translate(${100 + i * 200} 0)`}>
+              <g class:list={['enter', i ? 'last' : 'second']}>
+                <circle class="seal" cy="76" r="5" />
+                <rect class="shade line" x="-65" y="122" width="130" height="164" rx="6" transform="rotate(-5 0 204)" />
+                <path class="outline paper" d="M-59 118H38L65 145V274Q65 280 59 280H-59Q-65 280 -65 274V124Q-65 118 -59 118Z" />
+                <path class="outline shade" d="M38 118V145H65Z" />
+                <path class="outline" opacity=".5" d="M-45 159H10M-45 177H45M-45 188H45M-45 199H19M-45 247H-19" />
+                {i === 0 ? (
+                  <g transform="translate(17 234) rotate(-12)">
+                    <g class="enter third">
+                      <rect class="accent tint" x="-39" y="-19" width="78" height="38" rx="5" />
+                      <text class="stamp" y="8">{label.split(' ')[1]}</text>
+                    </g>
+                  </g>
+                ) : (
+                  <>
+                    <text class="stamp" x="-24" y="147">{label.split(' ')[0]}</text>
+                    <path class="accent paper" d="M-4 251L1 234 55 180Q60 175 66 181Q71 186 66 191L12 245Z" />
+                    <path class="accent tint" d="M1 234L50 185 61 196 12 245Z" />
+                  </>
+                )}
+                <text y="325">{label}</text>
+              </g>
+            </g>
+          ))}
+        </>
+      )}
+
+      {key === 'repeat' && (
+        <>
+          <g class="enter">
+            <circle class="sun" cx="200" cy="132" r="99" />
+            <use href={`#${envelope}`} transform="translate(200 91) scale(.86)" />
+            <text class="number" x="200" y="172">{intervals[0]} / {intervals[1]}</text>
+            <text x="200" y="199">days</text>
+          </g>
+          <g class="enter second">
+            <circle class="line" cx="200" cy="132" r="123" stroke-dasharray="1 10" />
+            <path class="accent" d="M92 106A111 111 0 0 1 311 132m-10-12 10 12 8-14M308 158A111 111 0 0 1 89 132m10 12-10-12-8 14" />
+          </g>
+          <g class="enter third">
+            <path class="outline" d="M80 294H320" />
+            {[80, 140, 200, 260, 320].map((x, i) => (
+              <g transform={`translate(${x} 294)`}>
+                <rect class={i === 4 ? 'seal' : 'paper outline'} x="-18" y="-18" width="36" height="36" rx="8" />
+                <path class={i === 4 ? 'keyhole' : 'accent'} d="M-2-8 -5 8M5-8 2 8M-8-3H8M-8 3H8" />
+              </g>
+            ))}
+            <text x="200" y="344">{points[1]}</text>
+          </g>
+        </>
+      )}
+    </svg>
+  </div>
+) : (
+  <ul>
+    {(points.length ? points : [step.title]).map((point, i) => (
+      <li class="enter" style={`--delay:${i * 90}ms`}>{point}</li>
+    ))}
+  </ul>
+)}
+
+<style>
+  .scene {
+    position: relative;
+    width: 100%;
+    height: 100%;
+    background: radial-gradient(closest-side, rgb(var(--site-glow) / 17%), transparent);
+  }
+
+  svg {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+  }
+
+  text {
+    fill: var(--site-text);
+    stroke: none;
+    text-anchor: middle;
+    font: 500 16px var(--sans);
+  }
+
+  .number, .stamp {
+    fill: var(--site-accent);
+    font: 700 40px var(--mincho);
+  }
+
+  .stamp { font-size: 23px; }
+  .muted { fill: var(--site-muted); }
+  .paper { fill: var(--site-surface); }
+  .shade { fill: var(--site-surface-2); }
+  .tint { fill: var(--site-accent-soft); }
+  .line { stroke: var(--site-line); }
+  .outline { stroke: var(--site-muted); stroke-width: 1.6; }
+  .accent { stroke: var(--site-accent); stroke-width: 2; }
+  .sun { fill: rgb(var(--site-glow) / 19%); stroke: none; }
+  .shadow, .optional { fill: var(--site-line); stroke: none; }
+  .seal, .selected { fill: var(--site-accent); stroke: none; }
+  .selected { fill-opacity: .77; }
+  .cut { fill: var(--site-surface); stroke: none; }
+  .keyhole { stroke: var(--site-surface); stroke-width: 3; }
+  .slash { stroke: var(--site-surface); stroke-width: 7; }
+
+  ul {
+    display: grid;
+    gap: .6rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  li {
+    padding: .7rem 1rem;
+    border: 1px solid var(--site-line);
+    border-radius: var(--radius);
+    background: var(--site-surface-2);
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .enter {
+      opacity: 0;
+      transform: translateY(12px);
+      transition: opacity .55s var(--ease-out), transform .85s var(--ease-out);
+    }
+
+    .second { --delay: 140ms; }
+    .third { --delay: 280ms; }
+    .last { --delay: 420ms; }
+
+    :global(.walk__panel[data-active]) .enter {
+      opacity: 1;
+      transform: none;
+      transition-delay: var(--delay, 0ms);
+    }
+  }
+</style>
