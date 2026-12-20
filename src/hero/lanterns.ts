@@ -37,6 +37,7 @@ interface Float {
   home: Vector3;
   phase: number;
   spin: number;
+  flight?: { start: number; height: number; origin: Vector3 };
 }
 
 /** Seeded so the layout is the same on every visit. */
@@ -101,8 +102,15 @@ export function createFloatingLanterns(options: FloatingLanternOptions): Floatin
   const axis = new Vector3();
   const up = new Vector3(0, 1, 0);
   const rock = new Quaternion();
+  const motion = globalThis.matchMedia?.('(prefers-reduced-motion: reduce)');
+  // Scene time stops with reduced motion. Keep only the requested flights ticking.
+  let extraSeconds = 0;
+  let lastFrame = performance.now();
 
   function update(seconds: number) {
+    const now = performance.now();
+    if (motion?.matches) extraSeconds += (now - lastFrame) / 1000;
+    lastFrame = now;
     for (let i = 0; i < floats.length; i++) {
       const f = floats[i];
       const a = seconds * 0.6 + f.phase;
@@ -116,8 +124,23 @@ export function createFloatingLanterns(options: FloatingLanternOptions): Floatin
       axis.set(Math.cos(a), 0, Math.sin(a));
       q.multiply(rock.setFromAxisAngle(axis, Math.sin(a * 1.3) * 0.05));
       m.compose(p, q, s);
-      shades.setMatrixAt(i, m);
       rafts.setMatrixAt(i, m);
+      if (f.flight) {
+        const age = seconds + extraSeconds - f.flight.start;
+        if (age >= 60) {
+          f.flight = undefined;
+        } else if (age >= 59) {
+          // Bring the paper back gently, growing from the raft.
+          m.scale(s.setScalar(Math.max(0.001, age - 59)));
+          s.setScalar(1);
+        } else {
+          p.copy(f.flight.origin);
+          p.y += f.flight.height * Math.min(1, age / 12);
+          if (!motion?.matches) p.x += 0.45 * Math.sin(age * 1.1) * Math.min(1, age);
+          m.setPosition(p);
+        }
+      }
+      shades.setMatrixAt(i, m);
     }
     shades.instanceMatrix.needsUpdate = true;
     rafts.instanceMatrix.needsUpdate = true;
@@ -132,9 +155,34 @@ export function createFloatingLanterns(options: FloatingLanternOptions): Floatin
     paper,
     wood,
     update,
-    // Easter egg hooks; implemented in their own task.
-    pick: () => -1,
-    release: () => {},
+    pick(ray) {
+      let best = -1;
+      let closest = Infinity;
+      for (let i = 0; i < floats.length; i++) {
+        if (floats[i].flight) continue;
+        shades.getMatrixAt(i, m);
+        p.set(0, 0.25, 0).applyMatrix4(m).applyMatrix4(shades.matrixWorld);
+        const distance = p.distanceTo(ray.origin);
+        const miss = ray.distanceSqToPoint(p);
+        // Prefer the closest on screen when several tap targets overlap.
+        const angularMiss = miss / (distance * distance);
+        if (miss <= Math.max(0.35, distance * 0.012) ** 2 && angularMiss < closest) {
+          best = i;
+          closest = angularMiss;
+        }
+      }
+      return best;
+    },
+    release(index, seconds) {
+      const f = floats[index];
+      if (!f || f.flight) return;
+      // Clear the top of the lake camera's wider portrait view too.
+      rafts.getMatrixAt(index, m);
+      const origin = new Vector3().setFromMatrixPosition(m);
+      const depth = 20 - origin.z;
+      const portrait = typeof window !== 'undefined' && window.innerWidth < window.innerHeight;
+      f.flight = { start: seconds + extraSeconds, origin, height: 3.5 + depth * (portrait ? 0.58 : 0.4) };
+    },
     dispose() {
       shade.dispose();
       raft.dispose();
