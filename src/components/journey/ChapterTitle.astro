@@ -1,0 +1,8 @@
+---
+/** A film-style chapter title set onto the scene. Stub: implemented in its own task. */
+interface Props { chapter: number; name: string; id: string }
+const { chapter, name, id } = Astro.props;
+---
+<header class="chapter" data-chapter>
+  <h2 class="chapter__title" id={id}>Chapter {chapter}: {name}</h2>
+</header>
