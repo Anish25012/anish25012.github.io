@@ -274,6 +274,11 @@ export function runStage(options: StageOptions): void {
 
     const showWorld = world && (state === 'world' || state === 'opening');
     if (showWorld && world) {
+      if (warmWorld) {
+        // Opened straight at a stop (a #link): the warm-up happens here instead of on the hero.
+        warmWorld = false;
+        world.precompile();
+      }
       world.setView({ t: viewT, lateral: 0 });
       // The camera pushes in through the gap as the halves part, easing out into the walk.
       world.setIntro(state === 'opening' && intro ? 1 - (1 - progress(intro, now)) ** 3 : 1);
