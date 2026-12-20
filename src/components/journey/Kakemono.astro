@@ -1,8 +1,19 @@
 ---
-/** A hanging scroll (kakemono). Stub: implemented in its own task. */
-interface Props { labelledby?: string }
+import '../../journey/kakemono.css';
+
+interface Props {
+  labelledby?: string;
+}
+
 const { labelledby } = Astro.props;
 ---
 <div class="kakemono" data-kakemono role="group" aria-labelledby={labelledby}>
-  <div class="kakemono__paper"><div class="kakemono__window"><div class="kakemono__content"><slot /></div></div></div>
+  <span class="kakemono__cord" aria-hidden="true"></span>
+  <div class="kakemono__roller kakemono__roller--top" aria-hidden="true"></div>
+  <div class="kakemono__paper">
+    <div class="kakemono__window">
+      <div class="kakemono__content"><slot /></div>
+    </div>
+  </div>
+  <div class="kakemono__roller kakemono__roller--bottom" aria-hidden="true"></div>
 </div>

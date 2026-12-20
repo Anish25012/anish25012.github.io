@@ -1,10 +1,14 @@
 ---
-/** One painted scene on a kakemono. Stub: implemented in its own task. */
-interface Props { number?: string; title: string; panel?: boolean }
+interface Props {
+  number?: string;
+  title: string;
+  panel?: boolean;
+}
+
 const { number, title, panel = false } = Astro.props;
 ---
 <section class="scene" data-scene data-story-panel={panel ? '' : undefined}>
-  <div class="scene__picture"><slot name="picture" /></div>
+  {Astro.slots.has('picture') && <div class="scene__picture"><slot name="picture" /></div>}
   {number && <span class="scene__number">{number}</span>}
   <h3 class="scene__title">{title}</h3>
   <div class="scene__text"><slot /></div>
