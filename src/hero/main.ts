@@ -51,7 +51,13 @@ export function mountHero(root: HTMLElement, onModeChange?: (mode: DayNight['mod
   // Load the scene code only when it will be used, so the fallback stays light.
   import('./scene')
     .then(({ createHeroScene }) => createHeroScene(canvas, seam, TIER_SETTINGS[tier as 'full' | 'lite']))
-    .then((hero) => run(root, canvas, hero, () => tier, (next) => { tier = next; root.dataset.tier = next; }))
+    .then(async (hero) => {
+      if (new URLSearchParams(location.search).get('view') === 'world') {
+        const { devWorld } = await import('../world/dev');
+        return devWorld(root, canvas, hero, TIER_SETTINGS[tier as 'full' | 'lite']);
+      }
+      run(root, canvas, hero, () => tier, (next) => { tier = next; root.dataset.tier = next; });
+    })
     .catch(fallBack);
   return dayNight;
 }

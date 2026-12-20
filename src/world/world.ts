@@ -1,0 +1,559 @@
+import {
+  Box3,
+  Color,
+  DirectionalLight,
+  DoubleSide,
+  Group,
+  InstancedBufferAttribute,
+  InstancedMesh,
+  type Material,
+  MathUtils,
+  Matrix4,
+  Mesh,
+  MeshStandardMaterial,
+  type Object3D,
+  OrthographicCamera,
+  PerspectiveCamera,
+  PlaneGeometry,
+  PointLight,
+  Quaternion,
+  RepeatWrapping,
+  Scene,
+  ShaderMaterial,
+  type Texture,
+  Vector2,
+  Vector3,
+  WebGLRenderTarget,
+  type IUniform,
+} from 'three';
+import { DAYNIGHT_FUNCTIONS, DAYNIGHT_UNIFORMS } from '../hero/glsl';
+import { flicker, lanternLight, makeGlassGlow } from '../hero/lanterns';
+import { applyDayNight, createNightEnvironment } from '../hero/lighting';
+import { createPost } from '../hero/post';
+import type { TierSettings } from '../hero/quality';
+import type { HeroResources } from '../hero/scene';
+import { createSky } from '../hero/sky';
+import { seamFor } from '../hero/types';
+import { createSharedUniforms } from '../hero/uniforms';
+import { createFireflies } from './fireflies';
+import { createWorldPetals } from './petals';
+import { STATIONS, type Station, viewAt, type WorldView } from './path';
+
+/**
+ * The sakura world the hero slices open onto: a grove you travel through as the
+ * page scrolls, with one great old tree as its centrepiece.
+ *
+ * It shares the hero's renderer and its already-loaded sky, light and tree, but is
+ * its own scene with its own seam, so day and night can sweep across it on their own.
+ * Trees near the camera are real (instanced) meshes; the rest are flat cut-outs
+ * rendered from the same tree at start-up, lit for day and for night.
+ */
+export interface World {
+  readonly camera: PerspectiveCamera;
+  render(deltaSeconds: number, seconds: number): void;
+  setSize(width: number, height: number): void;
+  /** Where along the path the camera is (see path.ts). */
+  setView(view: WorldView): void;
+  /** Pointer in normalised device coordinates, or null when it leaves. */
+  setPointer(x: number, y: number): void;
+  clearPointer(): void;
+  /** Page scroll speed in viewport heights per second; fast scrolling swirls the petals. */
+  setScrollSpeed(speed: number): void;
+  /** Sweep to day or night (or jump there with animate false). */
+  setMode(mode: 'day' | 'night', animate: boolean): void;
+  /** A click or tap: shakes a tree if one is hit. Returns true if it was. */
+  click(x: number, y: number): boolean;
+  /** A short storm of blossom. */
+  hanami(): void;
+  /** Gather the fireflies into 灯 near this point (night only). */
+  gather(x: number, y: number): void;
+  applySettings(settings: TierSettings): void;
+  dispose(): void;
+}
+
+export interface WorldOptions {
+  /** Detail: how many trees are drawn as real meshes at once. */
+  nearTrees: number;
+  fireflies: number;
+  reducedMotion: () => boolean;
+}
+
+const MODELS = '/hero/models';
+
+/** Seeded so the grove is the same on every visit. */
+function random(seed: number) {
+  let s = seed >>> 0;
+  return () => {
+    s = (s + 0x6d2b79f5) >>> 0;
+    let t = Math.imul(s ^ (s >>> 15), 1 | s);
+    t ^= t + Math.imul(t ^ (t >>> 7), 61 | t);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+interface TreeSpot {
+  position: Vector3;
+  scale: number;
+  rotation: number;
+  /** 0 = buds, 1 = full bloom, 2 = petals falling. */
+  bloom: number;
+}
+
+/** The grove: trees either side of the path, thinning with distance from it. */
+function planGrove(): TreeSpot[] {
+  const rand = random(19);
+  const spots: TreeSpot[] = [];
+  for (let z = 14; z > -240; z -= 7.5) {
+    for (const side of [-1, 1]) {
+      const rows = 1 + Math.floor(rand() * 2);
+      for (let r = 0; r < rows; r++) {
+        const x = side * (7.5 + r * 9 + rand() * 6);
+        spots.push({
+          position: new Vector3(x, 0, z + (rand() - 0.5) * 5),
+          scale: 0.75 + rand() * 0.45,
+          rotation: rand() * Math.PI * 2,
+          bloom: 1,
+        });
+      }
+    }
+  }
+  // Each project's own tree stands close to the path at its station.
+  for (const s of STATIONS) {
+    if (s.tree) spots.push({ position: s.tree.position.clone(), scale: s.tree.scale, rotation: s.tree.rotation, bloom: s.tree.bloom });
+  }
+  return spots;
+}
+
+/** Adds per-instance bloom (thins the blossom for buds and for falling) to a leaf material. */
+function withBloom(material: MeshStandardMaterial): void {
+  const previous = material.onBeforeCompile;
+  material.onBeforeCompile = (shader, renderer) => {
+    previous.call(material, shader, renderer);
+    shader.vertexShader = shader.vertexShader
+      .replace('#include <common>', '#include <common>\nattribute float aBloom;\nvarying float vBloom;\nvarying vec3 vLocal;')
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvBloom = aBloom;\nvLocal = position;');
+    shader.fragmentShader = shader.fragmentShader
+      .replace('#include <common>', '#include <common>\nvarying float vBloom;\nvarying vec3 vLocal;')
+      .replace('#include <alphatest_fragment>', `#include <alphatest_fragment>
+      {
+        // Buds: sparse, deep rose. Falling: sparse, pale. Thinned per leaf card, so it
+        // reads as fewer flowers rather than holes.
+        float density = vBloom < 1.0 ? mix(0.28, 1.0, vBloom) : mix(1.0, 0.45, vBloom - 1.0);
+        float h = fract(sin(dot(floor(vLocal * 3.0), vec3(12.9898, 78.233, 37.719))) * 43758.5453);
+        if (h > density) discard;
+        diffuseColor.rgb *= vBloom < 1.0 ? mix(vec3(0.75, 0.42, 0.5), vec3(1.0), vBloom) : mix(vec3(1.0), vec3(1.08, 1.04, 1.05), vBloom - 1.0);
+      }`);
+  };
+  const key = material.customProgramCacheKey.bind(material);
+  material.customProgramCacheKey = () => `${key()}|bloom`;
+}
+
+interface TreeParts {
+  meshes: InstancedMesh[];
+  /** Local transform of each part inside the tree model. */
+  local: Matrix4[];
+  bloom: InstancedBufferAttribute;
+}
+
+/** One InstancedMesh per part of the tree model (trunk, branches, blossom). */
+function instanceTree(source: Object3D, count: number, materials: Map<Material, Material>): TreeParts {
+  source.updateMatrixWorld(true);
+  const meshes: InstancedMesh[] = [];
+  const local: Matrix4[] = [];
+  const bloom = new InstancedBufferAttribute(new Float32Array(count).fill(1), 1);
+  source.traverse((o) => {
+    const mesh = o as Mesh;
+    if (!mesh.isMesh) return;
+    const material = materials.get(mesh.material as Material) ?? (mesh.material as Material);
+    const geometry = mesh.geometry.clone();
+    geometry.setAttribute('aBloom', bloom);
+    const instanced = new InstancedMesh(geometry, material, count);
+    instanced.count = 0;
+    instanced.frustumCulled = false;
+    meshes.push(instanced);
+    local.push(mesh.matrixWorld.clone());
+  });
+  return { meshes, local, bloom };
+}
+
+/** Day and night cut-outs of the tree, for the far grove. */
+function renderCutouts(
+  renderer: HeroResources['renderer'],
+  tree: Object3D,
+  shared: ReturnType<typeof createSharedUniforms>,
+  scene: Scene,
+): { day: Texture; night: Texture; aspect: number; height: number; base: number; targets: WebGLRenderTarget[] } {
+  const box = new Box3().setFromObject(tree);
+  const size = box.getSize(new Vector3());
+  const width = Math.max(size.x, size.z);
+  const camera = new OrthographicCamera(-width / 2, width / 2, size.y, 0, -100, 100);
+  camera.position.set(box.getCenter(new Vector3()).x, box.min.y, 0);
+  camera.lookAt(camera.position.x, box.min.y, -1);
+  const targets = [0, 1].map(() => new WebGLRenderTarget(256, Math.round((256 * size.y) / width), { samples: 4 }));
+  const previous = { target: renderer.getRenderTarget(), seam: shared.uSeam.value, res: shared.uResolution.value.clone(), background: scene.background };
+  const holder = new Group();
+  holder.add(tree);
+  scene.add(holder);
+  const hidden: Object3D[] = [];
+  scene.children.forEach((c) => {
+    if (c !== holder && c.visible && !(c as DirectionalLight).isLight) {
+      c.visible = false;
+      hidden.push(c);
+    }
+  });
+  scene.background = null;
+  renderer.setClearColor(0x000000, 0);
+  ['day', 'night'].forEach((mode, i) => {
+    shared.uSeam.value = seamFor(mode as 'day' | 'night');
+    shared.uResolution.value.set(targets[i].width, targets[i].height);
+    renderer.setRenderTarget(targets[i]);
+    renderer.clear();
+    renderer.render(scene, camera);
+  });
+  renderer.setRenderTarget(previous.target);
+  shared.uSeam.value = previous.seam;
+  shared.uResolution.value.copy(previous.res);
+  scene.background = previous.background;
+  hidden.forEach((c) => (c.visible = true));
+  scene.remove(holder);
+  return { day: targets[0].texture, night: targets[1].texture, aspect: width / size.y, height: size.y, base: box.min.y, targets };
+}
+
+const cutoutVertex = /* glsl */ `
+attribute vec4 aSpot; // x, z, scale, flip
+uniform float uHeight;
+uniform float uAspect;
+varying vec2 vUv;
+void main() {
+  vUv = vec2(aSpot.w > 0.0 ? uv.x : 1.0 - uv.x, uv.y);
+  vec3 base = vec3(aSpot.x, 0.0, aSpot.y);
+  // Turn to face the camera around the vertical axis only, like a cut-out standing up.
+  vec3 toCam = cameraPosition - base;
+  vec3 right = normalize(vec3(toCam.z, 0.0, -toCam.x));
+  vec3 p = base + right * (position.x * uHeight * uAspect * aSpot.z) + vec3(0.0, position.y * uHeight * aSpot.z, 0.0);
+  gl_Position = projectionMatrix * viewMatrix * vec4(p, 1.0);
+}
+`;
+
+const cutoutFragment = /* glsl */ `
+${DAYNIGHT_UNIFORMS}
+${DAYNIGHT_FUNCTIONS}
+uniform sampler2D uDay;
+uniform sampler2D uNight;
+varying vec2 vUv;
+void main() {
+  vec4 day = texture2D(uDay, vUv);
+  vec4 night = texture2D(uNight, vUv);
+  vec4 c = mix(day, night, nightFactor(gl_FragCoord.xy));
+  if (c.a < 0.5) discard;
+  gl_FragColor = vec4(c.rgb / max(c.a, 0.001), 1.0);
+}
+`;
+
+export async function createWorld(res: HeroResources, settings: TierSettings, options: WorldOptions): Promise<World> {
+  const { renderer } = res;
+  const seam: IUniform<number> = { value: seamFor('day') };
+  const shared = createSharedUniforms(seam);
+  const scene = new Scene();
+  const camera = new PerspectiveCamera(46, 1, 0.3, 3000);
+
+  scene.environment = res.dayPm;
+  scene.environmentIntensity = 0.6;
+  const night = createNightEnvironment();
+  night.map.value = res.nightPm;
+  night.intensity.value = 0.16;
+
+  const hazeDay = new Color(1.0, 0.7, 0.55);
+  const hazeNight = new Color(0.05, 0.04, 0.08);
+  scene.add(createSky({ shared, day: res.sky.day, night: res.sky.night, hazeDay, hazeNight }));
+
+  // Light 0 is the sun and light 1 the moon (see hero/lighting.ts).
+  const sun = new DirectionalLight(new Color(1.0, 0.8, 0.6), 2.6);
+  sun.position.copy(res.sunLightDirection).multiplyScalar(150);
+  const moon = new DirectionalLight(new Color(0.6, 0.68, 1.0), 0.35);
+  moon.position.copy(res.moonDirection).multiplyScalar(150).setY(Math.max(40, res.moonDirection.y * 150));
+  scene.add(sun, sun.target, moon, moon.target);
+
+  // Every material in the world gets the world's own day/night blend.
+  const materials = new Map<Material, Material>();
+  const lit = (m: Material, emissiveNight = false) => {
+    if (materials.has(m)) return materials.get(m)!;
+    const copy = m.clone();
+    if ((copy as MeshStandardMaterial).isMeshStandardMaterial) applyDayNight(copy, shared, night, { emissiveNight });
+    materials.set(m, copy);
+    return copy;
+  };
+  const relight = (root: Object3D, emissive: Set<Material> = new Set()) => {
+    root.traverse((o) => {
+      const mesh = o as Mesh;
+      if (mesh.isMesh) mesh.material = lit(mesh.material as Material, emissive.has(mesh.material as Material));
+    });
+  };
+
+  // Ground: grass, warmed and dusted pink by fallen blossom.
+  const grass = [res.grass.diff, res.grass.normal, res.grass.arm].map((t) => {
+    const c = t.clone();
+    c.wrapS = c.wrapT = RepeatWrapping;
+    c.repeat.set(90, 90);
+    c.needsUpdate = true;
+    return c;
+  });
+  const groundMaterial = new MeshStandardMaterial({
+    map: grass[0], normalMap: grass[1], roughnessMap: grass[2], aoMap: grass[2],
+    color: new Color(1.0, 0.86, 0.86), roughness: 1, normalScale: new Vector2(0.8, 0.8),
+  });
+  applyDayNight(groundMaterial, shared, night);
+  const ground = new Mesh(new PlaneGeometry(700, 700).rotateX(-Math.PI / 2), groundMaterial);
+  ground.position.z = -100;
+  ground.receiveShadow = true;
+  scene.add(ground);
+
+  // The great old tree.
+  const ancientGltf = await res.gltf.loadAsync(`${MODELS}/island_tree_02.glb`);
+  const ancient = ancientGltf.scene;
+  relight(ancient);
+  {
+    const box = new Box3().setFromObject(ancient);
+    const scale = 13 / box.getSize(new Vector3()).y;
+    ancient.scale.setScalar(scale);
+    const s = STATIONS[0].tree!;
+    ancient.position.set(s.position.x, -0.15, s.position.z);
+    ancient.rotation.y = s.rotation;
+  }
+  ancient.traverse((o) => { o.castShadow = true; o.receiveShadow = true; });
+  scene.add(ancient);
+
+  // The grove. Leaf materials get per-tree bloom.
+  const treeSource = res.tree.clone();
+  relight(treeSource);
+  treeSource.traverse((o) => {
+    const m = (o as Mesh).material as MeshStandardMaterial | undefined;
+    if (m?.isMeshStandardMaterial && m.alphaTest > 0) withBloom(m);
+  });
+  const spots = planGrove().filter((s) => s.position.distanceTo(STATIONS[0].tree!.position) > 9);
+  const maxNear = Math.min(spots.length, 8);
+  const parts = instanceTree(treeSource, maxNear, new Map());
+  parts.meshes.forEach((m) => { m.castShadow = true; m.receiveShadow = true; scene.add(m); });
+
+  // Far trees as cut-outs (rendered once, lit for day and for night).
+  const cutout = renderCutouts(renderer, treeSource.clone(), shared, scene);
+  const quad = new PlaneGeometry(1, 1).translate(0, 0.5, 0);
+  const spotAttr = new InstancedBufferAttribute(new Float32Array(spots.length * 4), 4);
+  quad.setAttribute('aSpot', spotAttr);
+  const cutoutMaterial = new ShaderMaterial({
+    uniforms: { ...shared, uDay: { value: cutout.day }, uNight: { value: cutout.night }, uHeight: { value: cutout.height }, uAspect: { value: cutout.aspect } },
+    vertexShader: cutoutVertex,
+    fragmentShader: cutoutFragment,
+    side: DoubleSide,
+  });
+  const far = new InstancedMesh(quad, cutoutMaterial, spots.length);
+  far.frustumCulled = false;
+  scene.add(far);
+
+  // Paper lanterns hanging in the branches near the path (they glow at night).
+  const glass = new Set(makeGlassGlow(res.lantern));
+  const lanternSource = res.lantern.clone();
+  relight(lanternSource, glass);
+  const lanterns = new Group();
+  const lights: PointLight[] = [];
+  {
+    const rand = random(5);
+    const near = spots.filter((s) => Math.abs(s.position.x) < 16);
+    for (let i = 0; i < near.length; i += 2) {
+      const s = near[i];
+      const o = lanternSource.clone();
+      o.scale.setScalar(1.4);
+      const toward = Math.sign(s.position.x) * -1;
+      o.position.set(s.position.x + toward * (2.2 + rand() * 1.5), 2.6 + rand() * 1.4, s.position.z + (rand() - 0.5) * 2);
+      lanterns.add(o);
+    }
+    // A ring of lanterns under the great tree.
+    const a = STATIONS[0].tree!.position;
+    for (let i = 0; i < 5; i++) {
+      const o = lanternSource.clone();
+      o.scale.setScalar(1.5);
+      const t = -0.9 + (i / 4) * 1.8;
+      o.position.set(a.x + Math.sin(t) * 6.5, 3.2 + Math.cos(i * 2.1) * 0.6, a.z + Math.cos(t) * 4.5);
+      lanterns.add(o);
+    }
+    for (let i = 0; i < 4; i++) {
+      const light = lanternLight(new Vector3(), 6, 18);
+      lights.push(light);
+      scene.add(light);
+    }
+  }
+  scene.add(lanterns);
+
+  const petals = createWorldPetals({ uniforms: shared, count: 2400 });
+  scene.add(petals.object, petals.burst);
+  const fireflies = createFireflies({ uniforms: shared, count: options.fireflies, around: spots.map((s) => s.position) });
+  scene.add(fireflies.object);
+
+  const post = createPost({
+    renderer, scene, camera, shared,
+    sunDirection: res.sunDirection, moonDirection: res.moonDirection,
+    volumetric: settings.volumetricFog,
+    bloom: settings.bloom,
+    multisampling: settings.shadows ? 4 : 0,
+  });
+  // A softer, pinker haze than the lake's.
+  post.atmosphere.uniforms.get('uHazeDay')!.value = new Color(1.0, 0.74, 0.6);
+  post.atmosphere.uniforms.get('uDensity')!.value = 0.0045;
+  post.atmosphere.uniforms.get('uMist')!.value = 0.02;
+
+  sun.target.position.set(0, 0, -40);
+  sun.position.copy(sun.target.position).addScaledVector(res.sunLightDirection, 120);
+  sun.shadow.mapSize.set(2048, 2048);
+  Object.assign(sun.shadow.camera, { left: -40, right: 40, top: 40, bottom: -40, near: 40, far: 240 });
+  sun.shadow.bias = -0.0004;
+  sun.shadow.normalBias = 0.05;
+
+  let current = settings;
+  const size = new Vector2(1, 1);
+  const view: WorldView = { t: 0, lateral: 0 };
+  const pose = viewAt(view);
+  const eased = { position: pose.position.clone(), target: pose.target.clone() };
+  const pointer = new Vector2();
+  let pointerActive = false;
+  let scrollSpeed = 0;
+  let sweep: { from: number; to: number; start: number } | null = null;
+  let lastSeconds = 0;
+
+  function applySettings(next: TierSettings) {
+    current = next;
+    renderer.shadowMap.enabled = next.shadows;
+    sun.castShadow = next.shadows;
+    petals.setCount(Math.round(next.petals * 2.4));
+    post.composer.multisampling = next.shadows ? 4 : 0;
+  }
+
+  function setSize(width: number, height: number) {
+    size.set(width, height);
+    camera.aspect = width / height;
+    // Tall phone screens: widen the view so the trees still frame the content.
+    camera.fov = width / height < 1 ? 62 : 46;
+    camera.updateProjectionMatrix();
+    post.setSize(width, height);
+    shared.uResolution.value.copy(renderer.getDrawingBufferSize(new Vector2()));
+  }
+
+  const m = new Matrix4();
+  const tq = new Quaternion();
+  const ts = new Vector3();
+  const order: number[] = spots.map((_, i) => i);
+  const distance = new Float32Array(spots.length);
+
+  /** The nearest trees become real meshes; the rest stay cut-outs. */
+  function placeTrees() {
+    const eye = camera.position;
+    for (let i = 0; i < spots.length; i++) distance[i] = spots[i].position.distanceToSquared(eye);
+    order.sort((a, b) => distance[a] - distance[b]);
+    const near = Math.min(options.nearTrees, maxNear);
+    for (let k = 0; k < near; k++) {
+      const s = spots[order[k]];
+      tq.setFromAxisAngle(ts.set(0, 1, 0), s.rotation);
+      const world = m.compose(s.position, tq, ts.setScalar(s.scale));
+      parts.meshes.forEach((mesh, j) => mesh.setMatrixAt(k, new Matrix4().multiplyMatrices(world, parts.local[j])));
+      parts.bloom.setX(k, s.bloom);
+    }
+    parts.meshes.forEach((mesh) => { mesh.count = near; mesh.instanceMatrix.needsUpdate = true; });
+    parts.bloom.needsUpdate = true;
+    let n = 0;
+    for (let k = near; k < order.length; k++) {
+      const s = spots[order[k]];
+      spotAttr.setXYZW(n++, s.position.x, s.position.z, s.scale, s.rotation > Math.PI ? 1 : -1);
+    }
+    far.count = n;
+    spotAttr.needsUpdate = true;
+  }
+
+  /** The four lantern lights follow the lanterns nearest the camera. */
+  function placeLights(seconds: number) {
+    const eye = camera.position;
+    const sorted = lanterns.children.slice().sort((a, b) => a.position.distanceToSquared(eye) - b.position.distanceToSquared(eye));
+    lights.forEach((light, i) => {
+      const o = sorted[i];
+      if (!o) return;
+      light.position.copy(o.position).y += 0.4;
+      light.intensity = 6 * flicker(seconds, i * 1.3);
+    });
+  }
+
+  applySettings(settings);
+  await renderer.compileAsync(scene, camera);
+
+  return {
+    camera,
+    setSize,
+    applySettings,
+    setView(next) {
+      view.t = next.t;
+      view.lateral = next.lateral;
+    },
+    setPointer(x, y) {
+      pointer.set(x, y);
+      pointerActive = true;
+    },
+    clearPointer() {
+      pointerActive = false;
+    },
+    setScrollSpeed(speed) {
+      scrollSpeed = speed;
+    },
+    setMode(mode, animate) {
+      const to = seamFor(mode);
+      if (!animate) {
+        sweep = null;
+        seam.value = to;
+        return;
+      }
+      sweep = { from: seam.value, to, start: performance.now() };
+    },
+    click(x, y) {
+      const hit = petals.burstAt(camera, x, y, spots.map((s) => s.position).concat([STATIONS[0].tree!.position]), lastSeconds);
+      return hit;
+    },
+    hanami() {
+      petals.storm(lastSeconds);
+    },
+    gather(x, y) {
+      if (seam.value > 0.5) return; // daytime: no fireflies
+      fireflies.gather(camera, x, y, lastSeconds);
+    },
+    render(delta, seconds) {
+      lastSeconds = seconds;
+      shared.uTime.value = seconds;
+      if (sweep) {
+        const k = Math.min(1, (performance.now() - sweep.start) / 1400);
+        seam.value = MathUtils.lerp(sweep.from, sweep.to, k * k * (3 - 2 * k));
+        if (k >= 1) sweep = null;
+      }
+
+      // Ease towards the scrolled-to view, a little faster when far behind.
+      const target = viewAt(view);
+      const follow = 1 - Math.exp(-delta * 5);
+      eased.position.lerp(target.position, follow);
+      eased.target.lerp(target.target, follow);
+      camera.position.copy(eased.position);
+      if (pointerActive && !options.reducedMotion()) camera.position.x += pointer.x * 0.25, camera.position.y += pointer.y * 0.12;
+      camera.lookAt(eased.target);
+
+      placeTrees();
+      placeLights(seconds);
+      petals.update(seconds, camera, pointerActive ? pointer : null, scrollSpeed);
+      fireflies.update(seconds, camera);
+      post.render(delta);
+    },
+    dispose() {
+      post.dispose();
+      petals.dispose();
+      fireflies.dispose();
+      cutout.targets.forEach((t) => t.dispose());
+      parts.meshes.forEach((m) => m.dispose());
+      far.dispose();
+      groundMaterial.dispose();
+    },
+  };
+}
+
+export type { Station };

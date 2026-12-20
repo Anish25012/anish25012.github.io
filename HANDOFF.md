@@ -32,11 +32,17 @@ Anish approved this plan. The live site stays as it is until he approves the new
 - Hero egg hooks: `FloatingLanterns.pick/release` (`src/hero/lanterns.ts`, stubs), `src/hero/koi.ts` (stub), `HeroScene.click(x, y)` in scene.ts, called from main.ts for clicks not on text/controls.
 - Demos: `src/components/demos/<project id>.astro`, props `{ project }`, plays while its closest `[data-story-panel]` has `data-active`. Dev page `/lab/demos` (`src/pages/lab/demos.astro`), **delete before release**.
 
+### Status (2026-12-20, afternoon)
+- **Codex hit its usage limit** (resets 2:34 PM) partway through all four first-wave tasks. Their unfinished, uncommitted work is in `../portfolio-wt/{demos,controls,cursor,eggs}`. Claude is reviewing and finishing it. Worktrees were made before the lab-page type fix, so `npm run check` there shows one known error in `src/pages/lab/demos.astro`. `demos` has one failing unit test (a float compared at a different precision).
+- **World v1 committed on `claude/world`** (`src/world/`): `world.ts` (scene sharing the hero renderer via `HeroScene.resources`; great old tree `island_tree_02.glb`; instanced near grove + camera-facing cut-outs for far trees, rendered once for day and night; per-tree bloom state via `aBloom`; hanging lanterns with 4 moving point lights; own post and seam), `path.ts` (stations: great tree, 3 projects, skills, contact; `viewAt({t, lateral})`), `petals.ts` (camera-following wrap, pointer breeze, scroll swirl, hanami storm, burst pool), `fireflies.ts` (gather into 灯). Preview: `/?view=world&t=0..5&lat=-1..1&mode=night` (dev only, `src/world/dev.ts`, `window.world`). Runs ~6 ms/frame at 1440×810 full tier.
+- World to-dos: fireflies are too large up close; ancient tree should read bigger; blossom cards still look leafy close up; text-safe veils; branches framing the content; petal piles; phones.
+
 ### Next steps
-1. Codex tasks run in parallel; Claude builds the world, transition and storyboard on `claude/world`.
-2. Checkpoint: show Anish an early local version of the world + transition.
-3. Merge verified Codex work; performance/contrast/phone passes; Codex writes e2e tests; delete the lab page.
-4. Anish approves locally → ask before pushing.
+1. Finish/review the four Codex worktrees (Claude, while Codex is out): check, unit tests, build, look at `/lab/demos` at 1440 and 390, day/night, reduced motion; verify demo text against `docs/demo-facts/`; commit on each `codex/<task>` branch and merge into `claude/world`.
+2. Claude: stage loop on one fixed canvas (hero ↔ world), slice transition, storyboard (`Storyboard.astro` replacing Walkthrough), whole-site day/night, text-safe veils.
+3. Checkpoint: show Anish an early local version of the world + transition.
+4. Merge; performance/contrast/phone passes; e2e tests (Codex when available); delete the lab page and `src/world/dev.ts`'s `?view=world` hook.
+5. Anish approves locally → ask before pushing.
 
 ## Third round: done (2026-12-20), waiting for Anish's review and answers
 Anish asked for: (1) subset the Japanese font; (2) fix the earlier open items (slow first load, dawn-sky streak, three on devices that don't run 3D, phone + reduced-motion check in a real browser); (3) text glow (golden by day, lantern by night, per side of the seam) and hover/tap effects; (4) start the rest of the site with Codex taking its share.

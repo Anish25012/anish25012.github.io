@@ -3,12 +3,12 @@
  * Development page for the project mini demos: /lab/demos
  * Not linked from the site, and removed before release.
  */
-import type GenericVisual from '../../components/GenericVisual.astro';
 import { projects } from '../../data/projects';
+import type { Project } from '../../data/types';
 import '../../styles/site.css';
 import '../../styles/controls.css';
 
-const demos = import.meta.glob<{ default: typeof GenericVisual }>('../../components/demos/*.astro', { eager: true });
+const demos = import.meta.glob<{ default: (props: { project: Project }) => unknown }>('../../components/demos/*.astro', { eager: true });
 const demoFor = (id: string) => demos[`../../components/demos/${id}.astro`]?.default;
 ---
 <!doctype html>

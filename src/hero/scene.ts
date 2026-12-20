@@ -67,7 +67,27 @@ const LAYOUT = {
   petals: new Box3(new Vector3(-32, 0, -34), new Vector3(22, 15, 18)),
 };
 
+/** What the hero has already loaded, for the sakura world to reuse instead of fetching again. */
+export interface HeroResources {
+  renderer: WebGLRenderer;
+  gltf: GLTFLoader;
+  /** Pre-filtered environment maps: dawn (day) and the night sky. */
+  dayPm: Texture;
+  nightPm: Texture;
+  sky: { day: { texture: Texture; crop: SkyCrop }; night: { texture: Texture; crop: SkyCrop } };
+  sunDirection: Vector3;
+  moonDirection: Vector3;
+  sunLightDirection: Vector3;
+  /** The blossom tree (the same model the hero uses on the shore). */
+  tree: Object3D;
+  /** The wooden hanging lantern. */
+  lantern: Object3D;
+  grass: GroundTextures;
+}
+
 export interface HeroScene {
+  /** Loaded assets the sakura world reuses. */
+  readonly resources: HeroResources;
   /** Draw one frame. `seconds` is scene time (frozen with reduced motion). */
   render(deltaSeconds: number, seconds: number): void;
   setSize(width: number, height: number): void;
@@ -343,6 +363,12 @@ export async function createHeroScene(
 
   const api: HeroScene = {
     renderer,
+    resources: {
+      renderer, gltf, dayPm, nightPm,
+      sky: { day: { texture: dayTex, crop: crops.day }, night: { texture: nightTex, crop: crops.night } },
+      sunDirection: sunDir, moonDirection: moonDir, sunLightDirection: sunLightDir,
+      tree: tree.scene, lantern: lantern.scene, grass,
+    },
     setSize: resize,
     setPointer(x, y) {
       pointer.set(x, y);

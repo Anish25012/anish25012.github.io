@@ -1,0 +1,56 @@
+import { Vector3 } from 'three';
+
+/**
+ * The camera's journey through the grove, as a list of stations: one for the great
+ * old tree the hero opens onto, one per project (each with its own tree in a
+ * different state), then the skills and contact sections. The page maps its scroll
+ * position to a fractional station index; inside a project's storyboard the camera
+ * also trucks sideways (`lateral`), like unrolling a scroll painting.
+ */
+export interface Station {
+  camera: Vector3;
+  target: Vector3;
+  /** This station's own tree, if it has one. */
+  tree?: { position: Vector3; scale: number; rotation: number; bloom: number };
+}
+
+export interface WorldView {
+  /** Fractional station index: 1.5 is halfway from station 1 to station 2. */
+  t: number;
+  /** -1..1: how far through the current storyboard, as a sideways move. */
+  lateral: number;
+}
+
+const v = (x: number, y: number, z: number) => new Vector3(x, y, z);
+
+export const STATIONS: Station[] = [
+  // The great old tree, seen from beneath its canopy.
+  { camera: v(0, 1.7, -2), target: v(0, 5.8, -26), tree: { position: v(0, 0, -24), scale: 1, rotation: 0.4, bloom: 1 } },
+  // Projects: buds, full bloom, then petals falling, as if spring moves on as you go.
+  { camera: v(3, 1.8, -50), target: v(-3, 3.4, -68), tree: { position: v(-5.5, 0, -63), scale: 1.25, rotation: 1.1, bloom: 0.2 } },
+  { camera: v(-3, 1.8, -88), target: v(3, 3.4, -106), tree: { position: v(5.5, 0, -101), scale: 1.25, rotation: 2.6, bloom: 1 } },
+  { camera: v(3, 1.8, -126), target: v(-3, 3.4, -144), tree: { position: v(-5.5, 0, -139), scale: 1.25, rotation: 4.2, bloom: 1.9 } },
+  // Skills: looking up into the canopies.
+  { camera: v(0, 2.4, -160), target: v(0, 9, -190) },
+  // Contact: out to the open sky beyond the grove.
+  { camera: v(0, 1.6, -186), target: v(0, 7, -260) },
+];
+
+/** How far the camera trucks sideways across a whole storyboard, in metres. */
+const LATERAL = 5;
+
+const smooth = (k: number) => k * k * (3 - 2 * k);
+
+export function viewAt(view: WorldView): { position: Vector3; target: Vector3 } {
+  const t = Math.max(0, Math.min(STATIONS.length - 1, view.t));
+  const i = Math.min(STATIONS.length - 2, Math.floor(t));
+  const k = smooth(t - i);
+  const a = STATIONS[i];
+  const b = STATIONS[i + 1];
+  const position = a.camera.clone().lerp(b.camera, k);
+  const target = a.target.clone().lerp(b.target, k);
+  const side = view.lateral * LATERAL;
+  position.x += side;
+  target.x += side * 1.3;
+  return { position, target };
+}

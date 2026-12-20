@@ -33,7 +33,9 @@ const onlySky = process.argv.includes('--only-sky');
 
 /** Models: Poly Haven id, how hard to simplify, and the texture size to keep. */
 const MODELS = [
-  { id: 'jacaranda_tree', role: 'Cherry tree (leaves thinned and tinted to blossom pink)', simplify: 0.4, texture: 1024, prepare: prepareTree },
+  { id: 'jacaranda_tree', role: 'Cherry tree (leaves thinned and tinted to blossom pink)', simplify: 0.4, texture: 1024, prepare: (g) => prepareTree(g, 'jacaranda_tree', { leaves: 0.1, leavesGrow: 1.8, branches: 0.1 }) },
+  // The sakura world's great old tree: a gnarled trunk under a wide, low canopy.
+  { id: 'island_tree_02', role: 'Great old sakura in the sakura world (leaves thinned and tinted to blossom pink)', simplify: 0.35, texture: 1024, prepare: (g) => prepareTree(g, 'island_tree_02', { leaves: 0.08, leavesGrow: 2, branches: 0.12 }) },
   { id: 'modular_wooden_pier', role: 'Jetty (tall frame removed)', simplify: 0.5, texture: 1024, prepare: preparePier },
   { id: 'wooden_lantern_01', role: 'Hanging lantern on the jetty', simplify: 0.6, texture: 512 },
   { id: 'mountainside', role: 'Cliff on the near shore', simplify: 0.12, texture: 1024 },
@@ -122,14 +124,14 @@ async function preparePier(gltf) {
  * and of the fine twigs, cut the leaves out with alpha testing instead of slow blending,
  * and recolour the leaf texture to blossom pink by its brightness.
  */
-async function prepareTree(gltf) {
+async function prepareTree(gltf, id, keep) {
   const io = new NodeIO().registerExtensions(KHRONOS_EXTENSIONS);
   const doc = await io.read(gltf);
   for (const line of thinFoliage(doc, {
-    jacaranda_tree_leaves: { keep: 0.1, grow: 1.8 },
-    jacaranda_tree_branches: { keep: 0.1, grow: 1 },
+    [`${id}_leaves`]: { keep: keep.leaves, grow: keep.leavesGrow },
+    [`${id}_branches`]: { keep: keep.branches, grow: 1 },
   })) console.log('  ' + line);
-  const leaves = doc.getRoot().listMaterials().find((mat) => mat.getName() === 'jacaranda_tree_leaves');
+  const leaves = doc.getRoot().listMaterials().find((mat) => mat.getName() === `${id}_leaves`);
   leaves.setAlphaMode('MASK').setAlphaCutoff(0.4);
   const tex = leaves.getBaseColorTexture();
   const { data, info } = await sharp(Buffer.from(tex.getImage())).ensureAlpha().raw().toBuffer({ resolveWithObject: true });

@@ -41,7 +41,8 @@ export interface Petals {
   dispose(): void;
 }
 
-function petalGeometry(size: number): BufferGeometry {
+/** One petal: a cupped, notched outline. Shared with the sakura world's petals. */
+export function petalGeometry(size: number): BufferGeometry {
   // Trace the right edge from the base to the cleft, then mirror it.
   const edge = [
     [0, -0.5], [0.13, -0.43], [0.24, -0.29], [0.32, -0.1], [0.35, 0.1],
@@ -86,7 +87,7 @@ function mulberry32(seed: number) {
   };
 }
 
-function addInstances(geometry: BufferGeometry, count: number, bounds: Box3, seed: number) {
+export function addInstances(geometry: BufferGeometry, count: number, bounds: Box3, seed: number) {
   function attribute(name: string, width = 1) {
     const buffer = new InstancedBufferAttribute(new Float32Array(count * width), width);
     geometry.setAttribute(name, buffer);
@@ -164,7 +165,8 @@ void main() {
 }
 `;
 
-const fragmentShader = /* glsl */ `
+/** Petal colour, day and night. Shared with the sakura world's petals. */
+export const petalFragmentShader = /* glsl */ `
 ${DAYNIGHT_UNIFORMS}
 ${DAYNIGHT_FUNCTIONS}
 
@@ -216,7 +218,7 @@ export function createPetals(options: PetalOptions): Petals {
       uAmber: { value: new Color(0xffb45c) },
     },
     vertexShader,
-    fragmentShader,
+    fragmentShader: petalFragmentShader,
     side: DoubleSide,
     toneMapped: false,
     fog: false,
