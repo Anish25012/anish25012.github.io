@@ -23,7 +23,7 @@ URL options: `?tier=full|lite|fallback` forces a tier; `?debug` keeps the tier f
 
 ### Repo state
 - All work is committed on `main` (nothing pushed; no GitHub repo yet). The untracked `Portfolio - Shortcut.lnk` is Anish's own file: leave it alone and don't commit it.
-- Four Codex worktrees remain in `../portfolio-wt/` (`daynight`, `petals`, `quality`, `page`), on branches `codex/*`. All are fully merged into `main`. They can be removed (`git worktree remove`, `git branch -d`), but only after asking Anish (no deleting without asking).
+- The Codex worktrees and `codex/*` branches have been removed (all were merged into `main`); `main` is the only branch. For new Codex tasks, create fresh worktrees in `../portfolio-wt/<task>` on `codex/<task>` branches.
 
 ### Verified
 - `npm run check` (0 errors), `npm test` (68 pass), `npm run build`.
