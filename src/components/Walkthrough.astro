@@ -266,15 +266,27 @@ const titleId = `${project.id}-title`;
       /* Short enough that the step text activating mid-screen sits just below it. */
       height: 36svh;
       padding-bottom: 0.5rem;
-      background: linear-gradient(var(--site-bg) 85%, transparent);
+      background: var(--site-bg);
     }
 
+    /* Text scrolling up fades out just below the stage instead of showing through it. */
+    .walk__stage::after {
+      position: absolute;
+      inset: 100% 0 auto;
+      height: 2.5rem;
+      background: linear-gradient(var(--site-bg), transparent);
+      content: "";
+      pointer-events: none;
+    }
+
+    /* Steps activate in the middle of the space below the stage (walkthrough.ts),
+       with their text centred, so the active step's text is always in view. */
     .walk__step,
     .walk__step:first-child,
     .walk__step:last-child {
-      justify-content: flex-start;
-      min-height: 55svh;
-      padding-top: 2.5rem;
+      justify-content: center;
+      min-height: 42svh;
+      padding-top: 0;
     }
   }
 </style>

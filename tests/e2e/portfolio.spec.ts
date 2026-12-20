@@ -20,7 +20,9 @@ test('the header appears at Projects and its toggle changes the theme', async ({
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'day');
 });
 
-test('each centered walkthrough step activates only its own panel', async ({ page }) => {
+test('each walkthrough step at the activation line activates only its own panel', async ({ page, isMobile }) => {
+  // Middle of the screen on desktop; on phones, the middle of the space below the sticky stage.
+  const line = isMobile ? 0.72 : 0.5;
   const walks = page.locator('[data-walkthrough]');
   await expect(walks).toHaveCount(3);
   for (const walk of await walks.all()) {
@@ -29,7 +31,10 @@ test('each centered walkthrough step activates only its own panel', async ({ pag
     for (const step of await steps.all()) {
       const id = await step.getAttribute('data-step');
       expect(id).not.toBeNull();
-      await step.evaluate(el => el.scrollIntoView({ block: 'center', behavior: 'instant' }));
+      await step.evaluate((el, line) => {
+        const box = el.getBoundingClientRect();
+        window.scrollBy({ top: box.top + box.height / 2 - innerHeight * line, behavior: 'instant' });
+      }, line);
       await expect(step).toHaveAttribute('data-active');
       await expect(walk.locator('.walk__step[data-active]')).toHaveCount(1);
       const active = walk.locator('.walk__panel[data-active]');
