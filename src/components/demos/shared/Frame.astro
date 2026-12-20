@@ -1,0 +1,45 @@
+---
+import type { Project } from '../../../data/types';
+import '../demo.css';
+
+interface Props {
+  project: Project;
+  description: string;
+  steps: string[];
+}
+
+const { project, description, steps } = Astro.props;
+const sample = project.id === 'java-marking-system' ? 'sample work by a made-up student' : 'sample data';
+---
+
+<project-demo data-demo={project.id} role="group" aria-label={`Demo: ${description} (${sample})`}>
+  <ol class="visually-hidden">
+    {steps.map(step => <li>{step}</li>)}
+  </ol>
+  <div class="demo-screen" aria-hidden="true">
+    <div class="demo-header">
+      <strong><slot name="symbol" />{project.name}</strong>
+      <span>Demo · {sample}</span>
+    </div>
+    <div class="demo-stage"><slot /></div>
+  </div>
+</project-demo>
+
+<script>
+  import { playDemo } from '../demo';
+
+  class ProjectDemo extends HTMLElement {
+    private stop?: () => void;
+
+    connectedCallback() {
+      const panel = this.closest('[data-story-panel]');
+      if (panel) this.stop = playDemo(this, panel);
+    }
+
+    disconnectedCallback() {
+      this.stop?.();
+    }
+  }
+
+  customElements.define('project-demo', ProjectDemo);
+</script>

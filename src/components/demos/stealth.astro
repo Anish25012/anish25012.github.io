@@ -1,0 +1,145 @@
+---
+import type { Project } from '../../data/types';
+import Frame from './shared/Frame.astro';
+
+interface Props { project: Project }
+
+const subject = 'Subject: Erasure request and objection under UK GDPR [Ref STL-7A3F92BC]';
+const request = '1. Erasure (Article 17). Please erase all personal data you hold about me.';
+const steps = [
+  'Waiting for your OK. Demo Person reviews a letter to Example Data Ltd at privacy@example-data.test.',
+  subject, request,
+  'Approve and send queues the letter. Sending soon changes to Letter sent on 3 March 2027. Reply due by 3 April 2027.',
+  'Stealth checks the mailbox. Example Data Ltd replies, “Your data has been erased.”',
+  "Stealth's reading: They've deleted your data. It records the case as Removed.",
+];
+---
+
+<Frame project={Astro.props.project} description="Stealth sends a removal letter and reads the reply" steps={steps}>
+  <svg slot="symbol" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+    <path d="M12 2 3 6v5q0 7 9 11 9-4 9-11V6Z M8 12l3 3 5-6"/>
+  </svg>
+  <div class="case">
+    <div class="broker">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7">
+        <path d="M2 21h20M5 21V3h11v18m0-12h4v12M8 7h2m2 0h1m-5 4h2m2 0h1m-5 4h2m2 0h1"/>
+      </svg>
+      <div><strong>Example Data Ltd</strong><div class="email">privacy@example-data.test</div></div>
+      <div class="status">
+        <span data-live data-until="4.65">Waiting for your OK</span>
+        <span data-live data-from="4.65" data-until="6">Sending soon</span>
+        <span data-live data-from="6" data-until="12">Letter sent</span>
+        <span data-from="12" class="removed">Removed</span>
+      </div>
+    </div>
+    <div class="body">
+      <div data-live data-until="4.8" class="letter">
+        <div class="heading">Read the letter <span>⌃</span></div>
+        <strong>{subject}</strong>
+        <div>To the Data Protection Officer,</div>
+        <div>{request}</div>
+        <div>Name: Demo Person</div>
+        <div class="action" data-press>
+          <svg viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" fill="none">
+            <path d="m3 10 18-7-7 18-3-8zM11 13 21 3"/>
+          </svg>
+          Approve and send
+        </div>
+      </div>
+      <div data-live data-from="4.8" data-until="6" class="sending">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+          <rect x="2" y="5" width="20" height="14" rx="2"/><path d="m3 6 9 7 9-7"/>
+        </svg>
+        Demo Person → Example Data Ltd
+        <small>Gmail API · Nothing is sent in this demo</small>
+      </div>
+      <div class="history" data-from="6">
+        <div data-still>Demo Person approves a UK GDPR Article 17 erasure request.</div>
+        <div class="dates">
+          <div>Last letter sent<strong>3 March 2027</strong></div>
+          <div>Reply due by<strong>3 April 2027</strong></div>
+        </div>
+        <div class="updates">
+          <div data-live data-until="8" class="cycle">
+            <span>4 March 2027</span><strong>Run cycle now</strong>
+          </div>
+          <div data-live data-from="8" data-until="9.6" class="checking">Checking your mailbox for replies...</div>
+          <div data-from="9.6">
+            <div class="heading">History <span>·</span> Reply received</div>
+            <div class="reply">“Your data has been erased.”</div>
+            <div data-from="10.8">Stealth's reading: <strong>They've deleted your data</strong></div>
+          </div>
+        </div>
+        <small data-from="12">Stealth sorts replies using fixed rules.</small>
+      </div>
+    </div>
+  </div>
+</Frame>
+
+<style>
+  .case {
+    position: absolute;
+    inset: 4cqh 6cqw;
+    display: grid;
+    grid-template-rows: auto 1fr;
+    background: var(--site-surface);
+    border: 1px solid var(--site-line);
+    border-radius: var(--radius);
+    box-shadow: 0 8px 28px #150d1214;
+    --pad: min(3.5cqw, 4cqh);
+  }
+
+  .broker, .heading, .action, .cycle { display: flex; align-items: center; gap: 0.55em; }
+  .broker { padding: 2.5cqh var(--pad); border-bottom: 1px solid var(--site-line); }
+  .broker svg { width: 2.3em; color: var(--site-accent); }
+  .broker strong { font-size: 1.15em; }
+  .email, small, .dates { font-size: max(12px, 0.9em); color: var(--site-muted); }
+  .status { display: grid; margin-left: auto; justify-items: end; }
+  .status span {
+    grid-area: 1 / 1;
+    padding: 0.35em 0.8em;
+    border-radius: 2em;
+    background: var(--site-surface-2);
+    font-size: max(12px, 0.9em);
+    font-weight: 650;
+  }
+  .status .removed, .action { color: var(--site-surface); background: var(--site-accent); }
+  .body, .updates { position: relative; }
+  .body > div, .updates > div {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-evenly;
+    padding: 1cqh var(--pad);
+  }
+  .heading { color: var(--site-accent); font-weight: 650; }
+  .action { align-self: start; padding: 0.55em 1em; font-weight: 650; border-radius: 2em; }
+  .action svg { width: 1.15em; }
+  .body .sending { align-items: center; justify-content: center; gap: 1em; }
+  .sending svg { width: 3em; color: var(--site-accent); }
+  .dates { display: grid; grid-template-columns: 1fr 1fr; gap: 1em; }
+  .dates div { border-bottom: 1px solid var(--site-line); padding-block: 1.6cqh; }
+  .dates strong { display: block; color: var(--site-text); font-size: 1.22em; }
+  .updates { height: 53%; }
+  .updates > div { padding: 0; }
+  .updates .cycle, .updates .checking { justify-content: center; text-align: center; }
+  .cycle strong { color: var(--site-accent); }
+  .reply { font: 500 1.42em/1.2 var(--serif, Georgia, serif); }
+
+  @container (width < 470px) {
+    .case { inset: 2.5cqh 3cqw; }
+    .broker { flex-wrap: wrap; padding-block: 1.8cqh; }
+    .status { width: 100%; justify-items: start; }
+    .dates { gap: 0.45em; }
+    .dates strong { font-size: 1.08em; }
+  }
+  @container (height < 385px) {
+    .case { inset-block: 2cqh; }
+    .letter { line-height: 1.3; }
+    .action { padding-block: 0.4em; }
+  }
+  @container (height > 510px) {
+    .case { inset-block: 8cqh; }
+  }
+</style>

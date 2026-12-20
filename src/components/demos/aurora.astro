@@ -1,0 +1,201 @@
+---
+import type { Project } from '../../data/types';
+import Frame from './shared/Frame.astro';
+import Icon from './shared/Icon.astro';
+
+interface Props { project: Project }
+
+const steps = [
+  'Violet Afterglow by Velvet Satellites plays from 1:08 of 3:35.',
+  'The elapsed time and progress slider advance together.',
+  'Now playing opens full screen. The square cover moves left to reveal a vinyl record with a spinning centre label.',
+];
+const controls = ['Shuffle', 'Previous', 'Pause', 'Next', 'Repeat: off'] as const;
+const tools = ['Lyrics', 'Queue', 'Choose a device', 'Full screen', 'Mute'] as const;
+---
+
+<Frame project={Astro.props.project} description="Aurora plays Violet Afterglow and opens Now playing" steps={steps}>
+  <svg slot="symbol" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round">
+    <path d="M3 10v4m4.5-8v12M12 3v18m4.5-13v8M21 10v4"/>
+  </svg>
+  <div class="player" data-player>
+    <div class="album" data-live>
+      <div class="cover"></div>
+      <div><strong>Signals at Dusk</strong>Velvet Satellites</div>
+    </div>
+    {['bar', 'full'].map(mode => (
+      <div class={mode} data-live={mode === 'bar' || undefined} data-full={mode === 'full' || undefined}>
+        {mode === 'full' && (
+          <>
+            <div class="top"><Icon name="Close now playing" />Now playing<Icon name="Lyrics" /></div>
+            <div class="sleeve">
+              <div class="disc" data-disc><div data-label></div></div>
+              <div class="cover" data-cover></div>
+            </div>
+          </>
+        )}
+        <div class="track">
+          {mode === 'bar' && <div class="cover"></div>}
+          <div><strong>Violet Afterglow</strong>Velvet Satellites</div>
+          <Icon name="Save to Liked Songs" />
+        </div>
+        <div class="transport">
+          <div class="buttons">
+            {controls.map(name => <span><Icon name={name} /></span>)}
+          </div>
+          <div class="time">
+            <span data-elapsed>1:08</span>
+            <div class="rail" role="img" aria-label="Seek"><div data-fill></div></div>
+            <span>3:35</span>
+          </div>
+        </div>
+        {mode === 'bar' && (
+          <div class="tools">
+            <div>via Spotify</div>
+            {tools.map(name => <Icon name={name} />)}
+            <div class="volume" role="img" aria-label="Volume"></div>
+          </div>
+        )}
+      </div>
+    ))}
+  </div>
+</Frame>
+
+<style>
+  .player {
+    height: 100%;
+    display: grid;
+    grid-template-rows: 1fr auto;
+    color: #fff7f2;
+    background: radial-gradient(ellipse at 20% 25%, #623863, transparent 65%), #221729;
+    --art: radial-gradient(circle at 65% 37%, #ffedb3 3%, #ffb25d 14%, transparent 15%),
+      radial-gradient(ellipse at 78% 60%, #ff995f, transparent 54%),
+      linear-gradient(145deg, #241457 2%, #834cec 38%, #da6499 70%, #ffb671);
+  }
+  .album, .track, .buttons, .time, .tools, .top {
+    display: flex;
+    align-items: center;
+    gap: 0.65em;
+  }
+  .album { justify-content: center; gap: 5cqw; font-size: 1.2em; }
+  .album strong, .track strong { display: block; }
+  .album strong { font: 500 5cqw/1.35 var(--serif, Georgia, serif); }
+  .cover {
+    position: relative;
+    width: min(30cqw, 49cqh);
+    aspect-ratio: 1;
+    background: var(--art);
+    border-radius: 3%;
+    box-shadow: 0 5px 22px #10052266;
+    overflow: hidden;
+  }
+  .cover::before, .cover::after {
+    content: '';
+    position: absolute;
+    inset: 49% -55% -55% -20%;
+    transform: rotate(-19deg);
+    border-radius: 50%;
+    background: linear-gradient(177deg, #ffc082, #eb658b 5%, #863cca 16%, #25145f 46%);
+  }
+  .cover::after {
+    inset: 60% -20% -60% -55%;
+    transform: rotate(22deg);
+    background: repeating-radial-gradient(ellipse, transparent 0 2%, #fcbaff55 2.2% 2.4%),
+      linear-gradient(155deg, #c088ff, #5022b4 29%, #1a103c 55%);
+  }
+  .bar {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr;
+    align-items: center;
+    padding: 2.8cqh 2cqw;
+    gap: 1cqw;
+    background: var(--site-surface);
+    color: var(--site-text);
+    font-size: max(12px, 1.85cqw);
+  }
+  .track .cover { width: 6cqw; }
+  .track { line-height: 1.5; }
+  .transport { display: flex; flex-direction: column; gap: 1.4cqh; }
+  .buttons { justify-content: space-around; }
+  .buttons span { display: grid; place-items: center; }
+  .buttons span:nth-child(3) {
+    border-radius: 50%;
+    width: 2.45em;
+    aspect-ratio: 1;
+    color: var(--site-surface);
+    background: var(--site-text);
+  }
+  .time { font-variant-numeric: tabular-nums; font-size: max(12px, 0.85em); }
+  .rail { flex: 1; background: var(--site-muted); height: 3px; }
+  .rail div { height: 100%; background: currentColor; transform-origin: left; transform: scaleX(0.31628); }
+  .tools { flex-wrap: wrap; justify-content: end; gap: 0.6em; }
+  .tools div:first-child { width: 100%; text-align: right; }
+  .volume { height: 3px; width: 5cqw; background: linear-gradient(to right, currentColor 70%, var(--site-muted) 70%); }
+
+  .full {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: space-evenly;
+    background: radial-gradient(ellipse at 76% 35%, #713f49, transparent 55%),
+      radial-gradient(ellipse at 25% 15%, #4c2c77, transparent 66%), #1c1427;
+    --size: min(48cqw, 42cqh);
+  }
+  .top { width: 91%; justify-content: space-between; text-transform: uppercase; letter-spacing: 0.16em; font-size: max(12px, 0.8em); font-weight: 700; }
+  .sleeve { position: relative; width: var(--size); }
+  .sleeve .cover { transform: translateX(-35%); width: 100%; }
+  .disc {
+    position: absolute;
+    inset: 1%;
+    border-radius: 50%;
+    transform: translateX(35%);
+    display: grid;
+    place-items: center;
+    background:
+      conic-gradient(#fff0, #fff4 16%, #fff0 23% 44%, #fff2 64%, #fff0 72%),
+      repeating-radial-gradient(circle, #100d18 0 2px, #292431 2.5px 3px);
+    box-shadow: 0 4px 14px #10052299;
+  }
+  .disc div {
+    width: 36%;
+    aspect-ratio: 1;
+    border-radius: 50%;
+    background: radial-gradient(circle, #1b1128 6%, transparent 8%), var(--art);
+  }
+  .full .track, .full .transport { width: min(85%, 86cqh); }
+  .full .track { justify-content: space-between; line-height: 1.28; }
+  .full .track strong { font-size: 1.35em; }
+  .full .transport { flex-direction: column-reverse; }
+  .full .buttons { width: 82%; margin: auto; font-size: 1.16em; }
+  .full .buttons span:nth-child(3) { background: #fff7f2; color: #241629; }
+  .full .rail { background: #97899f; }
+
+  @container (width < 650px) {
+    .track .cover { width: 4.5cqw; }
+    .tools { gap: 0.35em; }
+    .bar { grid-template-columns: 1fr 1.12fr 1fr; }
+  }
+  @container (width < 565px) {
+    .bar .track { display: grid; grid-template-columns: auto 1fr; gap: 0.2em 0.5em; }
+    .bar .track .cover { width: 2em; }
+    .bar .track > div:nth-child(2) { grid-row: span 2; }
+    .volume { width: 4cqw; }
+  }
+  @container (width < 480px) {
+    .player .album, .player .bar { display: none; }
+    .player .full { --size: 49cqw; }
+    .full .track { font-size: 1.15em; }
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    @container (width >= 480px) {
+      .full { opacity: 0; }
+    }
+    @container (width < 480px) {
+      .full { opacity: 1 !important; transform: none !important; }
+      .disc { transform: translateX(35%) !important; }
+      .sleeve .cover { transform: translateX(-35%) !important; }
+    }
+  }
+</style>
