@@ -144,7 +144,7 @@ export function createWater(options: WaterOptions): Water {
   const target = mesh.getRenderTarget();
   const saved = shared.uResolution.value.clone();
   const renderMirror = mesh.onBeforeRender;
-  mesh.onBeforeRender = function (renderer: WebGLRenderer, scene: Scene, camera: Camera, ...rest: unknown[]) {
+  mesh.onBeforeRender = function (this: Reflector, renderer: WebGLRenderer, scene: Scene, camera: Camera, ...rest: unknown[]) {
     saved.copy(shared.uResolution.value);
     shared.uResolution.value.set(target.width, target.height);
     (renderMirror as (...a: unknown[]) => void).call(this, renderer, scene, camera, ...rest);
