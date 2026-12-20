@@ -9,6 +9,36 @@ Hero requirements (see `references/notes.md`): realistic, detailed 3D lakeside, 
 
 **The hero is approved (2026-12-20). Now building the rest of the site.**
 
+## Sixth round: stops along the path, checkpoint 4 (2026-12-20 night). Branch `claude/world`; nothing pushed
+Anish's checkpoint-3 feedback: the cut was too long and scrolling to unroll a scroll was tiring. Rebuilt around how a recruiter uses the site: impressive moments between projects, instantly readable at each project, never stuck. Stealth is the checkpoint; **show Anish before doing Aurora and Java. Do not merge to main or push.**
+
+### The brief (summarised)
+1. Cut ~1.5 s in all (slash, short pause, impact with flash/petals/shake, reveal), flowing straight into the flight to the first stop.
+2. The site is stops: hero, Stealth, Aurora, Java marking system, skills, contact. One gesture (wheel/trackpad gesture = one move, inertia ignored), swipe, Page Down or Space = one ~1–1.5 s camera flight along the path; back goes back one; never lock input longer than a flight. Side dots for every stop; nav links work.
+3. At a project stop: petals gather into the chapter title, then crisp HTML; a painted folding screen (byobu) unfolds: panel 1 = summary/tags/links, then one panel per step, last = live demo (autoplays when visible); click / arrows / buttons / sideways swipe; panel counter. Leaving: screen and title fade as the camera flies on. Real HTML on painted paper.
+4. Skills = ema plaques; contact = torii with paper slips and the CV scrolls; same arrive/reveal/fade rhythm.
+5. Reduced motion and no-3D: calm (fades, screen open). Keyboard reaches everything. Phones: swipe up/down between stops, sideways through panels, lighter.
+6. Every flight follows the path through the grove (never a jump); each stop a different place.
+
+### How it works (all on `claude/world`)
+- `src/journey/stops.ts` (Claude): the stop controller. Stops = the hero + `[data-stop]` sections (`data-station` = camera station). Input: wheel via `gesture.ts`, touch swipes, keys (PageDown/ArrowDown/Space next, PageUp/ArrowUp/Shift+Space back, Home/End, ArrowLeft/Right → the current byobu), `#` links and hashchange, side dots, and focus (Tab into a stop flies there). Calls `host.travel(from, to, how)` on the stage. Places each stop's `[data-stop-title]` and `[data-stop-anchor]` from `world.anchor(station)` projected to the screen every frame. `warm()` pre-paints stops invisibly on the hero.
+- `src/journey/gesture.ts` (Claude): `createWheelGesture()` (one move per gesture; a pause only ends a gesture if deltas hold up, or after 660 ms), `swipeDirection()`.
+- `src/world/stage.ts` (Claude): no page scroll any more (`html[data-stops]` locks it). `travel()`: hero→stop = cut (`cut.open()`) then flight from station 0; stop→hero = `cut.close(900)`; between stops = flight along `viewAt(t)` (1050 ms + 160 ms per extra station, max 1500); reduced motion = a fade through `.stop-fade` (`html[data-fading]`); `instant` for links on load. Petals swirl with the flight speed. Warm-up: `world.precompile()` draws the world from every station through the post chain (otherwise shaders compile mid-flight), then `stops.warm()`.
+- `src/world/cut.ts`: SLASH 110 ms, STILL 190, reveal from 340 ms for 1150 ms; `rehearse()` plays it at 1% opacity on the hero once.
+- `src/world/world.ts`: way lantern by each project tree, `anchor(station)` (screen stand point on the open side; ema rack hang area; under the torii), torii (station 5, 16 m ahead) and ema rack (station 4); camera follow 11/s. `path.ts`: stations 4/5 re-aimed at the rack and the gate; Aurora higher, Java lower.
+- Codex (reviewed, merged): `src/journey/byobu.ts/.css` + `Byobu.astro`/`ByobuPanel.astro` (folding screen; fans its folded panels across `--byobu-room`, which stops.css sets to 56vw); `src/journey/petaltitle.ts` (petals gather into ChapterTitle; sprites cached); `src/site/stopdots.ts/.css` + `StopDots.astro`; `src/world/torii.ts` (torii + ema rack); `EmaBoard.astro`, `ToriiSlips.astro`, `src/journey/stopparts.ts/.css` (`setArrive`); tests `gesture.test.ts`, `stops.test.ts` (Codex found a real bug: a retarget cancelled the left stop's clean-up; fixed in stops.ts). Their lab pages were not merged.
+- Page: `src/components/journey/ProjectPlace.astro` (all three projects; Aurora and Java with `preview`, only panel 1, until Anish approves), `Skills.astro` and `Contact.astro` rebuilt as stops, `src/styles/stops.css`, `ChapterTitle` takes `numeral`/`label` (絵馬 Skills, 鳥居 Contact). Step pictures (visuals) react to `[data-story-panel][data-active]`, and on the calm page to every panel.
+
+### Verified (Playwright + installed Chrome, 2560×1440 day/night, 390×844 phone night)
+check 0 errors, 252 unit tests, build OK. One gesture = one stop (also across a 300 ms busy frame); keys, End/Home/PageUp, dots, Tab through every stop (plaques, slips, CVs included); reduced motion fades with the screen already open; `?tier=fallback` gives a normal scrolling page with everything open. Frames median 6.1 / p95 6.2 ms; the cut and first flight have no long frames (screencast: no gaps over 40 ms) after the warm-ups.
+
+### Open / next steps
+1. Anish reviews this checkpoint (desktop and his phone over Wi-Fi).
+2. Then Aurora and Java: drop `preview` in index.astro, check their panels and views.
+3. Delete now-unused files (ask first): `src/components/Storyboard.astro`, `src/site/storyboard.ts`, `src/site/storyboard-nav.*`, `src/journey/journey.ts`, `src/journey/kakemono.*`, `src/components/journey/Kakemono*.astro`, and the Codex worktrees/branches.
+4. Rewrite `tests/e2e/portfolio.spec.ts` for the stops (stale since the walkthrough went).
+5. Known: in a fresh browser profile the first mouse move on the hero costs one ~0.2 s GPU pause (Chrome compiling its 2D shaders as the lantern cursor's layer appears; a normal Chrome profile has these cached).
+
 ## Fifth round: samurai cut + Stealth journey checkpoint (2026-12-20 night). Branch `claude/world`; nothing pushed
 Anish asked for a checkpoint with just the samurai cut and one project (Stealth) in the new style before building the rest. **Do not merge to main or push.**
 
