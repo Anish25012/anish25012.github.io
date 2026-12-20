@@ -10,7 +10,7 @@ a cropped band of each sky), made by `scripts/fetch-assets.mjs`.
 | Asset | Used as | Author(s) | Licence | Source |
 | --- | --- | --- | --- | --- |
 | Jacaranda Tree | Cherry tree (leaves thinned and tinted to blossom pink) | Rob Tuytel, Rico Cilliers | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) | https://polyhaven.com/a/jacaranda_tree |
-| Modular Wooden Pier | Jetty | Rico Cilliers | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) | https://polyhaven.com/a/modular_wooden_pier |
+| Modular Wooden Pier | Jetty (tall frame removed) | Rico Cilliers | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) | https://polyhaven.com/a/modular_wooden_pier |
 | Wooden Lantern 01 | Hanging lantern on the jetty | James Ray Cock | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) | https://polyhaven.com/a/wooden_lantern_01 |
 | Mountainside | Cliff on the near shore | Dario Barresi, Rico Cilliers | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) | https://polyhaven.com/a/mountainside |
 | Rock Moss Set 01 | Shoreline rocks | Kless Gyzen | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) | https://polyhaven.com/a/rock_moss_set_01 |

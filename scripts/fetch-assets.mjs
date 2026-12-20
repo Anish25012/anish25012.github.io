@@ -17,6 +17,7 @@ import { FloatType } from 'three';
 import { HDRLoader } from 'three/examples/jsm/loaders/HDRLoader.js';
 import { NodeIO } from '@gltf-transform/core';
 import { KHRONOS_EXTENSIONS } from '@gltf-transform/extensions';
+import { prune } from '@gltf-transform/functions';
 import { thinFoliage } from './lib/thin-tree.mjs';
 
 const ROOT = new URL('..', import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, '$1');
@@ -25,13 +26,15 @@ const OUT = join(ROOT, 'public', 'hero');
 const API = 'https://api.polyhaven.com';
 const UA = { 'User-Agent': 'portfolio-asset-fetch/1.0' };
 const skipDownload = process.argv.includes('--skip-download');
+/** Rebuild only the named model from its download, e.g. --only-model=modular_wooden_pier. */
+const onlyModel = process.argv.find((a) => a.startsWith('--only-model='))?.split('=')[1];
 /** Rebuild only the sky crops from the downloaded HDRs (implies --skip-download). */
 const onlySky = process.argv.includes('--only-sky');
 
 /** Models: Poly Haven id, how hard to simplify, and the texture size to keep. */
 const MODELS = [
   { id: 'jacaranda_tree', role: 'Cherry tree (leaves thinned and tinted to blossom pink)', simplify: 0.4, texture: 1024, prepare: prepareTree },
-  { id: 'modular_wooden_pier', role: 'Jetty', simplify: 0.5, texture: 1024 },
+  { id: 'modular_wooden_pier', role: 'Jetty (tall frame removed)', simplify: 0.5, texture: 1024, prepare: preparePier },
   { id: 'wooden_lantern_01', role: 'Hanging lantern on the jetty', simplify: 0.6, texture: 512 },
   { id: 'mountainside', role: 'Cliff on the near shore', simplify: 0.12, texture: 1024 },
   { id: 'rock_moss_set_01', role: 'Shoreline rocks', simplify: 0.3, texture: 512 },
@@ -93,6 +96,24 @@ async function fetchModel(m) {
     '--texture-size', String(m.texture),
     '--simplify', 'true', '--simplify-ratio', String(m.simplify), '--simplify-error', '0.002',
   ]);
+}
+
+/**
+ * The jetty kit includes a tall frame with a crossbar and a hanging rope loop
+ * (node section_05), which reads as a gallows from the hero's camera. Drop it; the
+ * deck sections keep their own short mooring posts.
+ */
+async function preparePier(gltf) {
+  const io = new NodeIO().registerExtensions(KHRONOS_EXTENSIONS);
+  const doc = await io.read(gltf);
+  const frame = doc.getRoot().listNodes().find((n) => n.getName() === 'modular_wooden_pier_section_05');
+  if (!frame) throw new Error('Jetty frame node not found; check the model');
+  frame.getMesh()?.dispose();
+  frame.dispose();
+  await doc.transform(prune());
+  const out = gltf.replace(/\.gltf$/, '.prepared.glb');
+  await io.write(out, doc);
+  return out;
 }
 
 /**
@@ -227,6 +248,12 @@ async function credits(entries) {
   ].join('\n'));
 }
 
+if (onlyModel) {
+  const m = MODELS.find((x) => x.id === onlyModel);
+  if (!m) throw new Error(`No model called ${onlyModel}`);
+  await fetchModel(m);
+  process.exit(0);
+}
 if (!onlySky) {
   console.log('Models');
   for (const m of MODELS) await fetchModel(m);
