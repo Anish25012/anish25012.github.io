@@ -1,15 +1,34 @@
-/* Reveal on scroll: add data-reveal; reveal.ts sets data-revealed when it's on screen. */
 @media (prefers-reduced-motion: no-preference) {
-  .js [data-reveal] {
+  /* Keep the final geometry for intersection checks, even in a clipped strip. */
+  html.js [data-reveal-pending]:not([data-reveal="stagger"]),
+  html.js [data-reveal-pending][data-reveal="stagger"] > * {
     opacity: 0;
-    transform: translateY(24px);
-    transition: opacity 0.9s var(--ease-out), transform 0.9s var(--ease-out);
-    transition-delay: calc(var(--reveal-delay, 0) * 1ms);
   }
 
-  .js [data-reveal][data-revealed] {
-    opacity: 1;
-    transform: none;
+  html.js [data-revealed="animate"]:not([data-reveal="stagger"]),
+  html.js [data-revealed="animate"][data-reveal="stagger"] > * {
+    --reveal-from: translateY(24px);
+    animation: section-reveal 800ms var(--ease-out) backwards;
+    animation-delay: calc(var(--reveal-delay, 0) * 1ms);
+  }
+
+  html.js [data-revealed="animate"][data-reveal="stagger"] > * {
+    animation-delay: min(600ms, calc((var(--reveal-delay, 0) + var(--reveal-step, 0)) * 1ms));
+  }
+
+  html.js [data-revealed="animate"][data-reveal="fade"] {
+    --reveal-from: none;
+  }
+
+  html.js [data-revealed="animate"][data-reveal="scale"] {
+    --reveal-from: scale(0.96);
+  }
+
+  @keyframes section-reveal {
+    from {
+      opacity: 0;
+      transform: var(--reveal-from);
+    }
   }
 }
 

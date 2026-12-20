@@ -1,0 +1,48 @@
+@media (hover: hover) and (pointer: fine) {
+  [data-lantern] {
+    cursor: none;
+  }
+
+  .lantern {
+    position: fixed;
+    inset: 0;
+    z-index: 30;
+    pointer-events: none;
+    overflow: hidden;
+  }
+
+  .lantern > div,
+  .lantern > span {
+    position: fixed;
+    top: 0;
+    left: 0;
+    pointer-events: none;
+  }
+
+  .lantern > div::before {
+    content: "";
+    display: block;
+    width: 36px;
+    height: 36px;
+    margin: -18px;
+    /* A fine rim keeps the centre visible on pale surfaces. */
+    background: radial-gradient(closest-side,
+      #fff9dd 0 9%, color-mix(in srgb, var(--site-accent) 78%, rgb(var(--site-glow))) 12% 16%,
+      rgb(var(--site-glow) / 75%) 20%,
+      rgb(var(--site-glow) / 34%) 33%, rgb(var(--site-glow) / 13%) 62%, transparent);
+  }
+
+  .lantern--dim > div::before {
+    transform: translate3d(10px, 10px, 0) scale(0.44);
+    opacity: 0.32;
+  }
+
+  .lantern > span {
+    width: 6px;
+    height: 8px;
+    opacity: 0;
+    border-radius: 70% 50% 75% 30%;
+    clip-path: polygon(0 0, 42% 0, 54% 24%, 72% 0, 100% 0, 100% 100%, 0 100%);
+    background: linear-gradient(135deg, #fff0e8, #f5adc0 55%, #ce7188);
+  }
+}
