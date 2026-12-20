@@ -16,6 +16,22 @@ export async function devWorld(root: HTMLElement, canvas: HTMLCanvasElement, her
   new ResizeObserver(resize).observe(canvas);
   resize();
   root.dataset.ready = '';
+  // Show only what the world will have: the sun/moon pill, no hero copy or hero buttons.
+  root.querySelectorAll<HTMLElement>(':scope > :not(.hero__stage):not(.hero__switch), .hero__fallback').forEach((e) => (e.style.display = 'none'));
+  root.querySelector<HTMLElement>('.hero__switch')?.addEventListener('click', () => {
+    const next = document.documentElement.dataset.theme === 'night' ? 'day' : 'night';
+    world.setMode(next, true);
+  });
+  // A sample text card (?text=1), to check that petals and fireflies keep off text.
+  if (params.get('text')) {
+    const card = document.createElement('div');
+    card.textContent = 'Sample panel text. Petals and fireflies should never cross this card.';
+    Object.assign(card.style, { position: 'absolute', left: '8%', top: '30%', width: '30%', padding: '2rem', font: '600 1.4rem/1.4 sans-serif', color: '#fff', background: 'rgb(20 10 20 / 35%)', borderRadius: '12px', zIndex: '5' });
+    root.append(card);
+    const update = () => world.setTextRects([card.getBoundingClientRect()]);
+    new ResizeObserver(update).observe(card);
+    update();
+  }
   let last = performance.now();
   let seconds = 0;
   const frames: number[] = [];

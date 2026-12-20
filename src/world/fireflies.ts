@@ -9,6 +9,7 @@ import {
 } from 'three';
 import { DAYNIGHT_FUNCTIONS, DAYNIGHT_UNIFORMS } from '../hero/glsl';
 import type { SharedUniforms } from '../hero/types';
+import { TEXT_MASK, type TextMaskUniforms } from './glsl';
 
 /**
  * Fireflies drifting between the trees at night (invisible by day: they fade with
@@ -27,6 +28,7 @@ uniform float uTime;
 uniform float uGather;
 uniform float uPixelRatio;
 attribute vec3 aAnchor;
+varying float vNear;
 attribute vec3 aTarget;
 attribute float aPhase;
 varying float vBlink;
@@ -38,7 +40,10 @@ void main() {
   vec3 p = mix(wander, aTarget, g);
   vec4 mv = modelViewMatrix * vec4(p, 1.0);
   gl_Position = projectionMatrix * mv;
-  gl_PointSize = (34.0 + 18.0 * g) * uPixelRatio / -mv.z;
+  // Small, nearly the same size at any distance: a point of light, not a ball.
+  gl_PointSize = clamp(48.0 / -mv.z, 4.0, 9.0) * (1.0 + 0.3 * g) * uPixelRatio;
+  // None close to the camera (gathered ones excepted: they're meant to be seen).
+  vNear = max(smoothstep(5.0, 9.0, -mv.z), g);
   vBlink = mix(0.35 + 0.65 * pow(0.5 + 0.5 * sin(uTime * 2.3 + aPhase * 5.0), 3.0), 1.0, g);
 }
 `;
@@ -46,14 +51,16 @@ void main() {
 const fragmentShader = /* glsl */ `
 ${DAYNIGHT_UNIFORMS}
 ${DAYNIGHT_FUNCTIONS}
+${TEXT_MASK}
 varying float vBlink;
+varying float vNear;
 void main() {
   vec2 c = gl_PointCoord - 0.5;
-  float d = length(c);
-  float core = smoothstep(0.5, 0.0, d);
+  float d2 = dot(c, c);
+  // A sharp core and a faint halo.
+  float light = exp(-d2 * 160.0) * 3.5 + exp(-d2 * 22.0) * 0.35;
   float n = nightFactor(gl_FragCoord.xy);
-  // Bright enough to bloom: warm yellow-green.
-  vec3 colour = vec3(1.0, 0.95, 0.45) * (core * core * 3.2) * vBlink * n;
+  vec3 colour = vec3(1.0, 0.93, 0.5) * light * vBlink * n * vNear * (1.0 - textCover(gl_FragCoord.xy));
   gl_FragColor = vec4(colour, 1.0);
 }
 `;
@@ -83,7 +90,7 @@ function glyphPoints(count: number): [number, number][] {
   return out;
 }
 
-export function createFireflies(options: { uniforms: SharedUniforms; count: number; around: Vector3[] }): Fireflies {
+export function createFireflies(options: { uniforms: SharedUniforms; mask: TextMaskUniforms; count: number; around: Vector3[] }): Fireflies {
   const { count } = options;
   const anchors = new Float32Array(count * 3);
   const targets = new Float32Array(count * 3);
@@ -94,7 +101,7 @@ export function createFireflies(options: { uniforms: SharedUniforms; count: numb
   const rand = () => ((s = (s * 16807) % 2147483647) / 2147483647);
   for (let i = 0; i < count; i++) {
     const base = near[i % Math.max(1, near.length)] ?? new Vector3();
-    anchors.set([base.x * 0.55 + (rand() - 0.5) * 6, 0.6 + rand() * 2.6, base.z + (rand() - 0.5) * 8], i * 3);
+    anchors.set([base.x * (0.75 + rand() * 0.5) + (rand() - 0.5) * 4, 0.6 + rand() * 2.8, base.z + (rand() - 0.5) * 8], i * 3);
     phases[i] = rand() * Math.PI * 2;
   }
   const geometry = new BufferGeometry();
@@ -106,7 +113,7 @@ export function createFireflies(options: { uniforms: SharedUniforms; count: numb
 
   const gatherU = { value: 0 };
   const material = new ShaderMaterial({
-    uniforms: { ...options.uniforms, uGather: gatherU, uPixelRatio: { value: Math.min(2, window.devicePixelRatio || 1) * 30 } },
+    uniforms: { ...options.uniforms, ...options.mask, uGather: gatherU, uPixelRatio: { value: Math.min(2, window.devicePixelRatio || 1) } },
     vertexShader,
     fragmentShader,
     transparent: true,

@@ -6,6 +6,7 @@ import {
   Group,
   InstancedBufferAttribute,
   InstancedMesh,
+  LinearMipmapLinearFilter,
   type Material,
   MathUtils,
   Matrix4,
@@ -35,7 +36,9 @@ import type { HeroResources } from '../hero/scene';
 import { createSky } from '../hero/sky';
 import { seamFor } from '../hero/types';
 import { createSharedUniforms } from '../hero/uniforms';
+import { addBlossom } from './blossom';
 import { createFireflies } from './fireflies';
+import { createTextMask } from './glsl';
 import { createWorldPetals } from './petals';
 import { STATIONS, type Station, viewAt, type WorldView } from './path';
 
@@ -65,6 +68,8 @@ export interface World {
   click(x: number, y: number): boolean;
   /** A short storm of blossom. */
   hanami(): void;
+  /** Screen areas (CSS pixels, viewport coordinates) holding text: petals and fireflies keep out. */
+  setTextRects(rects: { left: number; top: number; right: number; bottom: number }[]): void;
   /** Gather the fireflies into 灯 near this point (night only). */
   gather(x: number, y: number): void;
   applySettings(settings: TierSettings): void;
@@ -124,23 +129,39 @@ function planGrove(): TreeSpot[] {
   return spots;
 }
 
+/** The jacaranda's own flower panicles (in its branch texture) turn from lilac to blossom pink. */
+function unpurple(material: MeshStandardMaterial): void {
+  const previous = material.onBeforeCompile;
+  material.onBeforeCompile = (shader, renderer) => {
+    previous.call(material, shader, renderer);
+    shader.fragmentShader = shader.fragmentShader.replace('#include <map_fragment>', `#include <map_fragment>
+      {
+        vec3 c = diffuseColor.rgb;
+        float purple = smoothstep(0.0, 0.06, c.b - max(c.g, c.r * 0.8));
+        float v = max(c.r, c.b);
+        diffuseColor.rgb = mix(c, vec3(v * 1.15, v * 0.9, v * 0.97), purple);
+      }`);
+  };
+  const key = material.customProgramCacheKey.bind(material);
+  material.customProgramCacheKey = () => `${key()}|unpurple`;
+}
+
 /** Adds per-instance bloom (thins the blossom for buds and for falling) to a leaf material. */
 function withBloom(material: MeshStandardMaterial): void {
   const previous = material.onBeforeCompile;
   material.onBeforeCompile = (shader, renderer) => {
     previous.call(material, shader, renderer);
     shader.vertexShader = shader.vertexShader
-      .replace('#include <common>', '#include <common>\nattribute float aBloom;\nvarying float vBloom;\nvarying vec3 vLocal;')
-      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvBloom = aBloom;\nvLocal = position;');
+      .replace('#include <common>', '#include <common>\nattribute float aBloom;\nattribute float aCard;\nvarying float vBloom;\nvarying float vCard;')
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvBloom = aBloom;\nvCard = aCard;');
     shader.fragmentShader = shader.fragmentShader
-      .replace('#include <common>', '#include <common>\nvarying float vBloom;\nvarying vec3 vLocal;')
+      .replace('#include <common>', '#include <common>\nvarying float vBloom;\nvarying float vCard;')
       .replace('#include <alphatest_fragment>', `#include <alphatest_fragment>
       {
-        // Buds: sparse, deep rose. Falling: sparse, pale. Thinned per leaf card, so it
+        // Buds: sparse, deep rose. Falling: sparse, pale. Thinned per flower card, so it
         // reads as fewer flowers rather than holes.
         float density = vBloom < 1.0 ? mix(0.28, 1.0, vBloom) : mix(1.0, 0.45, vBloom - 1.0);
-        float h = fract(sin(dot(floor(vLocal * 3.0), vec3(12.9898, 78.233, 37.719))) * 43758.5453);
-        if (h > density) discard;
+        if (vCard > density) discard;
         diffuseColor.rgb *= vBloom < 1.0 ? mix(vec3(0.75, 0.42, 0.5), vec3(1.0), vBloom) : mix(vec3(1.0), vec3(1.08, 1.04, 1.05), vBloom - 1.0);
       }`);
   };
@@ -189,7 +210,7 @@ function renderCutouts(
   const camera = new OrthographicCamera(-width / 2, width / 2, size.y, 0, -100, 100);
   camera.position.set(box.getCenter(new Vector3()).x, box.min.y, 0);
   camera.lookAt(camera.position.x, box.min.y, -1);
-  const targets = [0, 1].map(() => new WebGLRenderTarget(256, Math.round((256 * size.y) / width), { samples: 4 }));
+  const targets = [0, 1].map(() => new WebGLRenderTarget(512, Math.round((512 * size.y) / width), { samples: 4, generateMipmaps: true, minFilter: LinearMipmapLinearFilter }));
   const previous = { target: renderer.getRenderTarget(), seam: shared.uSeam.value, res: shared.uResolution.value.clone(), background: scene.background };
   const holder = new Group();
   holder.add(tree);
@@ -254,6 +275,10 @@ export async function createWorld(res: HeroResources, settings: TierSettings, op
   const { renderer } = res;
   const seam: IUniform<number> = { value: seamFor('day') };
   const shared = createSharedUniforms(seam);
+  const mask = createTextMask();
+  /** 1 by day, 0 by night: sunlight glowing through the blossom. */
+  const sunlight = { value: 1 };
+  const dayAmount = () => (seam.value - seamFor('night')) / (seamFor('day') - seamFor('night'));
   const scene = new Scene();
   const camera = new PerspectiveCamera(46, 1, 0.3, 3000);
 
@@ -278,6 +303,12 @@ export async function createWorld(res: HeroResources, settings: TierSettings, op
   const materials = new Map<Material, Material>();
   const lit = (m: Material, emissiveNight = false) => {
     if (materials.has(m)) return materials.get(m)!;
+    // Materials made for the world (the blossom) are patched in place, keeping their own patch.
+    if (m.userData.world) {
+      applyDayNight(m, shared, night, { emissiveNight });
+      materials.set(m, m);
+      return m;
+    }
     const copy = m.clone();
     if ((copy as MeshStandardMaterial).isMeshStandardMaterial) applyDayNight(copy, shared, night, { emissiveNight });
     materials.set(m, copy);
@@ -300,8 +331,64 @@ export async function createWorld(res: HeroResources, settings: TierSettings, op
   });
   const groundMaterial = new MeshStandardMaterial({
     map: grass[0], normalMap: grass[1], roughnessMap: grass[2], aoMap: grass[2],
-    color: new Color(1.0, 0.86, 0.86), roughness: 1, normalScale: new Vector2(0.8, 0.8),
+    color: new Color(0.62, 0.92, 0.45), roughness: 1, normalScale: new Vector2(0.8, 0.8),
   });
+  groundMaterial.onBeforeCompile = (shader) => {
+    shader.uniforms.uPath = { value: STATIONS.map((s) => new Vector2(s.camera.z, s.camera.x)) };
+    shader.vertexShader = shader.vertexShader
+      .replace('#include <common>', '#include <common>\nvarying vec2 vGround;')
+      .replace('#include <worldpos_vertex>', '#include <worldpos_vertex>\nvGround = (modelMatrix * vec4(transformed, 1.0)).xz;');
+    shader.fragmentShader = shader.fragmentShader
+      .replace('#include <common>', `#include <common>
+      varying vec2 vGround;
+      uniform vec2 uPath[${STATIONS.length}];
+      float groundHash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+      float groundNoise(vec2 p) {
+        vec2 i = floor(p), f = fract(p);
+        f = f * f * (3.0 - 2.0 * f);
+        return mix(mix(groundHash(i), groundHash(i + vec2(1, 0)), f.x), mix(groundHash(i + vec2(0, 1)), groundHash(i + vec2(1, 1)), f.x), f.y);
+      }
+      // The path's middle at this depth: follows the camera stations.
+      float pathX(float z) {
+        if (z > uPath[0].x) return uPath[0].y;
+        for (int i = 0; i < ${STATIONS.length - 1}; i++) {
+          if (z <= uPath[i].x && z > uPath[i + 1].x) {
+            float k = (uPath[i].x - z) / (uPath[i].x - uPath[i + 1].x);
+            return mix(uPath[i].y, uPath[i + 1].y, k * k * (3.0 - 2.0 * k));
+          }
+        }
+        return uPath[${STATIONS.length - 1}].y;
+      }
+      // Fallen petals: small pale ovals scattered on a grid, one chance per cell.
+      float petalsAt(vec2 p, float scale, float density) {
+        vec2 q = p * scale;
+        vec2 cell = floor(q);
+        float h = groundHash(cell);
+        if (h > density) return 0.0;
+        float a = groundHash(cell + 7.3) * 6.2832;
+        vec2 f = fract(q) - 0.5 - (vec2(groundHash(cell + 1.7), groundHash(cell + 3.1)) - 0.5) * 0.5;
+        f = mat2(cos(a), -sin(a), sin(a), cos(a)) * f;
+        return 1.0 - smoothstep(0.75, 1.0, length(f / vec2(0.2, 0.13)));
+      }`)
+      .replace('#include <map_fragment>', `#include <map_fragment>
+      {
+        float wobble = groundNoise(vGround * 0.35) * 1.2 + groundNoise(vGround * 2.1) * 0.35;
+        float off = abs(vGround.x - pathX(vGround.y));
+        float path = 1.0 - smoothstep(1.2, 2.3, off + wobble * 0.6 - 0.4);
+        vec3 sand = vec3(0.62, 0.48, 0.34) * (0.85 + 0.3 * groundNoise(vGround * 3.0));
+        diffuseColor.rgb = mix(diffuseColor.rgb, sand, path * 0.92);
+        // Petals lie thickest under the trees, thinner on the path, and drift in patches.
+        float under = smoothstep(3.0, 7.0, off);
+        float patches = smoothstep(0.25, 0.8, groundNoise(vGround * 0.18 + 4.0));
+        float density = 0.18 + 0.4 * under * (0.5 + patches) + 0.12 * patches;
+        float petals = max(max(petalsAt(vGround, 2.2, density), petalsAt(vGround + 17.0, 3.4, density)), petalsAt(vGround + 41.0, 5.0, density));
+        vec3 petal = mix(vec3(0.98, 0.72, 0.8), vec3(1.0, 0.9, 0.93), groundHash(floor(vGround * 3.4)));
+        diffuseColor.rgb = mix(diffuseColor.rgb, petal, petals);
+        // A soft pink haze of tiny far-off petals under the trees.
+        diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.92, 0.68, 0.74), (0.2 + 0.25 * patches) * under);
+      }`);
+  };
+  groundMaterial.customProgramCacheKey = () => 'world-ground';
   applyDayNight(groundMaterial, shared, night);
   const ground = new Mesh(new PlaneGeometry(700, 700).rotateX(-Math.PI / 2), groundMaterial);
   ground.position.z = -100;
@@ -311,10 +398,11 @@ export async function createWorld(res: HeroResources, settings: TierSettings, op
   // The great old tree.
   const ancientGltf = await res.gltf.loadAsync(`${MODELS}/island_tree_02.glb`);
   const ancient = ancientGltf.scene;
+  addBlossom(ancient, { count: 16000, size: 0.42, spread: 0.45, seed: 3, sunlight, sunDirection: res.sunLightDirection });
   relight(ancient);
   {
     const box = new Box3().setFromObject(ancient);
-    const scale = 13 / box.getSize(new Vector3()).y;
+    const scale = 15 / box.getSize(new Vector3()).y;
     ancient.scale.setScalar(scale);
     const s = STATIONS[0].tree!;
     ancient.position.set(s.position.x, -0.15, s.position.z);
@@ -325,12 +413,16 @@ export async function createWorld(res: HeroResources, settings: TierSettings, op
 
   // The grove. Leaf materials get per-tree bloom.
   const treeSource = res.tree.clone();
+  addBlossom(treeSource, { count: 6500, size: 0.5, spread: 0.4, seed: 11, sunlight, sunDirection: res.sunLightDirection });
   relight(treeSource);
   treeSource.traverse((o) => {
     const m = (o as Mesh).material as MeshStandardMaterial | undefined;
     if (m?.isMeshStandardMaterial && m.alphaTest > 0) withBloom(m);
+    else if (m?.isMeshStandardMaterial) unpurple(m);
   });
-  const spots = planGrove().filter((s) => s.position.distanceTo(STATIONS[0].tree!.position) > 9);
+  // A glade round the great old tree, open towards the camera, so nothing stands in front of it.
+  const great = STATIONS[0].tree!.position;
+  const spots = planGrove().filter((s) => s.position.distanceTo(great) > 11 && !(s.position.z > great.z && Math.abs(s.position.x) < 13));
   const maxNear = Math.min(spots.length, 8);
   const parts = instanceTree(treeSource, maxNear, new Map());
   parts.meshes.forEach((m) => { m.castShadow = true; m.receiveShadow = true; scene.add(m); });
@@ -384,9 +476,9 @@ export async function createWorld(res: HeroResources, settings: TierSettings, op
   }
   scene.add(lanterns);
 
-  const petals = createWorldPetals({ uniforms: shared, count: 2400 });
+  const petals = createWorldPetals({ uniforms: shared, mask, count: 2400 });
   scene.add(petals.object, petals.burst);
-  const fireflies = createFireflies({ uniforms: shared, count: options.fireflies, around: spots.map((s) => s.position) });
+  const fireflies = createFireflies({ uniforms: shared, mask, count: options.fireflies, around: spots.map((s) => s.position) });
   scene.add(fireflies.object);
 
   const post = createPost({
@@ -516,6 +608,12 @@ export async function createWorld(res: HeroResources, settings: TierSettings, op
     hanami() {
       petals.storm(lastSeconds);
     },
+    setTextRects(rects) {
+      const dpr = renderer.getPixelRatio();
+      const list = rects.slice(0, mask.uTextRects.value.length);
+      list.forEach((r, i) => mask.uTextRects.value[i].set(r.left * dpr, (size.y - r.bottom) * dpr, r.right * dpr, (size.y - r.top) * dpr));
+      mask.uTextCount.value = list.length;
+    },
     gather(x, y) {
       if (seam.value > 0.5) return; // daytime: no fireflies
       fireflies.gather(camera, x, y, lastSeconds);
@@ -528,6 +626,7 @@ export async function createWorld(res: HeroResources, settings: TierSettings, op
         seam.value = MathUtils.lerp(sweep.from, sweep.to, k * k * (3 - 2 * k));
         if (k >= 1) sweep = null;
       }
+      sunlight.value = MathUtils.clamp(dayAmount(), 0, 1);
 
       // Ease towards the scrolled-to view, a little faster when far behind.
       const target = viewAt(view);

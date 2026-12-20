@@ -13,6 +13,12 @@ import {
 } from 'three';
 import { addInstances, petalFragmentShader, petalGeometry } from '../hero/petals';
 import type { SharedUniforms } from '../hero/types';
+import { TEXT_MASK, type TextMaskUniforms } from './glsl';
+
+/** The hero's petal colour, plus a per-petal dissolve over text. */
+const fragmentShader = petalFragmentShader
+  .replace('vec3 night = day * 0.25', 'vec3 night = day * vec3(0.5, 0.5, 0.62)')
+  .replace('void main() {', `${TEXT_MASK}\nvoid main() {\n  if (textCover(gl_FragCoord.xy) > 0.05 + 0.9 * fract(vVariation * 7.31 + vRadius * 0.01)) discard;`);
 
 /**
  * The sakura world's petals. Like the hero's, every petal moves on the GPU from a
@@ -93,6 +99,8 @@ void main() {
 
   // Petals beyond the everyday count only appear in a storm.
   float extra = float(gl_InstanceID) >= uBase ? uStorm : 1.0;
+  // None right in front of the lens.
+  extra *= smoothstep(1.2, 3.0, distance(centre, cameraPosition));
 
   float angle = aPhase + aTumbleSpeed * t * (1.0 + uStorm) + 0.2 * flutter;
   float c = cos(angle);
@@ -153,7 +161,7 @@ void main() {
 }
 `;
 
-export function createWorldPetals(options: { uniforms: SharedUniforms; count: number }): WorldPetals {
+export function createWorldPetals(options: { uniforms: SharedUniforms; mask: TextMaskUniforms; count: number }): WorldPetals {
   const { count } = options;
   const unitBox = new Box3(new Vector3(0, 0, 0), BOX.clone());
   const geometry = petalGeometry(0.07);
@@ -168,6 +176,7 @@ export function createWorldPetals(options: { uniforms: SharedUniforms; count: nu
   const wind = { value: new Vector3(0.45, -0.5, 0.25) };
   const uniforms = {
     ...options.uniforms,
+    ...options.mask,
     ...colours,
     uPetalTime: time,
     uWind: wind,
@@ -185,7 +194,7 @@ export function createWorldPetals(options: { uniforms: SharedUniforms; count: nu
   const material = new ShaderMaterial({
     uniforms,
     vertexShader,
-    fragmentShader: petalFragmentShader,
+    fragmentShader,
     side: DoubleSide,
     toneMapped: false,
     fog: false,
@@ -201,6 +210,7 @@ export function createWorldPetals(options: { uniforms: SharedUniforms; count: nu
   const burstMaterial = new ShaderMaterial({
     uniforms: {
       ...options.uniforms,
+      ...options.mask,
       ...colours,
       uPetalTime: time,
       uWind: wind,
@@ -208,7 +218,7 @@ export function createWorldPetals(options: { uniforms: SharedUniforms; count: nu
       uBurstStart: { value: starts },
     },
     vertexShader: burstVertexShader,
-    fragmentShader: petalFragmentShader,
+    fragmentShader,
     side: DoubleSide,
     toneMapped: false,
     fog: false,
