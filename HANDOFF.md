@@ -8,6 +8,12 @@ Hero requirements (see `references/notes.md`): realistic, detailed 3D lakeside, 
 
 **Never push, create the GitHub repo or deploy without asking Anish first.**
 
+## Current round (Anish approved the hero, asked for changes on 2026-12-20)
+1. Pill-shaped day/night toggle (sun | moon, glowing thumb that slides with the seam), replacing the corner icon button. Keyboard accessible. **Codex**, branch `codex/toggle`, worktree `../portfolio-wt/toggle`.
+2. Type: 2-3 mockup combinations (Japanese-style serif name + hand-painted brush stroke that draws in + clean sans labels), staged entrance (transform/opacity only, instant with reduced motion), text reacts to day/night (warm lantern glow at night). **Claude.** Mockups on a temporary page `src/pages/type-lab.astro`; Anish picks one, then it's built into the hero and the lab page is deleted.
+3. Tagline: suggest 3-4 options in the reply (no page change; Anish picks later). Don't invent experience.
+4. The jetty's tall frame with the rope loop reads as a gallows: remove the frame/rope so only the deck and mooring posts remain. **Claude.**
+
 ## Status: prototype finished, waiting for Anish's review
 Open it: `npm run build` then `npm run preview`, then http://localhost:4321 (or `npm run dev`).
 URL options: `?tier=full|lite|fallback` forces a tier; `?debug` keeps the tier fixed, records frame times in `window.heroFrames` and start-up timings in `window.heroTiming`, and exposes `window.hero` (scene, camera, shared uniforms, api).
