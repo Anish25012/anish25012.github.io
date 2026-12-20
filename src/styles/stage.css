@@ -145,7 +145,7 @@ html[data-stage] :is(.project__head, .story__text)::before {
   z-index: -1;
   inset: -1.5rem -2rem;
   border-radius: 1.25rem;
-  background: color-mix(in srgb, var(--site-bg) 72%, transparent);
+  background: color-mix(in srgb, var(--site-bg) 82%, transparent);
   -webkit-backdrop-filter: blur(14px) saturate(1.1);
   backdrop-filter: blur(14px) saturate(1.1);
   box-shadow: 0 20px 60px -30px rgb(30 12 24 / 35%);
@@ -167,4 +167,28 @@ html[data-stage] .project__head {
   html[data-stage] .story__text {
     margin-inline: 0.75rem;
   }
+}
+
+/* Skills and Contact: one sheet of frosted paper behind each section's content. */
+html[data-stage] :is(#skills, #contact) {
+  position: relative;
+  isolation: isolate;
+}
+
+html[data-stage] :is(#skills, #contact)::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: clamp(2.5rem, 7vw, 6rem) -2rem;
+  border-radius: 1.5rem;
+  background: color-mix(in srgb, var(--site-bg) 86%, transparent);
+  -webkit-backdrop-filter: blur(16px) saturate(1.1);
+  backdrop-filter: blur(16px) saturate(1.1);
+  box-shadow: 0 30px 80px -40px rgb(30 12 24 / 40%);
+  pointer-events: none;
+}
+
+/* The small group labels need a touch more weight against the paper. */
+html[data-stage] :is(#skills .group-name, .story__num, .project__head .eyebrow) {
+  color: color-mix(in srgb, var(--site-accent) 80%, var(--site-text));
 }
