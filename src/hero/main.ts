@@ -16,12 +16,16 @@ export function mountHero(root: HTMLElement, onModeChange?: (mode: DayNight['mod
 
   // Only the seam lives here; the scene wraps it in its shared uniforms once three loads.
   const seam = createSeamUniform();
+  // The sun/moon pill is the one day/night control for the whole site: it starts in the
+  // hero's markup and moves to the page once wired (see stage.css), keeping its own seam.
+  const pill = root.querySelector<HTMLElement>('.hero__switch');
   const dayNight = createDayNight({
     root,
     onModeChange,
     onSeam(value) {
       seam.value = value;
       root.style.setProperty('--seam', value.toFixed(4));
+      pill?.style.setProperty('--seam', value.toFixed(4));
     },
   });
 
@@ -37,6 +41,11 @@ export function mountHero(root: HTMLElement, onModeChange?: (mode: DayNight['mod
     new ResizeObserver(measure).observe(root);
     document.fonts?.ready.then(measure);
     measure();
+  }
+
+  if (pill) {
+    pill.classList.add('site-switch');
+    document.body.append(pill);
   }
 
   mountSealRepaint(root);

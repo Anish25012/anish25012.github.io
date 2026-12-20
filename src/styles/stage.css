@@ -112,3 +112,22 @@ html[data-stage="closing"] main {
     transition: opacity 0.7s var(--ease-out, ease-out);
   }
 }
+
+/* The sun/moon pill: one day/night control for the whole site. It starts in the hero's
+   corner and, once the header slides in, settles into the header's right end. */
+.site-switch {
+  --edge: clamp(1.5rem, 3.6vw, 4rem);
+  position: fixed !important;
+  z-index: 25;
+}
+
+body:has(.site-header:not([data-hidden])) .site-switch {
+  top: calc((3.75rem - 44px) / 2 + env(safe-area-inset-top));
+  right: max(clamp(1rem, 4vw, 2.5rem), env(safe-area-inset-right));
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .site-switch {
+    transition: top 0.6s var(--ease-out, ease-out), right 0.6s var(--ease-out, ease-out);
+  }
+}

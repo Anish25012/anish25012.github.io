@@ -19,7 +19,7 @@ export async function devWorld(root: HTMLElement, canvas: HTMLCanvasElement, her
   root.dataset.ready = '';
   // Show only what the world will have: the sun/moon pill, no hero copy or hero buttons.
   root.querySelectorAll<HTMLElement>(':scope > :not(.hero__stage):not(.hero__switch), .hero__fallback').forEach((e) => (e.style.display = 'none'));
-  root.querySelector<HTMLElement>('.hero__switch')?.addEventListener('click', () => {
+  document.querySelector<HTMLElement>('.hero__switch')?.addEventListener('click', () => {
     const next = document.documentElement.dataset.theme === 'night' ? 'day' : 'night';
     world.setMode(next, true);
   });

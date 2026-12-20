@@ -89,6 +89,16 @@ export function runStage(options: StageOptions): void {
   }).catch((error) => console.warn('World: could not load the sakura world.', error));
 
   on('aj:mode', ({ mode }) => world?.setMode(visibleTheme(mode), !motion.matches));
+  // Easter eggs (src/eggs): the hanami storm, and fireflies gathering into 灯. The hero
+  // has no storm of its own, so one asked for there plays when the world appears.
+  let hanamiPending = false;
+  on('aj:hanami', () => {
+    if (world && (state === 'world' || state === 'opening')) world.hanami();
+    else hanamiPending = true;
+  });
+  on('aj:firefly-gather', ({ x, y }) => {
+    if (state === 'world') world?.gather((x / innerWidth) * 2 - 1, (y / innerHeight) * -2 + 1);
+  });
 
   // ---- where the page is: which station the camera is at -------------------------
 
@@ -254,6 +264,10 @@ export function runStage(options: StageOptions): void {
 
     const showWorld = world && (state === 'world' || state === 'opening');
     if (showWorld && world) {
+      if (hanamiPending) {
+        hanamiPending = false;
+        world.hanami();
+      }
       world.setView({ t: stationAt(scrollY), lateral: 0 });
       world.setIntro(state === 'opening' && scrollAnim ? ease(Math.min(1, (now - scrollAnim.start) / scrollAnim.ms)) : 1);
       world.setScrollSpeed(scrollAnim ? 0 : scrollSpeed);
