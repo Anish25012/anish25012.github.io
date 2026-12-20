@@ -58,7 +58,13 @@ html[data-stops] .place .chapter__name {
   font-size: clamp(3rem, 6vw, 6.5rem);
 }
 
-/* The folding screen keeps clear of the header and its own controls. */
+/* The folding screen keeps clear of the header and its own controls, and fans its
+   folded panels out across its own side of the path. */
+html[data-stops] .place__screen {
+  --byobu-room: 56vw;
+  width: var(--byobu-room);
+}
+
 html[data-stops] .place .byobu {
   --byobu-panel-h: min(46rem, calc(100svh - 12rem));
 }
@@ -105,6 +111,10 @@ html[data-fading] .stop-fade {
     font-size: 1rem;
   }
 
+  html[data-stops] .place__screen {
+    --byobu-room: 100vw;
+  }
+
   html[data-stops] .place .byobu {
     --byobu-panel-h: calc(100svh - 17rem);
     --byobu-panel-w: calc(100vw - 2rem);
@@ -132,4 +142,14 @@ html[data-stops] :is(#skills, #contact)::before {
 html[data-warming][data-stage="hero"] [data-stop]:not([data-hero]) {
   opacity: 0.02 !important;
   transition: none !important;
+}
+
+html[data-stops] .stop-section .chapter__name {
+  font-size: clamp(2.4rem, 4.4vw, 4.6rem);
+}
+
+/* Arriving by keyboard moves focus to the stop's heading (so Tab carries on from
+   there); a heading isn't a control, so it shows no focus ring. */
+[data-chapter] h2[tabindex="-1"]:focus {
+  outline: none;
 }

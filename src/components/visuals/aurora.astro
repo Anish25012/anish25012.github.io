@@ -277,13 +277,13 @@ const lyricLines = [
       transition: opacity 0.6s var(--ease-out), transform 0.85s var(--ease-out);
     }
 
-    :global(:is(.story__panel, .scene)[data-active]) .settle {
+    :global([data-story-panel][data-active]) .settle {
       opacity: 1;
       transform: none;
       transition-delay: var(--delay, 60ms);
     }
 
-    :global(:is(.story__panel, .scene)[data-active]) .meter {
+    :global([data-story-panel][data-active]) .meter {
       animation: measure 1s var(--ease-out) var(--delay) backwards;
     }
 
@@ -291,12 +291,12 @@ const lyricLines = [
       from { transform: scaleX(0); }
     }
 
-    :global(:is(.story__panel, .scene)[data-active]) .highlight {
+    :global([data-story-panel][data-active]) .highlight {
       animation: follow 9s var(--ease-out) infinite;
     }
 
     /* Each line gets one third of the highlight's cycle. */
-    :global(:is(.story__panel, .scene)[data-active]) .words {
+    :global([data-story-panel][data-active]) .words {
       animation: sing 9s var(--ease-out) var(--offset) infinite;
     }
 

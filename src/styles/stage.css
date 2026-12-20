@@ -224,7 +224,7 @@ html[data-stage] .project__head {
 }
 
 /* Skills and Contact: one sheet of frosted paper behind each section's content. */
-html[data-stage] :is(#skills, #contact) {
+html[data-stage]:not([data-stops]) :is(#skills, #contact) {
   position: relative;
   isolation: isolate;
 }

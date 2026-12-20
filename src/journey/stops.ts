@@ -124,7 +124,10 @@ export function mountStops(hero: HTMLElement, host: StopsHost, options: { reduce
       s.byobu?.setOpen(1);
       s.arriveEls.forEach((e) => setArrive(e, 1));
     }
-    void s.petals?.play();
+    // The petals gather where the title will stand: wait until it has been placed.
+    requestAnimationFrame(() => requestAnimationFrame(() => {
+      if (s.arrivedAt !== null && s.el.hasAttribute('data-shown')) void s.petals?.play();
+    }));
   }
 
   function leave(i: number) {

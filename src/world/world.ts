@@ -531,7 +531,7 @@ export async function createWorld(res: HeroResources, settings: TierSettings, op
   {
     const s = STATIONS[5];
     const ahead = s.target.clone().sub(s.camera).setY(0).normalize();
-    torii.group.position.copy(s.camera).addScaledVector(ahead, 13).setY(0);
+    torii.group.position.copy(s.camera).addScaledVector(ahead, 16).setY(0);
     torii.group.lookAt(s.camera.x, 0, s.camera.z);
     scene.add(torii.group);
   }

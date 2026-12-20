@@ -296,7 +296,8 @@ html[data-stops] .byobu__panel[data-active] {
   html[data-stops] .byobu__panels {
     /* Project a leaf into the available width. Perspective is seven leaf widths
        deep, so its far edge is foreshortened by 1 / (1 + sin(angle) / 7). */
-    --space: max(1px, (100vw - var(--w) - 3rem) / var(--neighbours));
+    /* --byobu-room: the width the screen may fan out across (the stop sets it). */
+    --space: max(1px, (var(--byobu-room, 100vw) - var(--w) - 3rem) / var(--neighbours));
     --angle: max(66deg, atan2(var(--w), var(--space)));
     --step: calc(var(--w) * cos(var(--angle)) / (1 + sin(var(--angle)) / 7));
     --fold: 600ms cubic-bezier(0.2, 0.7, 0.2, 1);
