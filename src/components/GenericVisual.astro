@@ -59,7 +59,7 @@ const { step, index } = Astro.props;
       transition-delay: calc(var(--i) * 90ms + 150ms);
     }
 
-    :global(.story__panel[data-active]) .gv__point {
+    :global(:is(.story__panel, .scene)[data-active]) .gv__point {
       opacity: 1;
       transform: none;
     }

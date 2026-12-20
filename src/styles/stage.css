@@ -15,7 +15,7 @@ html[data-stage] #contact {
   z-index: 1;
 }
 
-/* While the slices are out, the real hero text hides behind them. */
+/* While the cut plays, the real hero text hides behind its copies. */
 .hero[data-sliced] > :not(.hero__stage) {
   visibility: hidden;
 }
@@ -52,56 +52,110 @@ html[data-stage] #contact :is(h2, p) {
   text-shadow: 0 0 14px var(--site-bg), 0 0 28px var(--site-bg);
 }
 
-/* The slices: a fixed overlay above the page while they fly. */
-.hero.slices {
+/* The samurai cut (src/world/cut.ts): a fixed overlay above the page while it plays. */
+.hero.cut {
   position: fixed;
   inset: 0;
   z-index: 18;
   display: block;
   height: auto;
   min-height: 0;
-  overflow: visible;
+  overflow: hidden;
   pointer-events: none;
-  perspective: 1400px;
+  perspective: 1600px;
   perspective-origin: 50% 45%;
 }
 
-.hero.slices[hidden] {
+.hero.cut[hidden] {
   display: none;
 }
 
-/* The copied text is shown as it stands: no entrance animations again. */
-.slices *,
-.slices *::before,
-.slices *::after {
-  animation: none !important;
+.cut__stage,
+.cut__fx,
+.cut__half {
+  position: absolute;
+  inset: 0;
 }
 
-.slice {
-  position: absolute;
-  top: 0;
-  height: 100%;
-  overflow: hidden;
+.cut__stage {
+  transform-style: preserve-3d;
+}
+
+.cut__half {
   backface-visibility: hidden;
   will-change: transform, opacity;
 }
 
-.slice__shot {
+.cut__shot {
   position: absolute;
   inset: 0;
   width: 100%;
   height: 100%;
 }
 
-/* Each slice darkens a little at its edges as it turns: cheap, painted shading. */
-.slice__shade {
+/* Lines laid along the cut, from its start (see along() in cut.ts). */
+.cut__blade,
+.cut__edge {
   position: absolute;
-  inset: 0;
-  opacity: 0;
-  background: linear-gradient(90deg, rgb(12 5 14 / 55%), transparent 35%, transparent 65%, rgb(12 5 14 / 55%));
+  height: 0;
+  transform-origin: 0 0;
 }
 
-/* The page's content waits for the slices to clear, then settles in. */
+/* The blade flash: a white-hot core with a warm bloom around it. */
+.cut__blade::before,
+.cut__edge::before {
+  content: "";
+  position: absolute;
+  inset: -2px 0;
+  border-radius: 2px;
+  background: linear-gradient(90deg, transparent, #fff 6%, #fff 94%, transparent);
+  box-shadow: 0 0 6px 1px #fff, 0 0 22px 4px rgb(255 226 190 / 85%), 0 0 70px 12px rgb(255 190 140 / 45%);
+}
+
+.cut__blade {
+  transform-origin: 0 50%;
+}
+
+.cut__edge::before {
+  inset: -0.75px 0;
+  box-shadow: 0 0 5px 1px rgb(255 240 220 / 80%), 0 0 18px 3px rgb(255 200 150 / 35%);
+}
+
+.cut__ring {
+  position: absolute;
+  width: 60vmax;
+  height: 60vmax;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, transparent 58%, rgb(255 246 230 / 70%) 70%, rgb(255 214 170 / 30%) 78%, transparent);
+}
+
+.cut__flash {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(ellipse at 35% 55%, #fffaf2, rgb(255 236 214 / 60%) 60%, transparent);
+}
+
+.cut__petal {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 15px;
+  height: 19px;
+  opacity: 0;
+  border-radius: 70% 50% 75% 30%;
+  clip-path: polygon(0 0, 42% 0, 54% 24%, 72% 0, 100% 0, 100% 100%, 0 100%);
+  background: linear-gradient(135deg, #fff3ec, #f6b3c4 55%, #d47b92);
+  will-change: transform, opacity;
+}
+
+/* The copied text is shown as it stands: no entrance animations again. */
+.cut *,
+.cut *::before,
+.cut *::after {
+  animation: none !important;
+}
+
+/* The page's content waits for the cut to clear, then settles in. */
 html[data-stage="opening"] main,
 html[data-stage="closing"] main {
   opacity: 0;
@@ -191,4 +245,21 @@ html[data-stage] :is(#skills, #contact)::before {
 /* The small group labels need a touch more weight against the paper. */
 html[data-stage] :is(#skills .group-name, .story__num, .project__head .eyebrow) {
   color: color-mix(in srgb, var(--site-accent) 80%, var(--site-text));
+}
+
+/* Chapter titles over the bright day haze need a deeper soft shade to read. */
+html[data-stage] .chapter::before {
+  inset: -55% -30%;
+  background: radial-gradient(closest-side, color-mix(in srgb, var(--site-bg) 78%, transparent), color-mix(in srgb, var(--site-bg) 40%, transparent) 60%, transparent);
+}
+
+html[data-stage] .chapter__line {
+  font-weight: 600;
+}
+
+/* Large screens: a broader scroll, so its painting and text keep their size. */
+@media (min-width: 1600px) {
+  html[data-stage] .kakemono {
+    --kakemono-w: min(46rem, 34vw);
+  }
 }

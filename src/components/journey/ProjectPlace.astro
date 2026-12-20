@@ -1,0 +1,175 @@
+---
+/**
+ * One project as a place on the path through the sakura grove (see src/journey/journey.ts).
+ *
+ * As the visitor walks up, a paper lantern by the path lights and opens (in the 3D
+ * world); a film-style chapter title is set onto the scene; then a hanging scroll
+ * (kakemono) unrolls from the trees with the project's story painted on it, a scene
+ * per step, and a live demo as one of its painted panels. Scrolling reads down the
+ * scroll; then it rolls up and the walk carries on.
+ *
+ * Everything here is real HTML in reading order: the title, the scroll's opening
+ * (summary, tags, links), each scene. journey.ts only moves it, hangs it from points
+ * in the 3D scene, and drives the unrolling. Without the 3D world (the still-image
+ * tier, or no JavaScript) it simply shows as a title above an open scroll.
+ */
+import type { Project } from '../../data/types';
+import GenericVisual from '../GenericVisual.astro';
+import ChapterTitle from './ChapterTitle.astro';
+import Kakemono from './Kakemono.astro';
+import KakemonoScene from './KakemonoScene.astro';
+
+interface Props {
+  project: Project;
+  /** 0-based position among the projects. */
+  index: number;
+}
+
+const { project, index } = Astro.props;
+const visuals = import.meta.glob<{ default: typeof GenericVisual }>('../visuals/*.astro', { eager: true });
+const Visual = visuals[`../visuals/${project.id}.astro`]?.default ?? GenericVisual;
+const demos = import.meta.glob<{ default: (props: { project: Project }) => unknown }>('../demos/*.astro', { eager: true });
+const Demo: ((props: { project: Project }) => unknown) | undefined = demos[`../demos/${project.id}.astro`]?.default;
+const titleId = `${project.id}-title`;
+const pad = (n: number) => String(n).padStart(2, '0');
+const total = project.steps.length + (Demo === undefined ? 0 : 1);
+---
+
+<section class="place" id={project.id} data-place={index} aria-labelledby={titleId}>
+  <div class="place__stage">
+    <div class="place__title" data-place-title>
+      <ChapterTitle chapter={index + 1} name={project.name} id={titleId} line={project.summary} />
+    </div>
+
+    <div class="place__scroll" data-place-scroll>
+      <Kakemono labelledby={titleId}>
+        <div class="place__intro" data-scene>
+          <p class="place__name">{project.name}</p>
+          <p class="place__summary">{project.summary}</p>
+          <div class="place__meta">
+            {project.status && <span class="tag tag--status">{project.status}</span>}
+            <ul class="place__stack" aria-label="Built with">
+              {project.stack.map((s) => <li class="tag">{s}</li>)}
+            </ul>
+          </div>
+          <div class="place__links">
+            {project.links.map((l) => (
+              <a class="link" href={l.href} target="_blank" rel="noopener">
+                {l.label}<span aria-hidden="true">↗</span>
+              </a>
+            ))}
+          </div>
+        </div>
+
+        {project.steps.map((step, i) => (
+          <KakemonoScene number={`${pad(i + 1)} / ${pad(total)}`} title={step.title}>
+            <div slot="picture" class="place__picture" data-key={step.key} aria-hidden="true">
+              <Visual project={project} step={step} index={i} />
+            </div>
+            <p>{step.body}</p>
+          </KakemonoScene>
+        ))}
+
+        {Demo && (
+          <KakemonoScene number={`${pad(total)} / ${pad(total)}`} title="See it run" panel>
+            <div slot="picture" class="place__demo"><Demo project={project} /></div>
+            <p>A short loop of {project.name} at work, played with made-up sample data.</p>
+          </KakemonoScene>
+        )}
+      </Kakemono>
+    </div>
+  </div>
+</section>
+
+<style>
+  /* Without the 3D world: a title above an open scroll, in normal page flow. */
+  .place {
+    padding-block: clamp(4rem, 10vw, 8rem) clamp(2rem, 6vw, 4rem);
+  }
+
+  .place__stage {
+    display: grid;
+    justify-items: center;
+    gap: clamp(2rem, 5vw, 4rem);
+  }
+
+  .place__intro {
+    padding-bottom: 1rem;
+  }
+
+  .place__name {
+    margin: 0;
+    font: 700 clamp(1.8rem, 3vw, 2.4rem)/1.1 var(--mincho);
+  }
+
+  .place__summary {
+    margin: 0.75rem 0 0;
+    color: var(--site-muted);
+  }
+
+  .place__meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+    margin-top: 1rem;
+  }
+
+  .place__stack {
+    display: contents;
+    list-style: none;
+  }
+
+  .place__links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.25rem 1.25rem;
+    margin-top: 0.75rem;
+  }
+
+  .place__picture {
+    display: grid;
+    place-items: center;
+    aspect-ratio: 10 / 8;
+    padding: 0.75rem;
+  }
+
+  .place__demo {
+    aspect-ratio: 4 / 5;
+  }
+
+  @media (min-width: 701px) {
+    .place__demo {
+      aspect-ratio: 16 / 12;
+    }
+  }
+
+  /* With the 3D world: a pinned viewport the journey moves things around in
+     (journey.ts sets the section's height and the positions). */
+  :global(html[data-stage]) .place {
+    padding: 0;
+  }
+
+  :global(html[data-stage]) .place__stage {
+    position: sticky;
+    top: 0;
+    display: block;
+    height: 100svh;
+    overflow: hidden;
+  }
+
+  :global(html[data-stage]) .place__title {
+    position: absolute;
+    left: 50%;
+    top: 0;
+    width: min(92vw, 60rem);
+    translate: -50% 0;
+    will-change: transform, opacity;
+  }
+
+  :global(html[data-stage]) .place__scroll {
+    position: absolute;
+    left: 0;
+    top: 0;
+    will-change: transform;
+  }
+</style>

@@ -41,6 +41,7 @@ import { createWorldPost } from './post';
 import { createTextMask } from './glsl';
 import { createWorldPetals } from './petals';
 import { STATIONS, type Station, viewAt, type WorldView } from './path';
+import { createWayLantern } from './waylantern';
 
 /**
  * The sakura world the hero slices open onto: a grove you travel through as the
@@ -59,6 +60,12 @@ export interface World {
   setView(view: WorldView): void;
   /** The opening dolly: 0 starts high and further back, 1 is the normal view. */
   setIntro(amount: number): void;
+  /** How far a project's lantern has lit and opened, 0..1 (index 0 = the first project). */
+  setPlace(index: number, open: number): void;
+  /** A project's lantern and the point its hanging scroll hangs from, in world space. */
+  placePoints(index: number): { lantern: Vector3; hang: Vector3 } | null;
+  /** A world point on screen this frame, in CSS pixels; `ahead` is false behind the camera. */
+  project(point: Vector3): { x: number; y: number; ahead: boolean };
   /** Pointer in normalised device coordinates, or null when it leaves. */
   setPointer(x: number, y: number): void;
   clearPointer(): void;
@@ -487,6 +494,23 @@ export async function createWorld(res: HeroResources, settings: TierSettings, op
   }
   scene.add(lanterns);
 
+  // The projects' places: a paper lantern on the path at each project's station (on the
+  // side away from its tree), and a point under that tree's canopy for the hanging scroll.
+  const places = STATIONS.slice(1, 4).map((s, i) => {
+    const tree = s.tree!.position;
+    const ahead = s.target.clone().sub(s.camera).setY(0).normalize();
+    const side = new Vector3(-ahead.z, 0, ahead.x); // to the camera's right
+    const away = Math.sign(side.dot(tree.clone().sub(s.camera))) || 1; // +1 if the tree is on the right
+    const spot = s.camera.clone().addScaledVector(ahead, 9.5).addScaledVector(side, -away * 2.1).setY(0);
+    const lantern = createWayLantern({ height: 1.7, seed: i + 1 });
+    lantern.group.position.copy(spot);
+    lantern.group.lookAt(s.camera.x, 0, s.camera.z);
+    scene.add(lantern.group);
+    const hang = tree.clone().lerp(s.camera, 0.12).setY(5.6);
+    return { lantern, spot: spot.clone().setY(1.1), hang, open: 0 };
+  });
+  const projected = new Vector3();
+
   const petals = createWorldPetals({ uniforms: shared, mask, count: 2400 });
   scene.add(petals.object, petals.burst);
   const fireflies = createFireflies({ uniforms: shared, mask, count: options.fireflies, around: spots.map((s) => s.position) });
@@ -606,6 +630,18 @@ export async function createWorld(res: HeroResources, settings: TierSettings, op
     setIntro(amount) {
       intro = MathUtils.clamp(amount, 0, 1);
     },
+    setPlace(index, open) {
+      const p = places[index];
+      if (p) p.open = MathUtils.clamp(open, 0, 1);
+    },
+    placePoints(index) {
+      const p = places[index];
+      return p ? { lantern: p.spot, hang: p.hang } : null;
+    },
+    project(point) {
+      projected.copy(point).project(camera);
+      return { x: (projected.x + 1) / 2 * size.x, y: (1 - projected.y) / 2 * size.y, ahead: projected.z < 1 };
+    },
     setPointer(x, y) {
       pointer.set(x, y);
       pointerActive = true;
@@ -666,6 +702,12 @@ export async function createWorld(res: HeroResources, settings: TierSettings, op
       look.copy(eased.target).setY(eased.target.y + k * 1.6);
       camera.lookAt(look);
 
+      for (const p of places) {
+        p.lantern.setOpen(p.open);
+        p.lantern.setNight(1 - sunlight.value);
+        p.lantern.update(seconds);
+      }
+
       const treesMoved = placeTrees();
       placeLights(seconds);
       // The sun and the shadowed area stay put, so the shadow map only needs redrawing
@@ -682,6 +724,7 @@ export async function createWorld(res: HeroResources, settings: TierSettings, op
     },
     dispose() {
       post.dispose();
+      places.forEach((p) => p.lantern.dispose());
       petals.dispose();
       fireflies.dispose();
       cutout.targets.forEach((t) => t.dispose());

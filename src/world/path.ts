@@ -10,6 +10,8 @@ import { Vector3 } from 'three';
 export interface Station {
   camera: Vector3;
   target: Vector3;
+  /** A sideways detour on the way to the next station (peaks halfway), e.g. around a trunk. */
+  via?: { camera: Vector3; target: Vector3 };
   /** This station's own tree, if it has one. */
   tree?: { position: Vector3; scale: number; rotation: number; bloom: number };
 }
@@ -25,7 +27,8 @@ const v = (x: number, y: number, z: number) => new Vector3(x, y, z);
 
 export const STATIONS: Station[] = [
   // The great old tree, seen from beneath its canopy.
-  { camera: v(0, 1.8, 7), target: v(0, 6.5, -24), tree: { position: v(0, 0, -24), scale: 1, rotation: 0.4, bloom: 1 } },
+  // On to the first project, the walk passes under its canopy, beside the trunk.
+  { camera: v(0, 1.8, 7), target: v(0, 6.5, -24), via: { camera: v(7.5, 0.3, 0), target: v(3, -1.5, 0) }, tree: { position: v(0, 0, -24), scale: 1, rotation: 0.4, bloom: 1 } },
   // Projects: buds, full bloom, then petals falling, as if spring moves on as you go.
   { camera: v(3, 1.8, -50), target: v(-3, 3.4, -68), tree: { position: v(-5.5, 0, -63), scale: 1.25, rotation: 1.1, bloom: 0.2 } },
   { camera: v(-3, 1.8, -88), target: v(3, 3.4, -106), tree: { position: v(5.5, 0, -101), scale: 1.25, rotation: 2.6, bloom: 1 } },
@@ -49,6 +52,11 @@ export function viewAt(view: WorldView): { position: Vector3; target: Vector3 } 
   const b = STATIONS[i + 1];
   const position = a.camera.clone().lerp(b.camera, k);
   const target = a.target.clone().lerp(b.target, k);
+  if (a.via) {
+    const bend = Math.sin(Math.PI * k);
+    position.addScaledVector(a.via.camera, bend);
+    target.addScaledVector(a.via.target, bend);
+  }
   const side = view.lateral * LATERAL;
   position.x += side;
   target.x += side * 1.3;
