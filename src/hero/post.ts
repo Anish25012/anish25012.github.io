@@ -18,6 +18,7 @@ import {
   type PerspectiveCamera,
   type Scene,
   Uniform,
+  Vector2,
   Vector3,
   type WebGLRenderer,
 } from 'three';
@@ -166,6 +167,36 @@ export class AtmosphereEffect extends Effect {
   }
 }
 
+const sharpenShader = /* glsl */ `
+uniform float uAmount;
+uniform vec2 uTexel;
+// A light contrast-adaptive sharpen: undoes the softness of upscaling without halos.
+void mainImage(const in vec4 inputColor, const in vec2 uv, out vec4 outputColor) {
+  vec3 n = texture2D(inputBuffer, uv + vec2(0.0, uTexel.y)).rgb;
+  vec3 s = texture2D(inputBuffer, uv - vec2(0.0, uTexel.y)).rgb;
+  vec3 e = texture2D(inputBuffer, uv + vec2(uTexel.x, 0.0)).rgb;
+  vec3 w = texture2D(inputBuffer, uv - vec2(uTexel.x, 0.0)).rgb;
+  vec3 c = inputColor.rgb;
+  vec3 mn = min(c, min(min(n, s), min(e, w)));
+  vec3 mx = max(c, max(max(n, s), max(e, w)));
+  vec3 k = sqrt(clamp(min(mn, 1.0 - mx) / max(mx, 1e-4), 0.0, 1.0)) * -uAmount;
+  outputColor = vec4(clamp((c + (n + s + e + w) * k) / (1.0 + 4.0 * k), 0.0, 1.0), inputColor.a);
+}
+`;
+
+/** Used only when the picture is drawn below the screen's own resolution. */
+export class SharpenEffect extends Effect {
+  constructor() {
+    super('SharpenEffect', sharpenShader, {
+      attributes: EffectAttribute.CONVOLUTION,
+      uniforms: new Map<string, Uniform>([
+        ['uAmount', new Uniform(0.12)],
+        ['uTexel', new Uniform(new Vector2())],
+      ]),
+    });
+  }
+}
+
 export interface PostOptions extends AtmosphereOptions {
   renderer: WebGLRenderer;
   scene: Scene;
@@ -178,6 +209,12 @@ export interface Post {
   atmosphere: AtmosphereEffect;
   render(deltaSeconds: number): void;
   setSize(width: number, height: number): void;
+  /**
+   * The picture is being drawn smaller than usual and stretched (see renderscale.ts): a
+   * light sharpen then follows as the last pass. Off, the chain is exactly as before.
+   * The shaders of the two last passes change with it: compile before drawing.
+   */
+  setScaled(scaled: boolean): void;
   dispose(): void;
 }
 
@@ -217,6 +254,18 @@ export function createPost(options: PostOptions): Post {
   finishPass.dithering = true; // hides banding in the soft gradients of the sky and haze
   composer.addPass(finishPass);
 
+  // Only when drawn below its usual size: a light sharpen after it, as the last pass.
+  const sharpen = new SharpenEffect();
+  const sharpenPass = new EffectPass(camera, sharpen);
+  composer.autoRenderToScreen = false;
+  composer.addPass(sharpenPass);
+  const setScaled = (scaled: boolean) => {
+    sharpenPass.enabled = scaled;
+    sharpenPass.renderToScreen = scaled;
+    finishPass.renderToScreen = !scaled;
+  };
+  setScaled(false);
+
   return {
     composer,
     atmosphere,
@@ -225,7 +274,10 @@ export function createPost(options: PostOptions): Post {
     },
     setSize(width, height) {
       composer.setSize(width, height, false);
+      const buffer = renderer.getDrawingBufferSize(new Vector2());
+      sharpen.uniforms.get('uTexel')!.value.set(1 / buffer.x, 1 / buffer.y);
     },
+    setScaled,
     dispose() {
       composer.dispose();
     },

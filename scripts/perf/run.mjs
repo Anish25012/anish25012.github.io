@@ -48,10 +48,9 @@ async function renderer(page) {
     try {
       const gl = document.createElement('canvas').getContext('webgl2');
       if (!gl) return 'no WebGL2';
-      const info = gl.getExtension('WEBGL_debug_renderer_info');
-      const name = String(info ? gl.getParameter(info.UNMASKED_RENDERER_WEBGL) : gl.getParameter(gl.RENDERER));
-      gl.getExtension('WEBGL_lose_context')?.loseContext();
-      return name;
+      // (Firefox reports the card in RENDERER and warns about the debug extension.)
+      const info = /firefox/i.test(navigator.userAgent) ? null : gl.getExtension('WEBGL_debug_renderer_info');
+      return String(info ? gl.getParameter(info.UNMASKED_RENDERER_WEBGL) : gl.getParameter(gl.RENDERER));
     } catch (e) { return `error: ${e}`; }
   });
 }

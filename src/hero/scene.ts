@@ -99,6 +99,12 @@ export interface HeroScene {
   setPointer(x: number, y: number): void;
   applySettings(settings: TierSettings): void;
   /**
+   * Draw the picture at this fraction of its usual size, stretched to fit (renderscale.ts).
+   * The caller sets the sizes again afterwards, and compiles before the next frame.
+   */
+  setRenderScale(scale: number): void;
+  readonly renderScale: number;
+  /**
    * Compiles the shaders the current settings need, in the background (see compileFrame).
    * After applySettings changes them (shadows off, say), drawing before this resolves
    * would compile them all on the main thread, freezing the page for a second or more.
@@ -343,6 +349,7 @@ export async function createHeroScene(
   });
 
   let current = settings;
+  let renderScale = 1;
   const size = new Vector2();
   const pointer = new Vector2();
   const eased = new Vector2();
@@ -350,7 +357,7 @@ export async function createHeroScene(
 
   function applySettings(next: TierSettings) {
     current = next;
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, next.maxPixelRatio));
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, next.maxPixelRatio) * renderScale);
     renderer.shadowMap.enabled = next.shadows;
     sun.castShadow = next.shadows;
     petals.setCount(next.petals);
@@ -404,6 +411,13 @@ export async function createHeroScene(
       pointer.set(x, y);
     },
     applySettings,
+    get renderScale() { return renderScale; },
+    setRenderScale(scale) {
+      renderScale = scale;
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, current.maxPixelRatio) * scale);
+      post.setScaled(scale < 1);
+      resize(size.x || 1, size.y || 1);
+    },
     compile: () => compileFrame(renderer, post.composer, scene, camera),
     hanami() {
       petals.gust(lastSeconds);

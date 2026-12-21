@@ -1,4 +1,5 @@
 import { TIER_SETTINGS, FrameGovernor } from '../hero/quality';
+import { RenderScaler, rememberScale, rememberedScale, scaleFromUrl } from '../hero/renderscale';
 import type { HeroScene } from '../hero/scene';
 import type { Tier } from '../hero/types';
 import { on } from '../site/events';
@@ -80,6 +81,14 @@ export function runStage(options: StageOptions): void {
   let switching = false;
   /** The governor asked for the lighter version: it switches at the next rest. */
   let downgrade = false;
+  /**
+   * The lighter version keeps itself smooth by drawing the picture smaller when frames run
+   * long (renderscale.ts). The full version is left exactly as it is.
+   */
+  const scaler = new RenderScaler();
+  const fixedScale = scaleFromUrl(location.search);
+  /** The scale the scaler asked for: applied at the next rest. */
+  let wantScale: number | null = null;
 
   // ---- sizes -------------------------------------------------------------------
 
@@ -90,8 +99,43 @@ export function runStage(options: StageOptions): void {
     hero.setSize(w, h);
     world?.setSize(w, h);
   };
-  new ResizeObserver(resize).observe(canvas);
+  let seenSize = '';
+  new ResizeObserver(() => {
+    resize();
+    // A different size on screen: what was too slow before may not be now.
+    const { width, height } = canvas.getBoundingClientRect();
+    const key = `${Math.round(width)}x${Math.round(height)}`;
+    if (seenSize && key !== seenSize) scaler.resized(performance.now());
+    seenSize = key;
+  }).observe(canvas);
   resize();
+
+  /** Draws the picture at `scale` from now on; the frame holds while its shaders compile. */
+  const applyScale = (scale: number) => {
+    switching = true;
+    hero.setRenderScale(scale);
+    resize();
+    const { width, height } = canvas.getBoundingClientRect();
+    if (fixedScale === null) rememberScale(scale, width, height);
+    hero.compile()
+      .catch(() => undefined)
+      .finally(() => {
+        switching = false;
+        const now = performance.now();
+        scaler.applied(scale, now);
+        governor.reset(now);
+      });
+  };
+  {
+    // Start from the test switch, or from what this device settled on last time.
+    const { width, height } = canvas.getBoundingClientRect();
+    const start = fixedScale ?? (getTier() === 'lite' ? rememberedScale(width, height) : null);
+    if (start !== null && start < 1) {
+      scaler.start(start);
+      hero.setRenderScale(fixedScale ?? scaler.scale);
+      resize();
+    }
+  }
 
   // ---- the world loads in the background once the hero is up ---------------------
 
@@ -412,8 +456,20 @@ export function runStage(options: StageOptions): void {
       // Loading, warming up or the cinematic: not the frames to judge the device by. (It
       // starts again with its own settling time once they're over.)
       governor.reset(now);
+      scaler.reset(now);
     } else if (!debug && getTier() === 'full' && document.hasFocus() && governor.sample(frameMs, now) === 'downgrade') {
       downgrade = true;
+    } else if (getTier() === 'lite' && fixedScale === null && document.hasFocus()) {
+      // Judged at rest: a flight's frames also carry the page's own work, which a
+      // smaller picture would not speed up.
+      if (flight || companion) scaler.reset(now);
+      else wantScale = scaler.sample(frameMs, now) ?? wantScale;
+    }
+    // Change the picture's size at rest only, like the switch below.
+    if (wantScale !== null && !downgrade && !flight && !companion && state !== 'opening' && state !== 'closing') {
+      const scale = wantScale;
+      wantScale = null;
+      if (scale !== hero.renderScale) applyScale(scale);
     }
     // Switch at rest only (between moves), so a held picture never interrupts a flight.
     if (downgrade && !flight && !companion && state !== 'opening' && state !== 'closing') {
@@ -425,7 +481,7 @@ export function runStage(options: StageOptions): void {
       switching = true;
       Promise.all([hero.compile(), world?.compile()])
         .catch(() => undefined)
-        .finally(() => { switching = false; governor.reset(performance.now()); });
+        .finally(() => { switching = false; governor.reset(performance.now()); scaler.reset(performance.now()); });
     }
     schedule();
   }
@@ -448,6 +504,7 @@ export function runStage(options: StageOptions): void {
       frame = 0;
     } else {
       governor.reset(performance.now());
+      scaler.reset(performance.now());
       schedule(true);
     }
   });

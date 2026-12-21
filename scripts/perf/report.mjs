@@ -27,6 +27,11 @@ export async function summarise(label) {
   const groups = new Map();
   for (const file of files) {
     const run = JSON.parse(await readFile(join(dir, file), 'utf8'));
+    // Messages caused by the measuring script itself (code it evaluates in the page).
+    if (run.log) run.log.console = run.log.console.filter((m) => !/debugger eval code/.test(m.text));
+    // A window the system throttled to one frame a second measured nothing: leave the run out.
+    const second = Object.values(run.windows ?? {}).filter((w) => Math.abs(w.p50 - 1000) < 30).length;
+    if (second >= 3) { run.error = 'throttled window (one frame a second): not a measurement'; }
     const key = `${run.engine} · ${run.profile} · ${run.scenario}`;
     if (!groups.has(key)) groups.set(key, []);
     groups.get(key).push(run);

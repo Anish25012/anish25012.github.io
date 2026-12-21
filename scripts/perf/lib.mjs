@@ -152,6 +152,8 @@ export function probe() {
   requestAnimationFrame(tick);
   document.addEventListener('visibilitychange', () => { if (document.hidden) P.hidden = true; });
   const observe = (type, fn, options = {}) => {
+    // (Asking for a type the browser lacks logs a warning in Firefox: check first.)
+    if (!(PerformanceObserver.supportedEntryTypes ?? []).includes(type)) return;
     try { new PerformanceObserver((list) => list.getEntries().forEach(fn)).observe({ type, buffered: true, ...options }); } catch { /* not in this browser */ }
   };
   observe('longtask', (e) => P.long.push([e.startTime, e.duration]));

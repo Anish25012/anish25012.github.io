@@ -27,7 +27,7 @@ import {
   Vector3,
   type WebGLRenderer,
 } from 'three';
-import { AtmosphereEffect } from '../hero/post';
+import { AtmosphereEffect, SharpenEffect } from '../hero/post';
 import type { SharedUniforms } from '../hero/types';
 
 /**
@@ -89,35 +89,6 @@ class GradeEffect extends Effect {
         ['uGrain', new Uniform(0.022)],
         ['uVignette', new Uniform(0.28)],
         ['uSeed', new Uniform(0)],
-      ]),
-    });
-  }
-}
-
-const sharpenShader = /* glsl */ `
-uniform float uAmount;
-uniform vec2 uTexel;
-// A light contrast-adaptive sharpen: undoes the softness of upscaling without halos.
-void mainImage(const in vec4 inputColor, const in vec2 uv, out vec4 outputColor) {
-  vec3 n = texture2D(inputBuffer, uv + vec2(0.0, uTexel.y)).rgb;
-  vec3 s = texture2D(inputBuffer, uv - vec2(0.0, uTexel.y)).rgb;
-  vec3 e = texture2D(inputBuffer, uv + vec2(uTexel.x, 0.0)).rgb;
-  vec3 w = texture2D(inputBuffer, uv - vec2(uTexel.x, 0.0)).rgb;
-  vec3 c = inputColor.rgb;
-  vec3 mn = min(c, min(min(n, s), min(e, w)));
-  vec3 mx = max(c, max(max(n, s), max(e, w)));
-  vec3 k = sqrt(clamp(min(mn, 1.0 - mx) / max(mx, 1e-4), 0.0, 1.0)) * -uAmount;
-  outputColor = vec4(clamp((c + (n + s + e + w) * k) / (1.0 + 4.0 * k), 0.0, 1.0), inputColor.a);
-}
-`;
-
-class SharpenEffect extends Effect {
-  constructor() {
-    super('SharpenEffect', sharpenShader, {
-      attributes: EffectAttribute.CONVOLUTION,
-      uniforms: new Map<string, Uniform>([
-        ['uAmount', new Uniform(0.12)],
-        ['uTexel', new Uniform(new Vector2())],
       ]),
     });
   }
