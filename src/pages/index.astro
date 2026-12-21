@@ -46,7 +46,7 @@ const stops = [
     <main>
       <!-- data-world: the area the sakura world shows through (used by the firefly easter egg). -->
       <div id="projects" data-world>
-        {projects.map((project, index) => <ProjectPlace project={project} index={index} preview={project.id !== 'stealth'} />)}
+        {projects.map((project, index) => <ProjectPlace project={project} index={index} />)}
       </div>
       <Skills />
     </main>
