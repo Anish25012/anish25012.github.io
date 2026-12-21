@@ -351,10 +351,12 @@ export function mountStops(hero: HTMLElement, host: StopsHost, options: { reduce
 
     warm() {
       if (index !== 0 || html.hasAttribute('data-warming')) return;
-      html.dataset.warming = '';
-      let frames = 4;
+      // The books are drawn first closed (their covers), then open (their pages).
+      html.dataset.warming = 'closed';
+      let frames = 8;
       const tick = () => {
-        if (--frames > 0 && index === 0) requestAnimationFrame(tick);
+        if (--frames === 4) html.dataset.warming = '';
+        if (frames > 0 && index === 0) requestAnimationFrame(tick);
         else delete html.dataset.warming;
       };
       requestAnimationFrame(tick);

@@ -175,6 +175,8 @@ html[data-stops] .book__spread {
 }
 html[data-stops] .book__spread:is([data-active], [data-arriving], [data-departing]) { display: grid; }
 html[data-stops] .book__painting { opacity: var(--reveal); }
+/* Own layers, so the page fading in does not re-rasterise a whole painting every frame. */
+html[data-stops] :is(.book__painting, .book__text) { will-change: opacity; }
 html[data-stops] .book__spread[data-departing] { z-index: 1; pointer-events: none; }
 .book__spread[data-departing='left'] > .book__painting,
 .book__spread[data-departing='right'] > .book__copy { visibility: hidden; }
@@ -352,7 +354,7 @@ html[data-stops] .book__count {
   html[data-stops] .book__lid { transform: rotateY(calc(-180deg * var(--swing))); }
   html[data-stops] .book__spread { grid-template-rows: 44% minmax(0, 1fr); }
   /* The opening page is mostly words (and links); the demo is mostly picture. */
-  html[data-stops] .book__spread:first-child { grid-template-rows: 24% minmax(0, 1fr); }
+  html[data-stops] .book__spread:first-child { grid-template-rows: 31% minmax(0, 1fr); }
   html[data-stops] .book__spread[data-demo] { grid-template-rows: 70% minmax(0, 1fr); }
   html[data-stops] .book__pages { overflow: hidden; }
   html[data-stops] .book__copy { padding: 1cqw 8cqw 7cqw; }

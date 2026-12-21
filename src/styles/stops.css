@@ -97,6 +97,8 @@ html[data-fading] .stop-fade {
 }
 
 @media (max-width: 700px) {
+  /* (The arrows and the page count say it on a phone.) */
+  html[data-stops] .place__hint { display: none; }
   html[data-stops] .place__title,
   html[data-stops] .stop-section__title {
     width: calc(100vw - 2rem);
@@ -146,6 +148,9 @@ html[data-warming][data-stage="hero"] [data-stop]:not([data-hero]) {
 /* (The books warm up open, their pages, boards and controls all drawn once.) */
 html[data-warming][data-stage="hero"] .book {
   --book-open: 1 !important;
+}
+html[data-warming="closed"][data-stage="hero"] .book {
+  --book-open: 0.5 !important;
 }
 
 html[data-stops] .stop-section .chapter__name {
