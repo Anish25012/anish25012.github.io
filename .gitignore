@@ -11,3 +11,5 @@ playwright-report/
 
 # Scratch output from Codex tasks (screenshots, temporary builds)
 .codex-tmp/
+
+perf-results/
