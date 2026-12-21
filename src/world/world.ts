@@ -572,7 +572,8 @@ export async function createWorld(res: HeroResources, settings: TierSettings, op
   // Paper lanterns on posts along the last stretch to the torii, alternating sides; they
   // light one by one on the way to the contact stop and stay lit while you're there.
   const approach = createLanternRow(Array.from({ length: 8 }, (_, i) =>
-    new Vector3(i % 2 ? 2.7 : -2.7, 0, STATIONS[4].camera.z - 6 - i * 4.2)));
+    // (Wide of the path, clear of the camera as it steps round the rack.)
+    new Vector3(i % 2 ? 4.6 : -4.6, 0, STATIONS[4].camera.z - 13 - i * 3.6)));
   scene.add(approach.group);
   const approachLit = new Array<number>(approach.count).fill(0);
   const work = { lead: new Vector3(), spot: new Vector3(), rackRight: new Vector3(), toriiRight: new Vector3() };
@@ -916,7 +917,10 @@ export async function createWorld(res: HeroResources, settings: TierSettings, op
           const o = i - (STREAMER_COUNT - 1) / 2;
           const from = rackHang.clone().addScaledVector(work.rackRight, o * 0.42).addScaledVector(up, 0.1);
           const to = torii.group.position.clone().addScaledVector(work.toriiRight, o * 0.8).addScaledVector(up, 4.3 * scale);
-          const over = from.clone().lerp(to, 0.5).addScaledVector(up, 1.4 + (i % 3) * 0.45).addScaledVector(work.toriiRight, o * 0.5);
+          // A low arc out to the left of the path (the camera steps round the rack on the
+          // right), so they stay in view ahead of it and never pass over the lens.
+          const over = from.clone().lerp(to, 0.5).addScaledVector(up, 0.2 + (i % 3) * 0.3).addScaledVector(work.toriiRight, o * 0.35);
+          over.x -= 2.6;
           return { from, over, to };
         }));
       }

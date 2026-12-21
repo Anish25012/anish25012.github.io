@@ -27,7 +27,7 @@ import {
 
 export const STREAMER_COUNT = 7;
 const SEGMENTS = 56;
-const LENGTH = 0.42;
+const LENGTH = 0.13;
 
 export interface Streamers {
   readonly mesh: Mesh;
@@ -49,6 +49,7 @@ uniform float uTime;
 varying float vV;
 varying float vShow;
 varying float vShade;
+varying float vRed;
 
 vec3 bezier(vec3 a, vec3 b, vec3 c, float t) {
   float m = 1.0 - t;
@@ -74,8 +75,10 @@ void main() {
   p += normal * sin(phase) * 0.12 * loose + side * cos(phase * 0.6) * 0.08 * loose;
   float twist = 0.9 * sin(phase * 0.5);
   vec3 across = side * cos(twist) + normal * sin(twist);
-  p += across * aV * 0.06;
+  p += across * aV * 0.085;
   vV = aV;
+  // Every third ribbon is vermilion (it shows against the bright haze by day).
+  vRed = step(0.5, mod(aStrip, 3.0)) * step(mod(aStrip, 3.0), 1.5);
   vShow = step(0.0, c) * smoothstep(0.0, 0.08, aS);
   vShade = 0.72 + 0.28 * cos(twist);
   gl_Position = projectionMatrix * viewMatrix * vec4(p, 1.0);
@@ -88,14 +91,17 @@ uniform float uOpacity;
 varying float vV;
 varying float vShow;
 varying float vShade;
+varying float vRed;
 
 void main() {
   if (vShow <= 0.001) discard;
   // White paper with a vermilion edge, warmer and softly glowing at night.
   vec3 paper = mix(vec3(0.98, 0.95, 0.88), vec3(1.0, 0.86, 0.62), uNight);
   vec3 red = vec3(0.78, 0.2, 0.13);
-  float edge = smoothstep(0.62, 0.78, abs(vV));
-  vec3 c = mix(paper, red, edge) * vShade * mix(1.0, 1.25, uNight);
+  float edge = smoothstep(0.55, 0.72, abs(vV));
+  vec3 body = mix(paper, red, vRed);
+  vec3 trim = mix(red, vec3(0.95, 0.78, 0.42), vRed);
+  vec3 c = mix(body, trim, edge) * vShade * mix(1.0, 1.25, uNight);
   gl_FragColor = vec4(c, uOpacity * vShow);
 }
 `;
