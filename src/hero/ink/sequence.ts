@@ -1,4 +1,5 @@
 import type { EngineEvent, EngineSetup, InkGlyphs, InkLayout } from './engine';
+import { whenSmooth } from './smoothly';
 import { FULL, QUICK, type InkKind } from './timing';
 import type { FromWorker, ToWorker } from './ink.worker';
 import { NAME } from './name';
@@ -226,14 +227,12 @@ async function mainPainter(nameEl: HTMLCanvasElement, fxEl: HTMLCanvasElement, e
       const tick = () => {
         if (engine?.frame(clock())) frame = requestAnimationFrame(tick);
       };
-      // As in the worker: start the clock two frames after the engine's warm-up.
-      frame = requestAnimationFrame(() => {
-        frame = requestAnimationFrame(() => {
-          if (!engine) return;
-          startAt = performance.timeOrigin + performance.now();
-          emit({ type: 'start', id, startAt });
-          tick();
-        });
+      // As in the worker: start the clock once frames flow smoothly after the warm-up.
+      whenSmooth(requestAnimationFrame, (handle) => { frame = handle; }, () => {
+        if (!engine) return;
+        startAt = performance.timeOrigin + performance.now();
+        emit({ type: 'start', id, startAt });
+        tick();
       });
     },
     finish: () => engine?.finish(clock()),
@@ -256,7 +255,7 @@ export function mountInk(root: HTMLElement, seam: () => number): Ink {
   const debug = new URLSearchParams(location.search).has('debug');
   let painter: Painter | Promise<Painter> | null = null;
   let id = 0;
-  let current: { id: number; kind: InkKind; startAt: number; parts: Animation[]; dry: boolean } | null = null;
+  let current: { id: number; kind: InkKind; startAt: number; asked: number; parts: Animation[]; dry: boolean } | null = null;
 
   const real = () => [...root.querySelectorAll<HTMLElement>('.hero__title, .hero__glow, .hero__kana')];
   const seal = root.querySelector<HTMLElement>('[data-hero-seal]');
@@ -266,6 +265,7 @@ export function mountInk(root: HTMLElement, seam: () => number): Ink {
   function onEvent(e: FromWorker) {
     if (!current || e.id !== current.id) return;
     if (e.type === 'start') {
+      if (debug) console.info(`ink: started ${Math.round(e.startAt - current.asked)} ms after play`);
       current.startAt = e.startAt;
       current.parts = scheduleParts(current.kind, e.startAt);
     } else if (e.type === 'dry') handOver();
@@ -336,7 +336,7 @@ export function mountInk(root: HTMLElement, seam: () => number): Ink {
     const p = await getPainter();
     if (mine !== id) return;
     placeName(layout);
-    current = { id: mine, kind, startAt: 0, parts: [], dry: false };
+    current = { id: mine, kind, startAt: 0, asked: performance.timeOrigin + performance.now(), parts: [], dry: false };
     html.dataset.ink = 'playing';
     p.play(mine, { kind, quality, seed: 20261221 + mine, layout, name: glyphs.name, kana: glyphs.kana, seam: seam() });
     if (kind === 'full') {

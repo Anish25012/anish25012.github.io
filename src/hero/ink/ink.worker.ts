@@ -1,4 +1,5 @@
 import { createEngine, type Engine, type EngineEvent, type EngineSetup } from './engine';
+import { whenSmooth } from './smoothly';
 import type { Ctx2D } from './types';
 
 /**
@@ -73,16 +74,15 @@ scope.onmessage = (event: MessageEvent<ToWorker>) => {
       (w, h) => new OffscreenCanvas(w, h),
       (e) => scope.postMessage({ ...e, id } satisfies FromWorker),
     );
-    // The engine has drawn everything once (its warm-up); the GPU compiles for that when
-    // the frame is shown, so the clock starts two frames on, after that stall.
-    pending = nextFrame(() => {
-      pending = nextFrame(() => {
-        pending = 0;
-        if (!engine || playing !== id) return;
-        startAt = performance.timeOrigin + performance.now();
-        scope.postMessage({ type: 'start', id, startAt });
-        tick();
-      });
+    // The engine has drawn everything once (its warm-up), and the page is still painting
+    // its stills: the GPU works through both for a few hundred ms. The drop waits for
+    // frames to flow smoothly again, so it starts on a ready frame (smoothly.ts).
+    whenSmooth(nextFrame, (handle) => { pending = handle; }, () => {
+      pending = 0;
+      if (!engine || playing !== id) return;
+      startAt = performance.timeOrigin + performance.now();
+      scope.postMessage({ type: 'start', id, startAt });
+      tick();
     });
   } else if (message.type === 'finish' && engine && message.id === playing) {
     engine.finish(performance.timeOrigin + performance.now() - startAt);
