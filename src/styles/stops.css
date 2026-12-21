@@ -17,6 +17,11 @@ html[data-stops] main > [data-world] {
   display: contents;
 }
 
+html[data-stops-init] [data-stop],
+html[data-stops-init] [data-stop] * {
+  transition: none !important;
+}
+
 html[data-stops] [data-stop]:not([data-hero]) {
   position: fixed;
   inset: 0;
@@ -38,6 +43,8 @@ html[data-stops] [data-stop] :is([data-stop-title], [data-stop-anchor]) {
   position: absolute;
   left: 0;
   top: 0;
+  /* (Skills and contact scale down from here to fit shorter screens: see stops.ts.) */
+  transform-origin: 0 0;
   will-change: transform;
 }
 

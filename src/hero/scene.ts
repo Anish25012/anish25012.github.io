@@ -36,6 +36,7 @@ import { createTerrain, type GroundTextures } from './terrain';
 import type { IUniform } from 'three';
 import { createSharedUniforms } from './uniforms';
 import { createWater } from './water';
+import { compileFrame } from './warmup';
 
 const BASE = '/hero';
 
@@ -130,7 +131,12 @@ function materialsOf(root: Object3D): Material[] {
 export async function createHeroScene(
   canvas: HTMLCanvasElement,
   seam: IUniform<number>,
-  settings: TierSettings,
+  /**
+   * The tier's settings and the canvas's context (opened with HERO_GL_ATTRIBUTES), once
+   * main.ts has chosen the tier. The downloads start before this resolves; it rejects
+   * if the device turns out to need the stills instead.
+   */
+  ready: Promise<{ settings: TierSettings; context: WebGL2RenderingContext | null }>,
 ): Promise<HeroScene> {
   const shared = createSharedUniforms(seam);
   const debug = new URLSearchParams(location.search).has('debug');
@@ -138,25 +144,13 @@ export async function createHeroScene(
   const timing: string[] = [];
   if (debug) Object.assign(window, { heroTiming: timing });
   const mark = (label: string) => { if (debug) timing.push(`${label} at ${Math.round(performance.now() - t0)} ms`); };
-  const renderer = new WebGLRenderer({
-    canvas,
-    antialias: false,
-    powerPreference: 'high-performance',
-    stencil: false,
-    depth: true,
-  });
-  renderer.outputColorSpace = SRGBColorSpace;
-  renderer.toneMapping = NoToneMapping; // tone mapping happens in post
-  renderer.shadowMap.type = PCFShadowMap;
-  prepareDayNightChunks(ShaderChunk as unknown as Record<string, string>);
 
   const textures = new TextureLoader();
   const hdr = new HDRLoader();
   const gltf = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
 
   const skyInfo = fetch(`${BASE}/sky/sky.json`).then((r) => r.json() as Promise<{ day: SkyCrop; night: SkyCrop }>);
-  const [crops, dayTex, nightTex, dayEnv, nightEnv, rock, grass, tree, pier, lantern, rocks, shrub, crag] =
-    await Promise.all([
+  const assets = Promise.all([
       skyInfo,
       loadTexture(textures, `${BASE}/sky/day.jpg`),
       loadTexture(textures, `${BASE}/sky/night.jpg`),
@@ -172,6 +166,26 @@ export async function createHeroScene(
       gltf.loadAsync(`${BASE}/models/mountainside.glb`),
     ]);
 
+  // (A rejected `ready` leaves the downloads unused: don't report them as unhandled.)
+  assets.catch(() => undefined);
+  // The renderer waits for the tier (chosen once the stills are on screen, see main.ts);
+  // the downloads above are already under way.
+  const { settings, context } = await ready;
+  const renderer = new WebGLRenderer({
+    canvas,
+    context: context ?? undefined,
+    antialias: false,
+    powerPreference: 'high-performance',
+    stencil: false,
+    depth: true,
+  });
+  renderer.outputColorSpace = SRGBColorSpace;
+  renderer.toneMapping = NoToneMapping; // tone mapping happens in post
+  renderer.shadowMap.type = PCFShadowMap;
+  prepareDayNightChunks(ShaderChunk as unknown as Record<string, string>);
+  mark('renderer ready');
+
+  const [crops, dayTex, nightTex, dayEnv, nightEnv, rock, grass, tree, pier, lantern, rocks, shrub, crag] = await assets;
   mark('assets loaded');
   const scene = new Scene();
   const camera = new PerspectiveCamera(LAYOUT.camera.fov, 1, 0.5, 4000);
@@ -355,7 +369,7 @@ export async function createHeroScene(
   applySettings(settings);
   // Compile every shader now, so the first seconds on screen don't stutter.
   mark('settings applied');
-  await renderer.compileAsync(scene, camera);
+  await compileFrame(renderer, post.composer, scene, camera);
   mark('shaders compiled');
   // Inspect the scene from the console with ?debug.
 

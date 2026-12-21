@@ -47,6 +47,7 @@ import { createPaperCrane } from './crane';
 import { createSamplePapers, PAPER_COUNT } from './papers';
 import { createSoundRibbon } from './ribbon';
 import { createLanternRow, createStreamers, STREAMER_COUNT } from './streamers';
+import { compileFrame } from '../hero/warmup';
 
 /**
  * The sakura world the hero slices open onto: a grove you travel through as the
@@ -810,8 +811,30 @@ export async function createWorld(res: HeroResources, settings: TierSettings, op
     });
   }
 
+  /** Everything that can show, shown: the lanterns lit and every companion out, since
+   *  their flames, glows and paper only draw (and compile) once visible. */
+  function showAll() {
+    places.forEach((p) => p.lantern.setOpen(1));
+    crane.setOpacity(1);
+    crane.pose(1, 0);
+    ribbon.update({ head: 1, tail: 0, seconds: 0, night: 1, opacity: 1 });
+    papers.setOpacity(1);
+    streamers.update({ heads: new Array<number>(STREAMER_COUNT).fill(0.6), seconds: 0, night: 1, opacity: 1 });
+    for (let i = 0; i < approach.count; i++) approach.setLit(i, 1);
+  }
+  function restoreAll() {
+    places.forEach((p) => p.lantern.setOpen(p.open));
+    approachLit.forEach((lit, i) => approach.setLit(i, lit));
+    hideCompanions();
+  }
+
   applySettings(settings);
-  await renderer.compileAsync(scene, camera);
+  // Every shader the world's frames use, compiled in the background (see compileFrame):
+  // the world loads while the hero is showing, and must not freeze it.
+  showAll();
+  const compiled = compileFrame(renderer, post.composer, scene, camera);
+  restoreAll();
+  await compiled;
 
   return {
     camera,
@@ -868,19 +891,10 @@ export async function createWorld(res: HeroResources, settings: TierSettings, op
       return hit;
     },
     precompile() {
-      // Every material in the scene, seen or not: otherwise the props further down the
-      // path compile their shaders mid-flight, the first time they come into view.
-      // Drawn once from every stop through the real post chain (compile() alone builds the
-      // variants for drawing straight to the screen, which the chain doesn't use), with
-      // the lanterns lit, since their flames and glows only show once lit.
-      places.forEach((p) => p.lantern.setOpen(1));
-      crane.setOpacity(1);
-      crane.pose(1, 0);
-      ribbon.update({ head: 1, tail: 0, seconds: 0, night: 1, opacity: 1 });
-      papers.setOpacity(1);
-      streamers.update({ heads: new Array<number>(STREAMER_COUNT).fill(0.6), seconds: 0, night: 1, opacity: 1 });
-      for (let i = 0; i < approach.count; i++) approach.setLit(i, 1);
-      renderer.compile(scene, camera);
+      // The shaders are compiled by now (createWorld waits for compileFrame). This draws
+      // once from every stop through the real post chain, everything showing, to catch
+      // anything left (shadow maps) and fill the chain's buffers before the first flight.
+      showAll();
       for (let t = 0; t < STATIONS.length; t++) {
         const pose = viewAt({ t, lateral: 0 });
         camera.position.copy(pose.position);
@@ -889,9 +903,7 @@ export async function createWorld(res: HeroResources, settings: TierSettings, op
       }
       camera.position.copy(eased.position);
       camera.lookAt(eased.target);
-      places.forEach((p) => p.lantern.setOpen(p.open));
-      approachLit.forEach((lit, i) => approach.setLit(i, lit));
-      hideCompanions();
+      restoreAll();
     },
     beginTransition(kind, fromStation) {
       hideCompanions();

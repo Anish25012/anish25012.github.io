@@ -1,5 +1,5 @@
 import { createDayNight, type DayNight } from './daynight';
-import { chooseTier, readDeviceInfo, TIER_SETTINGS, tierFromUrl } from './quality';
+import { chooseTier, HERO_GL_ATTRIBUTES, readDeviceInfo, TIER_SETTINGS, tierFromUrl } from './quality';
 import { createSeamUniform, type Tier } from './types';
 
 /**
@@ -11,8 +11,17 @@ import { createSeamUniform, type Tier } from './types';
  */
 export function mountHero(root: HTMLElement, onModeChange?: (mode: DayNight['mode']) => void): DayNight {
   const canvas = root.querySelector<HTMLCanvasElement>('[data-hero-canvas]');
-  let tier: Tier = canvas ? chooseTier(readDeviceInfo(), tierFromUrl(location.search)) : 'fallback';
-  root.dataset.tier = tier;
+  // The tier is settled at once only where no GPU check is needed: no canvas, the stills
+  // asked for (?quality=static), or data saver. Otherwise it is chosen once the stills
+  // are on screen (below), since the check opens a WebGL context, which blocks the page
+  // for ~0.15-0.6 s.
+  const override = tierFromUrl(location.search);
+  const saveData = !!(navigator as Navigator & { connection?: { saveData?: boolean } }).connection?.saveData;
+  let tier: Tier = 'full';
+  if (!canvas || override === 'fallback' || (saveData && !override)) {
+    tier = 'fallback';
+    root.dataset.tier = tier;
+  }
 
   // Only the seam lives here; the scene wraps it in its shared uniforms once three loads.
   const seam = createSeamUniform();
@@ -57,9 +66,29 @@ export function mountHero(root: HTMLElement, onModeChange?: (mode: DayNight['mod
     root.dataset.tier = tier;
   };
 
-  // Load the scene code only when it will be used, so the fallback stays light.
+  // The stills on screen: decoded, then one frame drawn with them.
+  const stills = [...root.querySelectorAll<HTMLImageElement>('.hero__fallback img')];
+  const stillsShown = Promise.all(stills.map((img) => img.decode().catch(() => undefined)))
+    .then(() => new Promise<void>((done) => requestAnimationFrame(() => setTimeout(done, 0))));
+
+  // Once the stills are on screen: the hero's own context, read for the tier, then
+  // handed to the scene's renderer (one context, not a throwaway one as well).
+  const ready = stillsShown.then(() => {
+    let gl: WebGL2RenderingContext | null = null;
+    try { gl = canvas.getContext('webgl2', HERO_GL_ATTRIBUTES); } catch { gl = null; }
+    tier = chooseTier(readDeviceInfo(window, gl), override);
+    root.dataset.tier = tier;
+    if (tier === 'fallback') {
+      try { gl?.getExtension('WEBGL_lose_context')?.loseContext(); } catch { /* nothing to free */ }
+      throw new Error('This device shows the stills (no WebGL2, or a software renderer).');
+    }
+    return { settings: TIER_SETTINGS[tier], context: gl };
+  });
+
+  // Load the scene code only when it will be used, so the fallback stays light. Its
+  // downloads start at once, while the stills are going up.
   import('./scene')
-    .then(({ createHeroScene }) => createHeroScene(canvas, seam, TIER_SETTINGS[tier as 'full' | 'lite']))
+    .then(({ createHeroScene }) => createHeroScene(canvas, seam, ready))
     .then(async (hero) => {
       const { runStage } = await import('../world/stage');
       runStage({

@@ -137,6 +137,7 @@ export interface WorldPostOptions {
 }
 
 export interface WorldPost {
+  composer: EffectComposer;
   atmosphere: AtmosphereEffect;
   /** Per frame: 0 by day to 1 by night, and where the camera is looking. */
   update(night: number, focusDistance: number): void;
@@ -214,6 +215,7 @@ export function createWorldPost(options: WorldPostOptions): WorldPost {
   let frame = 0;
 
   return {
+    composer,
     atmosphere,
     update(night, focusDistance) {
       // The shafts follow the sun by day and the moon (much fainter) by night.

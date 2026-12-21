@@ -200,6 +200,24 @@ describe('readDeviceInfo', () => {
     expect(loseContext).toHaveBeenCalledTimes(1);
   });
 
+  it('reads a context it is given, and keeps it (the hero renders with it)', () => {
+    const loseContext = vi.fn();
+    const gl = {
+      RENDERER: 1,
+      getParameter: () => 'NVIDIA GeForce',
+      getExtension: (name: string) => (name === 'WEBGL_lose_context' ? { loseContext } : null),
+    } as unknown as WebGL2RenderingContext;
+    const createElement = vi.fn();
+    const win = { document: { createElement }, navigator: {} } as unknown as Window;
+
+    expect(readDeviceInfo(win, gl)).toMatchObject({ webgl2: true, renderer: 'NVIDIA GeForce' });
+    expect(createElement).not.toHaveBeenCalled();
+    expect(loseContext).not.toHaveBeenCalled();
+    // A canvas with no WebGL2 gives null: no WebGL2, and no throwaway context either.
+    expect(readDeviceInfo(win, null)).toMatchObject({ webgl2: false, renderer: '' });
+    expect(createElement).not.toHaveBeenCalled();
+  });
+
   it('keeps available facts when a browser blocks other probes', () => {
     const win = {
       get document() { throw new Error('Blocked'); },

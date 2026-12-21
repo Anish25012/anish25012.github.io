@@ -83,7 +83,13 @@ const smooth = (v: number) => { const k = clamp(v, 0, 1); return k * k * (3 - 2 
 export function mountStops(hero: HTMLElement, host: StopsHost, options: { reducedMotion(): boolean; night(): boolean }): Stops {
   const html = document.documentElement;
   const phone = matchMedia('(max-width: 700px)');
+  // The stops go from the plain page to hidden overlays at once: without data-stops-init
+  // their opacity would fade from 1 to 0 over the hero (a flash of plaques and slips on
+  // the first load, as the main thread was busy and the fade played out on its own).
+  html.dataset.stopsInit = '';
   html.dataset.stops = '';
+  void html.offsetWidth;
+  requestAnimationFrame(() => requestAnimationFrame(() => delete html.dataset.stopsInit));
 
   const stops: Stop[] = [hero, ...document.querySelectorAll<HTMLElement>('main [data-stop], body > [data-stop]')].map((el, i) => {
     const title = el.querySelector<HTMLElement>('[data-chapter]');
@@ -398,10 +404,8 @@ export function mountStops(hero: HTMLElement, host: StopsHost, options: { reduce
           y = clamp(a && a.ahead ? a.y - sh * 0.4 : (vh - sh) / 2, ty + th + 8, Math.max(ty + th + 8, vh - sh - 76));
         }
         if (title) title.style.transform = `translate3d(${Math.round(tx)}px, ${Math.round(ty)}px, 0)`;
-        if (box) {
-          box.style.transformOrigin = '0 0';
-          box.style.transform = `translate3d(${Math.round(x)}px, ${Math.round(y)}px, 0)${k < 1 ? ` scale(${k.toFixed(3)})` : ''}`;
-        }
+        // (Scaled from the top left: transform-origin is set in stops.css.)
+        if (box) box.style.transform = `translate3d(${Math.round(x)}px, ${Math.round(y)}px, 0)${k < 1 ? ` scale(${k.toFixed(3)})` : ''}`;
       });
     },
 

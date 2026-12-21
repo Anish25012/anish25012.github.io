@@ -46,11 +46,28 @@ function smallTouchScreen(win: Window): boolean {
 }
 
 /** Probe once at start-up and release the temporary context for the hero. */
-export function readDeviceInfo(win: Window = globalThis.window): DeviceInfo {
+/** The hero's WebGL context attributes: the scene's renderer is handed this same context. */
+export const HERO_GL_ATTRIBUTES: WebGLContextAttributes = {
+  alpha: false,
+  depth: true,
+  stencil: false,
+  antialias: false,
+  premultipliedAlpha: true,
+  preserveDrawingBuffer: false,
+  powerPreference: 'high-performance',
+  failIfMajorPerformanceCaveat: false,
+};
+
+/**
+ * Reads what the tier choice needs. Pass the hero's own context (opened with
+ * HERO_GL_ATTRIBUTES) to read the GPU from it: a throwaway context costs ~140 ms to
+ * create on the first load, before anything paints. Without one, a throwaway is made.
+ */
+export function readDeviceInfo(win: Window = globalThis.window, context?: WebGL2RenderingContext | null): DeviceInfo {
   const nav: NavigatorWithHints | undefined = probe(() => win.navigator);
-  const gl = probe(() => win.document.createElement('canvas').getContext('webgl2'));
+  const gl = context !== undefined ? context : probe(() => win.document.createElement('canvas').getContext('webgl2'));
   const renderer = gl ? readRenderer(gl) : '';
-  if (gl) probe(() => gl.getExtension('WEBGL_lose_context')?.loseContext());
+  if (gl && context === undefined) probe(() => gl.getExtension('WEBGL_lose_context')?.loseContext());
 
   return {
     webgl2: !!gl,

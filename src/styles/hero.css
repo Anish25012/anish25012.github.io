@@ -541,10 +541,9 @@ main {
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  .hero__canvas {
-    transition: opacity 800ms ease-out;
-  }
-
+  /* Only the stills fade: the canvas, already drawn when data-ready is set, shows at
+     once underneath them. (Fading both at once dipped the picture through the dark
+     page behind, half of each over it, a dull purple moment on every first load.) */
   .hero__fallback {
     transition: opacity 900ms ease-out, visibility 0s linear 900ms;
   }
