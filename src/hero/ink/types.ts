@@ -45,6 +45,10 @@ export interface InkLook {
   rim: string | null;
   /** The gold of the sheen that runs along the letters (CSS colour). */
   gold: string;
+  /** Liquid gold: the shade under the strokes and along their lower edges (CSS colour). */
+  deep?: string;
+  /** Liquid gold: the brightest highlight, on wet ink and in the shine (CSS colour). */
+  shine?: string;
 }
 
 /** A seeded random number generator, 0 <= n < 1. */

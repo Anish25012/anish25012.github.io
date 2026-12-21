@@ -153,8 +153,9 @@ function bead(c: Ctx2D, f: Frame, look: InkLook, light: number, alpha: number,
   c.restore();
 }
 
-const FALL = 260;
-const BLOOM = 340;
+// The drop falls and blooms quickly, leaving the brush most of the show (timing.ts).
+const FALL = 210;
+const BLOOM = 260;
 const LINGER = 1600;
 
 function makeDrop(f: Frame, at: Pt, size: number, rng: Rng): Paint {

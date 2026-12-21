@@ -1,6 +1,6 @@
 import type { EngineEvent, EngineSetup, InkGlyphs, InkLayout } from './engine';
 import { whenSmooth } from './smoothly';
-import { FULL, HAND_OVER, QUICK, type InkKind } from './timing';
+import { FULL, QUICK, REVEAL_EASE_CSS, type InkKind } from './timing';
 import type { FromWorker, ToWorker } from './ink.worker';
 import { NAME } from './name';
 import type { InkQuality } from './types';
@@ -125,8 +125,25 @@ async function renderGlyphs(root: HTMLElement, box: InkLayout['box'], dpr: numbe
 }
 
 /** Where everything goes: the name's canvas box, the drop, the sweeps (CSS px of the hero). */
+/**
+ * Where the reveal's wipe runs, in viewport px: from just left of the name and katakana
+ * to just right of them. Also how far the shine leads its edge.
+ */
+function revealSpan(root: HTMLElement) {
+  const title = root.querySelector<HTMLElement>('[data-ink-name]')!;
+  const kana = root.querySelector<HTMLElement>('[data-kana]')!;
+  const boxes = [title, kana].map((el) => el.getBoundingClientRect());
+  const em = parseFloat(getComputedStyle(title).fontSize);
+  return {
+    from: Math.min(...boxes.map((b) => b.left)) - em * 0.2,
+    to: Math.max(...boxes.map((b) => b.right)) + em * 0.2,
+    lead: em * 0.12,
+  };
+}
+
 function measure(root: HTMLElement): InkLayout {
   const origin = root.getBoundingClientRect();
+  const span = revealSpan(root);
   const title = root.querySelector<HTMLElement>('[data-ink-name]')!.getBoundingClientRect();
   const kana = root.querySelector<HTMLElement>('[data-kana]')!.getBoundingClientRect();
   const em = title.height;
@@ -163,6 +180,7 @@ function measure(root: HTMLElement): InkLayout {
       { x: right + em * 0.6, y: midY - em * 0.15 },
     ],
     quickWidth: em * 1.35,
+    reveal: { from: span.from - origin.left, to: span.to - origin.left, lead: span.lead },
   };
 }
 
@@ -283,6 +301,8 @@ export function mountInk(root: HTMLElement, seam: () => number): Ink {
       if (debug) console.info(`ink: started ${Math.round(e.startAt - current.asked)} ms after play`);
       current.startAt = e.startAt;
       current.parts = scheduleParts(current.kind, e.startAt);
+      const T = current.kind === 'full' ? FULL : QUICK;
+      handOver(Math.max(0, e.startAt + T.reveal[0] - (performance.timeOrigin + performance.now())));
     } else if (e.type === 'dry') handOver();
     else if (e.type === 'idle') {
       if (debug) console.info(`ink: ${current.kind}, ${e.frames} frames, worst gap ${e.worst} ms at ${e.worstAt} ms, slowest draw ${e.drawMs} ms (${quality})`);
@@ -296,20 +316,20 @@ export function mountInk(root: HTMLElement, seam: () => number): Ink {
   };
 
   /**
-   * The show's last beat: the dry brush ink soaks into the type, one hard edge wiping left
-   * to right across the name and the katakana (HAND_OVER ms): left of it the serif lockup,
-   * right of it the brush canvas, never both. Then a gold-leaf sheen runs the same way.
+   * The show's last beat: a bright shine sweeps left to right across the dried gold and the
+   * serif name appears right behind the light. One hard edge wipes across the name and the
+   * katakana (FULL.reveal): left of it the serif lockup, lit by its own sheen just behind
+   * the edge; right of it the gold on the canvas, whose shine (engine.ts) runs the same way
+   * on the same clock and easing. `delay` is ms from now.
    */
-  function handOver() {
+  function handOver(delay = 0) {
     if (!current || current.dry) return;
     current.dry = true;
-    const quick: KeyframeAnimationOptions = { duration: HAND_OVER, easing: 'cubic-bezier(0.45, 0, 0.55, 1)', fill: 'both' };
-    const title = root.querySelector<HTMLElement>('[data-ink-name]')!;
-    const kana = root.querySelector<HTMLElement>('[data-kana]')!;
-    const boxes = [title, kana].map((el) => el.getBoundingClientRect());
-    const pad = parseFloat(getComputedStyle(title).fontSize) * 0.2;
-    const from = Math.min(...boxes.map((b) => b.left)) - pad;
-    const to = Math.max(...boxes.map((b) => b.right)) + pad;
+    const T = current.kind === 'full' ? FULL : QUICK;
+    const timing: KeyframeAnimationOptions = {
+      duration: T.reveal[1] - T.reveal[0], delay, easing: REVEAL_EASE_CSS, fill: 'both',
+    };
+    const { from, to, lead } = revealSpan(root);
     // Polygons reaching far past the element, cut at screen x (in the element's own px).
     const F = 10000;
     const keep = (x: number) => `polygon(${-F}px ${-F}px, ${x}px ${-F}px, ${x}px ${F}px, ${-F}px ${F}px)`;
@@ -319,13 +339,32 @@ export function mountInk(root: HTMLElement, seam: () => number): Ink {
       current.parts.push(el.animate([
         { opacity: 1, clipPath: keep(from - left) },
         { opacity: 1, clipPath: keep(to - left) },
-      ], quick));
+      ], timing));
     }
+    // The serif's wide gold glow spreads past its letters, so the wipe's edge would cut it
+    // in a straight line (it read as the edge of a box). Hold it off while the edge runs,
+    // so only the letters change, then let it bloom as the shine leaves (--glow, hero.css).
+    const wipe = T.reveal[1] - T.reveal[0];
+    const bloom = 450;
+    current.parts.push(root.animate([
+      { '--glow': 0 },
+      { '--glow': 0, offset: wipe / (wipe + bloom), easing: 'cubic-bezier(0.3, 0, 0.3, 1)' },
+      { '--glow': 1 },
+    ], { duration: wipe + bloom, delay, fill: 'both' }));
     const left = nameCanvas!.getBoundingClientRect().left;
-    current.parts.push(nameCanvas!.animate([{ clipPath: drop(from - left) }, { clipPath: drop(to - left) }], quick));
+    current.parts.push(nameCanvas!.animate([{ clipPath: drop(from - left) }, { clipPath: drop(to - left) }], timing));
     if (sheen) {
-      current.parts.push(sheen.animate([{ backgroundPosition: '130% 0' }, { backgroundPosition: '-30% 0' }], {
-        duration: 1100, delay: HAND_OVER, easing: 'cubic-bezier(0.45, 0, 0.3, 1)', fill: 'both',
+      // The sheen's band is drawn at the middle of a background 2.6 times the element's
+      // width (hero.css): place that middle on the shine's centre, edge + lead.
+      const box = sheen.getBoundingClientRect();
+      const at = (x: number) => `${x + lead - box.left - 1.3 * box.width}px 0`;
+      current.parts.push(sheen.animate([
+        { backgroundPosition: at(from) },
+        { backgroundPosition: at(to) },
+      ], timing));
+      // Once past the name, the light fades rather than resting on its last letters.
+      current.parts.push(sheen.animate([{ opacity: 1 }, { opacity: 0 }], {
+        duration: 300, delay: delay + (T.reveal[1] - T.reveal[0]) - 120, fill: 'both',
       }));
     }
   }

@@ -1,14 +1,15 @@
 import { createInkFx, type InkFx } from './fx';
 import { strokesFromMask, type GlyphMask } from './strokes';
 import { createWriter, type Writer } from './writer';
-import { FULL, QUICK, type InkKind } from './timing';
+import { FULL, QUICK, REVEAL_EASE, cubicBezier, type InkKind } from './timing';
 import type { Ctx2D, InkLook, InkQuality, MakeCanvas, Pt } from './types';
 
 export type { InkKind } from './timing';
 
 /**
  * The ink animation's engine: one clock drives the drop, bloom, splash and sweep (fx.ts),
- * the brush writing the name and its katakana (writer.ts), the drying and the gold sheen.
+ * the brush painting the name and its katakana in liquid gold (writer.ts), its drying,
+ * and the shine that sweeps across it as the serif name is revealed behind the light.
  * It runs in a Web Worker (ink.worker.ts) where it can, so the page's busy first seconds
  * can't make it stutter, and on the main thread otherwise (sequence.ts). Everything is a
  * function of the time since the start, so late or dropped frames never change the show.
@@ -33,6 +34,12 @@ export interface InkLayout {
   /** The quick version's sweep, along the name. */
   quickSweep: Pt[];
   quickWidth: number;
+  /**
+   * The reveal (hero CSS px): the page's wipe runs from `from` to `to` (sequence.ts), and
+   * the shine's centre runs `lead` px ahead of it, so the serif name appears just behind
+   * the light.
+   */
+  reveal: { from: number; to: number; lead: number };
 }
 
 /** The glyphs, drawn opaque on transparency at the name canvas's pixel size. */
@@ -63,17 +70,14 @@ export type EngineEvent = { type: 'dry' } | { type: 'idle'; frames: number; wors
 
 export const DAY: InkLook = { ink: '#16100d', wet: '#2e2420', rim: null, gold: '#d9ae4a' };
 export const NIGHT: InkLook = { ink: '#24150f', wet: '#3d2b22', rim: '#ffcd82', gold: '#ffbe5c' };
-/** The name's ink at night: warm cream, as the settled letters (hero.css), lantern-lit. */
-export const NAME_NIGHT: InkLook = { ink: '#f7ecd9', wet: '#fffaf0', rim: '#ffcf8a', gold: '#ffd27a' };
+/** The name's liquid gold by day: deep enough to read against the pale sky. */
+export const GOLD_DAY: InkLook = { ink: '#86591a', wet: '#e3a933', rim: null, gold: '#ffd98a', deep: '#2a1904', shine: '#fff6d8' };
+/** The name's liquid gold at night: brighter, and lantern-lit. */
+export const GOLD_NIGHT: InkLook = { ink: '#a87a30', wet: '#ffcf5e', rim: '#ffcf8a', gold: '#ffe6a6', deep: '#1c0e03', shine: '#fffaf0' };
 
 const clamp01 = (x: number) => Math.min(1, Math.max(0, x));
-/** A fixed pseudo-random 0..1 from a number, so the same strokes always fleck the same way. */
-const seededFlick = (n: number) => {
-  const s = Math.sin(n * 12.9898) * 43758.5453;
-  return s - Math.floor(s);
-};
 const span = (now: number, [a, b]: readonly [number, number]) => clamp01((now - a) / (b - a));
-const easeInOut = (t: number) => (t < 0.5 ? 2 * t * t : 1 - (-2 * t + 2) ** 2 / 2);
+const revealEase = cubicBezier(...REVEAL_EASE);
 
 export interface Engine {
   /** Draws the frame at `now` (ms after the start). Returns false once there is nothing left to draw. */
@@ -123,6 +127,7 @@ export function createEngine(setup: EngineSetup, canvases: EngineCanvases, makeC
   }
 
   let finishedAt: number | null = null;
+  let skipped = false;
   let dried = false;
   let last = -Infinity;
   let lastName = 0;
@@ -172,8 +177,8 @@ export function createEngine(setup: EngineSetup, canvases: EngineCanvases, makeC
       { progress: 1, wet: 0, sheen: null, light: 1, split: splitFor() },
     ];
     for (const state of states) {
-      nameWriter.draw(scratch[0].ctx, state, DAY);
-      kanaWriter.draw(scratch[1].ctx, state, DAY);
+      nameWriter.draw(scratch[0].ctx, state, GOLD_DAY);
+      kanaWriter.draw(scratch[1].ctx, state, GOLD_DAY);
       nameAccCtx.drawImage(scratch[0].canvas, 0, 0);
       nameAccCtx.drawImage(scratch[1].canvas, 0, 0);
     }
@@ -192,23 +197,15 @@ export function createEngine(setup: EngineSetup, canvases: EngineCanvases, makeC
   const splitFor = () => ({
     x: (seam * layout.width - box.left) * dpr,
     soft: layout.width * 0.12 * dpr,
-    day: DAY,
-    night: NAME_NIGHT,
+    day: GOLD_DAY,
+    night: GOLD_NIGHT,
   });
   // The effects use one look: the night's (lantern light on the ink) if any of the scene is night.
   const fxLook = () => (seam >= 1 ? DAY : NIGHT);
   const fxLight = () => (seam >= 1 ? 0 : 1);
 
-  /**
-   * Ink flecks off the name's strokes as they end (a few, from the strongest flicks: more
-   * look like dirt on the picture), and petals scattering from the moving brush.
-   */
-  function spray(writer: Writer, from: number, to: number, now: number, flecks: boolean) {
-    for (const f of flecks ? writer.flicks(from, to) : []) {
-      if (f.strength > 0.45 && seededFlick(f.x + f.y) < (lite ? 0.25 : 0.5)) {
-        fx.flecks(toHero(f.x, f.y), { x: f.dx, y: f.dy }, now, f.strength * 0.6);
-      }
-    }
+  /** Petals scattering from the moving brush (the gold's own flecks are the writer's). */
+  function spray(writer: Writer, to: number, now: number) {
     const tip = writer.tip(to);
     if (tip && now - petalClock > (lite ? 120 : 45)) {
       petalClock = now;
@@ -221,8 +218,12 @@ export function createEngine(setup: EngineSetup, canvases: EngineCanvases, makeC
   function drawName(now: number) {
     const done = finishedAt !== null;
     const wet = done ? 0 : 1 - span(now, T.dry);
-    const sheenK = done ? 1 : span(now, T.sheen);
-    const sheen = sheenK > 0 && sheenK < 1 ? -0.2 + 1.4 * easeInOut(sheenK) : null;
+    // The shine runs with the page's wipe (sequence.ts), a little ahead of its edge.
+    const revealK = skipped ? 1 : span(now, T.reveal);
+    const { from, to, lead } = layout.reveal;
+    const sheen = revealK > 0 && revealK < 1
+      ? ((from + (to - from) * revealEase(revealK) + lead - box.left) * dpr) / Math.round(box.width * dpr)
+      : null;
     const split = splitFor();
     const light = fxLight();
     let nameP = 1;
@@ -230,8 +231,8 @@ export function createEngine(setup: EngineSetup, canvases: EngineCanvases, makeC
     if (full && !done) {
       nameP = span(now, FULL.name);
       kanaP = span(now, FULL.kana);
-      if (nameP > lastName) spray(nameWriter, lastName, nameP, now, true);
-      if (kanaP > lastKana) spray(kanaWriter, lastKana, kanaP, now, false);
+      if (nameP > lastName) spray(nameWriter, nameP, now);
+      if (kanaP > lastKana) spray(kanaWriter, kanaP, now);
     }
     lastName = nameP;
     lastKana = kanaP;
@@ -288,20 +289,22 @@ export function createEngine(setup: EngineSetup, canvases: EngineCanvases, makeC
       canvases.fx.setTransform(layout.fxScale, 0, 0, layout.fxScale, 0, 0);
       fx.draw(canvases.fx, now, fxLook(), fxLight());
       drawMs = Math.max(drawMs, performance.now() - began);
-      if (!dried && (finishedAt !== null || now >= T.handOver)) {
+      if (!dried && (finishedAt !== null || now >= T.reveal[0])) {
         dried = true;
         emit({ type: 'dry' });
       }
       if (!dried) return true;
       if (finishedAt === null && now >= T.settle) {
         finishedAt = now;
-        fx.fadeAll(now, full ? 900 : 500);
+        fx.fadeAll(now, full ? 600 : 500);
       }
-      const busy = fx.busy(now);
+      // The canvas holds the gold right of the wipe's edge until the reveal is over.
+      const busy = fx.busy(now) || (!skipped && now < T.reveal[1] + 40);
       if (!busy) emit({ type: 'idle', frames, worst: Math.round(worst), worstAt: Math.round(worstAt), drawMs: Math.round(drawMs * 10) / 10 });
       return busy;
     },
     finish(now) {
+      skipped = true;
       if (finishedAt !== null) return;
       finishedAt = now;
       fx.fadeAll(now, 300);
