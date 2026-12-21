@@ -82,9 +82,17 @@ export function chooseTier(info: DeviceInfo, override?: Tier | null): Tier {
   return 'full';
 }
 
-/** Ignore unrecognised URL overrides so automatic selection still works. */
+/**
+ * The test switch: ?quality=full | lite | static (static is the plain page with no 3D).
+ * The older ?tier=full | lite | fallback still works. Anything unrecognised is ignored so
+ * the automatic choice still applies.
+ */
 export function tierFromUrl(search: string): Tier | null {
-  const tier = new URLSearchParams(search).get('tier');
+  const params = new URLSearchParams(search);
+  const quality = params.get('quality');
+  if (quality === 'static') return 'fallback';
+  if (quality === 'full' || quality === 'lite') return quality;
+  const tier = params.get('tier');
   return isTier(tier) ? tier : null;
 }
 

@@ -77,7 +77,15 @@ describe('tierFromUrl', () => {
     expect(tierFromUrl(`?mode=day&tier=${tier}&debug=1`)).toBe(tier);
   });
 
-  it.each(['', '?tier=ultra', '?tier=FULL', '?tier=', '?mode=lite'])('ignores "%s"', (search) => {
+  it.each([['full', 'full'], ['lite', 'lite'], ['static', 'fallback']] as const)('reads ?quality=%s as %s', (quality, tier) => {
+    expect(tierFromUrl(`?debug&quality=${quality}`)).toBe(tier);
+  });
+
+  it('prefers ?quality over ?tier', () => {
+    expect(tierFromUrl('?tier=full&quality=static')).toBe('fallback');
+  });
+
+  it.each(['', '?tier=ultra', '?tier=FULL', '?tier=', '?mode=lite', '?quality=fallback', '?quality=high'])('ignores "%s"', (search) => {
     expect(tierFromUrl(search)).toBeNull();
   });
 });
