@@ -48,3 +48,6 @@ export interface SharedUniforms {
 export function createSeamUniform(mode: Mode = 'split'): IUniform<number> {
   return { value: seamFor(mode) };
 }
+
+/** Thrown by the hero scene when the device turned out to need the stills: not an error. */
+export const STILLS = new Error('This device shows the still images.');

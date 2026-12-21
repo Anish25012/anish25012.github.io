@@ -37,6 +37,7 @@ import type { IUniform } from 'three';
 import { createSharedUniforms } from './uniforms';
 import { createWater } from './water';
 import { compileFrame } from './warmup';
+import { STILLS } from './types';
 
 const BASE = '/hero';
 
@@ -131,12 +132,10 @@ function materialsOf(root: Object3D): Material[] {
 export async function createHeroScene(
   canvas: HTMLCanvasElement,
   seam: IUniform<number>,
-  /**
-   * The tier's settings and the canvas's context (opened with HERO_GL_ATTRIBUTES), once
-   * main.ts has chosen the tier. The downloads start before this resolves; it rejects
-   * if the device turns out to need the stills instead.
-   */
-  ready: Promise<{ settings: TierSettings; context: WebGL2RenderingContext | null }>,
+  /** The tier's settings once main.ts has chosen it; null if the device needs the stills. */
+  plan: Promise<TierSettings | null>,
+  /** The canvas's context (opened with HERO_GL_ATTRIBUTES once the stills are up). */
+  contextReady: Promise<WebGL2RenderingContext | null>,
 ): Promise<HeroScene> {
   const shared = createSharedUniforms(seam);
   const debug = new URLSearchParams(location.search).has('debug');
@@ -148,6 +147,11 @@ export async function createHeroScene(
   const textures = new TextureLoader();
   const hdr = new HDRLoader();
   const gltf = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
+
+  // Nothing is downloaded until the tier is chosen (main.ts): a device that turns out to
+  // need the stills (no WebGL2, a software renderer) downloads none of the 3D.
+  const settings = await plan;
+  if (!settings) throw STILLS;
 
   const skyInfo = fetch(`${BASE}/sky/sky.json`).then((r) => r.json() as Promise<{ day: SkyCrop; night: SkyCrop }>);
   const assets = Promise.all([
@@ -166,11 +170,10 @@ export async function createHeroScene(
       gltf.loadAsync(`${BASE}/models/mountainside.glb`),
     ]);
 
-  // (A rejected `ready` leaves the downloads unused: don't report them as unhandled.)
-  assets.catch(() => undefined);
-  // The renderer waits for the tier (chosen once the stills are on screen, see main.ts);
-  // the downloads above are already under way.
-  const { settings, context } = await ready;
+  // The renderer is made while the downloads above run, once the stills are up.
+  const context = await contextReady;
+  // (No context after all, e.g. WebGL turned off for pages but not for workers: the stills.)
+  if (!context) throw STILLS;
   const renderer = new WebGLRenderer({
     canvas,
     context: context ?? undefined,

@@ -243,12 +243,12 @@ function instanceTree(source: Object3D, count: number, materials: Map<Material, 
 }
 
 /** Day and night cut-outs of the tree, for the far grove. */
-function renderCutouts(
+async function renderCutouts(
   renderer: HeroResources['renderer'],
   tree: Object3D,
   shared: ReturnType<typeof createSharedUniforms>,
   scene: Scene,
-): { day: Texture; night: Texture; aspect: number; height: number; base: number; targets: WebGLRenderTarget[] } {
+): Promise<{ day: Texture; night: Texture; aspect: number; height: number; base: number; targets: WebGLRenderTarget[] }> {
   const box = new Box3().setFromObject(tree);
   const size = box.getSize(new Vector3());
   const width = Math.max(size.x, size.z);
@@ -268,6 +268,12 @@ function renderCutouts(
     }
   });
   scene.background = null;
+  // The tree's shaders for this camera and target, compiled in the background first
+  // (the hero is showing meanwhile): drawn straight away, they blocked it for ~0.4 s.
+  renderer.setRenderTarget(targets[0]);
+  const compiled = renderer.compileAsync(scene, camera);
+  renderer.setRenderTarget(previous.target);
+  await compiled;
   renderer.setClearColor(0x000000, 0);
   ['day', 'night'].forEach((mode, i) => {
     shared.uSeam.value = seamFor(mode as 'day' | 'night');
@@ -475,7 +481,7 @@ export async function createWorld(res: HeroResources, settings: TierSettings, op
   parts.meshes.forEach((m) => { m.castShadow = true; m.receiveShadow = true; scene.add(m); });
 
   // Far trees as cut-outs (rendered once, lit for day and for night).
-  const cutout = renderCutouts(renderer, treeSource.clone(), shared, scene);
+  const cutout = await renderCutouts(renderer, treeSource.clone(), shared, scene);
   const quad = new PlaneGeometry(1, 1).translate(0, 0.5, 0);
   const spotAttr = new InstancedBufferAttribute(new Float32Array(spots.length * 4), 4);
   quad.setAttribute('aSpot', spotAttr);
