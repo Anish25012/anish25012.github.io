@@ -169,7 +169,7 @@ Anish asked for: (1) subset the Japanese font; (2) fix the earlier open items (s
 - Contact: email, LinkedIn and GitHub are set.
 - He approved taking over the existing `anish25012.github.io` repo. Its Google Search Console file is now `public/google0488e589882fc8fe.html`. `/stealth/` (project page + privacy policy) is served by the stealth repo's own Pages, not this one, and the Stealth walkthrough links to it.
 
-### Built, awaiting Anish's review (2026-12-21): the ink animation for the name (branch claude/ink)
+### Approved by Anish, merging to main (2026-12-21): the ink animation for the name (branch claude/ink)
 - Anish approved: lettering B, Yuji Boku (OFL; source TTF in assets-src/fonts/, not committed; `node scripts/subset-fonts.mjs` cuts public/fonts/yuji-boku-name.woff2 from the strings in src/hero/ink/name.ts); katakana アニーシュ・ジョーシー (Hindi anīsh joshī).
 - What's built (commits 9b24e8c..00e0a48, merged Codex branches codex/ink-writer and codex/ink-fx):
   - Hero.astro: the name is a real h1 (aria-label "Anish Joshi") split into sound spans; a night copy clipped at the seam; the katakana column (role=img, label "Anish Joshi, in Japanese katakana") with the 灯 seal at its foot; two canvases. index.astro sets html[data-ink] before first paint (full | quick | fade) and preloads the font.
@@ -180,9 +180,8 @@ Anish asked for: (1) subset the Japanese font; (2) fix the earlier open items (s
 - Done with Anish's OK: public/hero/brush/wash.webp deleted; Codex worktrees and branches codex/ink-writer, codex/ink-fx removed.
 - Open:
   1. The 134-241 ms hitch when the 3D scene arrives during the show's fade-out (scene/world loading, not the ink).
-  2. Hover glow on the letters is soft; Anish has not yet said keep or strengthen.
-  3. scripts/make-brushes.mjs now only generates the deleted wash.webp: ask Anish before removing it.
-  4. In ?debug the console prints "ink: started N ms after play" and "ink: full, F frames, worst gap ...".
+  2. scripts/make-brushes.mjs deleted (Anish approved); hover glow stays soft (Anish's choice).
+  3. In ?debug the console prints "ink: started N ms after play" and "ink: full, F frames, worst gap ...".
 
 ### Known problem in the AI-team coordinator (not portfolio work; do not fix here)
 - 2026-12-21: `run --prefer qwen` printed "Starting qwen" and then returned the stored earlier result (identical to the last entry in the coordinator's PROGRESS.md for this project) instead of Qwen's reply to the new brief. Fix it, and check with a fresh brief, before Qwen reviews anything else. Also recorded with `ai_team.py note`.
