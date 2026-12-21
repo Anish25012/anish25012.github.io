@@ -169,6 +169,19 @@ Anish asked for: (1) subset the Japanese font; (2) fix the earlier open items (s
 - Contact: email, LinkedIn and GitHub are set.
 - He approved taking over the existing `anish25012.github.io` repo. Its Google Search Console file is now `public/google0488e589882fc8fe.html`. `/stealth/` (project page + privacy policy) is served by the stealth repo's own Pages, not this one, and the Stealth walkthrough links to it.
 
+### Built, awaiting Anish's review (2026-12-21): the old ink show restored, new finished look kept (branch claude/ink-restore, not pushed)
+- Anish preferred the ink show from b9e8dd1 (before claude/ink-type). Restored, compared file by file against b9e8dd1:
+  - timing.ts: identical to b9e8dd1 (seal 3000/700, settle 3300/900), plus HAND_OVER = 300 ms.
+  - engine.ts: identical except the name's night ink is cream (NAME_NIGHT), as Anish asked. The canvas gold sheen on the wet ink is back.
+  - The brush name is laid out as before: Yuji Boku at its own spacing, measured from an unseen copy (.hero__brush, data-ink-brush) and moved onto the serif name's box (sequence.ts drawGlyphs).
+  - Hand-over: at handOver the lockup fades in over 300 ms (0.03em blur) while the canvas fades out; then the CSS gold-leaf sheen runs across the serif name (1100 ms).
+  - The seal moved out of the fading lockup into its own row (.hero__sig--seal, an unseen katakana copy keeps its place; 0 px from its place desk and phone), so it stamps at 3000 ms as before. The middle dot's trim now uses an is-dot class.
+  - The fonts wait now includes Zen Old Mincho (the katakana row positions depend on it).
+- Kept from claude/ink-type: serif name, cream/gold night, deep ink + gold by day, CSS sheen, centred tightened katakana row with the seal, the 湖畔の灯 day label, the stop bar timing.
+- Unavoidable differences from b9e8dd1: the brush ink is cream at night (asked), and the brush writes the katakana as the new row, not the old column.
+- Checked: before/after films aligned to the show's start (film2.mjs, scratchpad), astro check 0, vitest 291, e2e 44/44, skip, reduced motion, hover/tap, cut, bar timing, contrast unchanged.
+- Next: Anish reviews the frames; on approval merge claude/ink-restore into main, push, check live.
+
 ### Approved and merged (2026-12-21): the finished name settles into type (branch claude/ink-type)
 - Anish: the brush font made the finished name look childlike, brown ink vanished at night, the katakana was thin and ran into the lanterns. Asked: ink settles into Zen Old Mincho, keep the gold glow; cream + white highlights + gold at night, deep ink + gold by day, gold-leaf sheen; katakana bigger, spaced, clean font, in the sky, seal uncovered; keep hover/tap; show day and night screenshots before pushing.
 - Done: the brush still writes Yuji Boku, each letter centred on its serif letter (sequence.ts drawGlyphs uses a Range per letter); at handOver the canvas fades while the lockup (.hero__set: katakana row + seal, day name, night copy, sheen) blurs into focus as one group (650 ms), then a CSS gold-leaf sheen (.hero__sheen, background-clip text) runs across. The seal stamps after the settle (timing.ts: seal 3550/1200, settle 3900/1550). Katakana: one row above the name, Zen Old Mincho 700 at 0.27em (phones 0.36em, centred), seal at its end. Night canvas ink is cream (engine.ts NAME_NIGHT); the canvas sheen is off.

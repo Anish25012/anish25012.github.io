@@ -60,18 +60,19 @@ const parts = KANA.map((k, i) => ({ i, text: NAME.slice(...k.letters) }));
       <!-- The katakana, アニーシュ・ジョーシー (after the Hindi anīsh joshī), in a row above
            the name with the 灯 seal at its end. Hovering or tapping a sound shows how it
            reads and lights up its letters below. -->
-      <!-- The settled lockup, faded in as one, so the copies never show through each other. -->
+      <!-- The settled lockup, faded in as one at the end of the ink show, so the copies never
+           show through each other. The seal is stamped earlier, so it lives outside it. -->
       <div class="hero__set" data-ink-set>
       <div class="hero__sig">
         <div class="hero__kana" lang="ja" role="img" aria-label={`${NAME}, in Japanese katakana`} data-kana>
           {KANA.map((k, i) => (
-            <span class="hero__kana-sound" data-sound={i}>
+            <span class:list={['hero__kana-sound', { 'is-dot': k.kana === '・' }]} data-sound={i}>
               {[...k.kana].map((c) => <span class="hero__kana-char">{c}</span>)}
               {k.sound && <span class="hero__kana-say" lang="en">{k.sound}</span>}
             </span>
           ))}
         </div>
-        <span class="hero__seal" lang="ja" aria-hidden="true" data-hero-seal>灯</span>
+        <span class="hero__seal hero__seal--space" aria-hidden="true">灯</span>
       </div>
       <h1 class="hero__title" aria-label={NAME} data-ink-name>{parts.map((p) => <span data-sound={p.i} aria-hidden="true">{p.text}</span>)}</h1>
       <div class="hero__glow hero__glow--night" aria-hidden="true">
@@ -80,7 +81,7 @@ const parts = KANA.map((k, i) => ({ i, text: NAME.slice(...k.letters) }));
             <div class="hero__sig">
               <div class="hero__kana" lang="ja">
                 {KANA.map((k, i) => (
-                  <span class="hero__kana-sound" data-sound={i}>
+                  <span class:list={['hero__kana-sound', { 'is-dot': k.kana === '・' }]} data-sound={i}>
                     {[...k.kana].map((c) => <span class="hero__kana-char">{c}</span>)}
                     {k.sound && <span class="hero__kana-say" lang="en">{k.sound}</span>}
                   </span>
@@ -94,6 +95,19 @@ const parts = KANA.map((k, i) => ({ i, text: NAME.slice(...k.letters) }));
       </div>
       <!-- The gold-leaf sheen that runs across the name as the ink dries (sequence.ts). -->
       <p class="hero__title hero__sheen" aria-hidden="true" data-ink-sheen>{NAME}</p>
+      <!-- The name as the brush writes it (Yuji Boku, its own spacing): never seen, only
+           measured, so the canvas lays out the brush letters as the page sets them. -->
+      <p class="hero__brush" aria-hidden="true" data-ink-brush>{parts.map((p) => <span data-brush>{p.text}</span>)}</p>
+      </div>
+      <!-- The seal's own row, on the katakana row (an unseen copy keeps the place): stamped
+           during the show, before the lockup appears. -->
+      <div class="hero__sig hero__sig--seal" aria-hidden="true">
+        <div class="hero__kana">
+          {KANA.map((k) => (
+            <span class:list={['hero__kana-sound', { 'is-dot': k.kana === '・' }]}>{[...k.kana].map((c) => <span class="hero__kana-char">{c}</span>)}</span>
+          ))}
+        </div>
+        <span class="hero__seal" lang="ja" data-hero-seal>灯</span>
       </div>
       <canvas class="hero__ink-name" aria-hidden="true" data-ink-canvas="name"></canvas>
     </div>

@@ -1,6 +1,6 @@
 import type { EngineEvent, EngineSetup, InkGlyphs, InkLayout } from './engine';
 import { whenSmooth } from './smoothly';
-import { FULL, QUICK, type InkKind } from './timing';
+import { FULL, HAND_OVER, QUICK, type InkKind } from './timing';
 import type { FromWorker, ToWorker } from './ink.worker';
 import { NAME } from './name';
 import type { InkQuality } from './types';
@@ -47,33 +47,31 @@ function drawGlyphs(root: HTMLElement, box: InkLayout['box'], scale: number, ori
   ctx.fillStyle = '#000';
   const name = { canvas, glyphs: [] as GlyphBox[] };
 
-  // The name in brush letters (Yuji Boku), each centred on the serif letter the page
-  // shows and on its baseline, so as the ink dries each settles into its own letter.
+  // The name in brush ink as the page sets it in Yuji Boku (the unseen copy), piece by
+  // piece where the page put each piece, moved onto the serif name it dries into.
   const title = root.querySelector<HTMLElement>('[data-ink-name]')!;
-  const size = getComputedStyle(title).fontSize;
-  ctx.font = `700 ${size} "Zen Old Mincho"`;
-  const serifAscent = ctx.measureText('A').fontBoundingBoxAscent;
-  ctx.font = `400 ${size} "Yuji Boku"`;
+  const brush = root.querySelector<HTMLElement>('[data-ink-brush]')!;
+  const at = brush.getBoundingClientRect();
+  const to = title.getBoundingClientRect();
+  const dx = to.left - at.left;
+  const dy = to.top - at.top;
+  ctx.font = `400 ${getComputedStyle(brush).fontSize} "Yuji Boku"`;
   ctx.textBaseline = 'alphabetic';
-  ctx.textAlign = 'center';
-  const range = document.createRange();
-  for (const part of title.querySelectorAll<HTMLElement>('[data-sound]')) {
-    const node = part.firstChild;
-    const text = node?.textContent ?? '';
+  for (const part of brush.querySelectorAll<HTMLElement>('[data-brush]')) {
+    const text = part.textContent ?? '';
+    if (!text.trim()) continue;
+    const r = part.getBoundingClientRect();
+    const m = ctx.measureText(text);
+    const x = r.left + dx - origin.left;
+    const top = r.top + dy - origin.top;
+    const baseline = top + m.fontBoundingBoxAscent;
+    ctx.fillText(text, x, baseline);
     for (let i = 0; i < text.length; i++) {
-      if (!text[i].trim()) continue;
-      range.setStart(node!, i);
-      range.setEnd(node!, i + 1);
-      const r = range.getBoundingClientRect();
-      const cx = r.left + r.width / 2 - origin.left;
-      const top = r.top - origin.top;
-      const baseline = top + serifAscent;
-      const m = ctx.measureText(text[i]);
-      ctx.fillText(text[i], cx, baseline);
-      name.glyphs.push({ x0: cx - m.width / 2, y0: top, x1: cx + m.width / 2, y1: r.bottom - origin.top });
+      const x0 = x + ctx.measureText(text.slice(0, i)).width;
+      const x1 = x + ctx.measureText(text.slice(0, i + 1)).width;
+      name.glyphs.push({ x0, y0: top, x1, y1: baseline + m.fontBoundingBoxDescent });
     }
   }
-  ctx.textAlign = 'start';
   return { ctx, name };
 }
 
@@ -297,22 +295,21 @@ export function mountInk(root: HTMLElement, seam: () => number): Ink {
     return painter;
   };
 
-  /** The real text fades in over the canvas's identical, dry glyphs. */
   /**
-   * The ink settles into the type: the brush letters fade as the serif letters come into
-   * focus over them, then a gold-leaf sheen runs across the name.
+   * The show's last beat: the dry brush ink turns to type in one quick crossfade (the
+   * timeline's handOver, HAND_OVER ms), then a gold-leaf sheen runs across the serif name.
    */
   function handOver() {
     if (!current || current.dry) return;
     current.dry = true;
-    const settle: KeyframeAnimationOptions = { duration: 650, easing: 'cubic-bezier(0.3, 0, 0.2, 1)', fill: 'both' };
+    const quick: KeyframeAnimationOptions = { duration: HAND_OVER, easing: 'ease-in-out', fill: 'both' };
     for (const el of real()) {
-      current.parts.push(el.animate([{ opacity: 0, filter: 'blur(0.08em)' }, { opacity: 1, filter: 'blur(0)' }], settle));
+      current.parts.push(el.animate([{ opacity: 0, filter: 'blur(0.03em)' }, { opacity: 1, filter: 'blur(0)' }], quick));
     }
-    current.parts.push(nameCanvas!.animate([{ opacity: 1 }, { opacity: 0 }], settle));
+    current.parts.push(nameCanvas!.animate([{ opacity: 1 }, { opacity: 0 }], quick));
     if (sheen) {
       current.parts.push(sheen.animate([{ backgroundPosition: '130% 0' }, { backgroundPosition: '-30% 0' }], {
-        duration: 1300, delay: 350, easing: 'cubic-bezier(0.45, 0, 0.3, 1)', fill: 'both',
+        duration: 1100, delay: HAND_OVER, easing: 'cubic-bezier(0.45, 0, 0.3, 1)', fill: 'both',
       }));
     }
   }
@@ -419,11 +416,13 @@ export function mountInk(root: HTMLElement, seam: () => number): Ink {
   };
   for (const type of ['wheel', 'touchmove', 'keydown'] as const) window.addEventListener(type, skip, { passive: true });
 
-  // The first show starts once the stills and the brush font are ready (a few hundred ms
+  // The first show starts once the stills and the fonts are ready (a few hundred ms
   // at most; it then covers the world's loading), or after 2 s whatever happens.
   const stills = [...root.querySelectorAll<HTMLImageElement>('.hero__fallback img')];
   const ready = Promise.all([
     document.fonts?.load(`1em "Yuji Boku"`, NAME),
+    // The katakana row and the name it lands on are set in Zen Old Mincho.
+    document.fonts?.load(`700 1em "Zen Old Mincho"`, `${NAME}アニーシュ・ジョー`),
     ...stills.map((img) => img.decode().catch(() => undefined)),
   ]);
   void Promise.race([ready, new Promise((r) => setTimeout(r, 2000))]).then(() => {

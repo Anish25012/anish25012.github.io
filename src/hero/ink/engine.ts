@@ -167,8 +167,8 @@ export function createEngine(setup: EngineSetup, canvases: EngineCanvases, makeC
     const nameAcc = makeCanvas(w, h);
     const nameAccCtx = nameAcc.getContext('2d') as Ctx2D;
     const states = [
-      { progress: 0.5, wet: 1, sheen: null, light: 1, split: splitFor() },
-      { progress: 1, wet: 0.4, sheen: null, light: 0, split: null },
+      { progress: 0.5, wet: 1, sheen: 0.5, light: 1, split: splitFor() },
+      { progress: 1, wet: 0.4, sheen: 0.3, light: 0, split: null },
       { progress: 1, wet: 0, sheen: null, light: 1, split: splitFor() },
     ];
     for (const state of states) {
@@ -221,8 +221,8 @@ export function createEngine(setup: EngineSetup, canvases: EngineCanvases, makeC
   function drawName(now: number) {
     const done = finishedAt !== null;
     const wet = done ? 0 : 1 - span(now, T.dry);
-    // (The gold sheen runs on the settled text instead: sequence.ts.)
-    const sheen = null;
+    const sheenK = done ? 1 : span(now, T.sheen);
+    const sheen = sheenK > 0 && sheenK < 1 ? -0.2 + 1.4 * easeInOut(sheenK) : null;
     const split = splitFor();
     const light = fxLight();
     let nameP = 1;
