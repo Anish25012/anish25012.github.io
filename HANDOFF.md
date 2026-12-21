@@ -1,5 +1,10 @@
 # Handoff
 
+## Link previews (2026-12-21). Branch `claude/link-previews`; not pushed
+- `public/og.jpg` (1200x627, the split hero without its buttons) and the Open Graph / Twitter tags in `src/pages/index.astro`.
+- Next: Anish approves the image, then (with his OK) merge to main and push, and check the live tags with LinkedIn Post Inspector.
+- Proposed images for the Stealth and Aurora pages were shown to him; nothing is changed in those repos.
+
 ## Goal
 Anish's portfolio site (Astro + TypeScript + Three.js, static, for GitHub Pages at https://anish25012.github.io, repo to be named `anish25012.github.io`).
 
