@@ -3,6 +3,7 @@ import {
   Color,
   DirectionalLight,
   EquirectangularReflectionMapping,
+  LoadingManager,
   type Material,
   Mesh,
   MeshStandardMaterial,
@@ -25,6 +26,7 @@ import {
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { HDRLoader } from 'three/examples/jsm/loaders/HDRLoader.js';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
+import { versioned } from '../site/assets';
 import { createKoi } from './koi';
 import { createFloatingLanterns, flicker, lanternLight, makeGlassGlow } from './lanterns';
 import { applyDayNight, createNightEnvironment, prepareDayNightChunks } from './lighting';
@@ -144,16 +146,19 @@ export async function createHeroScene(
   if (debug) Object.assign(window, { heroTiming: timing });
   const mark = (label: string) => { if (debug) timing.push(`${label} at ${Math.round(performance.now() - t0)} ms`); };
 
-  const textures = new TextureLoader();
-  const hdr = new HDRLoader();
-  const gltf = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
+  // The world reuses this GLTF loader, including its manager for nested resources.
+  const manager = new LoadingManager().setURLModifier(versioned);
+  const textures = new TextureLoader(manager);
+  const hdr = new HDRLoader(manager);
+  const gltf = new GLTFLoader(manager).setMeshoptDecoder(MeshoptDecoder);
 
   // Nothing is downloaded until the tier is chosen (main.ts): a device that turns out to
   // need the stills (no WebGL2, a software renderer) downloads none of the 3D.
   const settings = await plan;
   if (!settings) throw STILLS;
 
-  const skyInfo = fetch(`${BASE}/sky/sky.json`).then((r) => r.json() as Promise<{ day: SkyCrop; night: SkyCrop }>);
+  const skyInfo = fetch(versioned(`${BASE}/sky/sky.json`))
+    .then((r) => r.json() as Promise<{ day: SkyCrop; night: SkyCrop }>);
   const assets = Promise.all([
       skyInfo,
       loadTexture(textures, `${BASE}/sky/day.jpg`),
