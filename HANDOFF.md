@@ -1,10 +1,27 @@
 # Handoff
 
-## Start here (2026-12-21)
-- State: everything is committed on `main` and merged; the site at https://anish25012.github.io runs the gold ink painting of the name and the link previews. No work is in progress and nothing on this repo waits for Anish's review.
-- This handoff travels on `sync/wip` (ahead of `main` by HANDOFF-only commits). The laptop has a fresh clone on `sync/wip` with `npm ci` done; the build and the tests have not been run there yet.
-- Link previews for the project pages: Anish25012/stealth #29 is **merged** (2026-12-21). Anish25012/Aurora #1 is still open and waits for Anish's review (do not merge it).
-- Next: nothing is planned. Wait for Anish's next request; the open items below are candidates.
+## Start here (2026-12-21, evening): round 9, smoother and faster everywhere
+- Branch `claude/perf-polish` (from `sync/wip`). Nothing pushed, nothing merged to `main`. `main` and the live site are unchanged: the gold ink painting and the link previews.
+- Anish's brief: make the site smoother, faster and bug-free on any machine and polish the look, without changing the design. Measure first with repeatable scripts in `scripts/perf/`; targets: no frame over 50 ms in animations at 4x CPU throttle, steady 60 fps on a normal desktop, on throttled mobile LCP < 2.5 s, CLS < 0.1, INP < 200 ms, zero console errors or warnings, nothing broken with reduced motion or small screens. Every fix needs a test or perf check. Visual changes need before/after pictures and Anish's yes before merging; performance-only fixes must look pixel-identical. Ask before any push; no merge to `main` or deploy without his go-ahead. Finish with a before/after table, bugs fixed, visual changes, what couldn't be fixed, and who did what.
+- Laptop used for measuring: i5-9300H, 16 GB, Intel UHD 630 + RTX 2060, 1920x1080 at 144 Hz. Chrome draws on the Intel card by default, so the site picks the lite tier here (the desktop's RTX 3070 Ti gets full). Numbers are not comparable with the desktop's in the history.
+
+### Done so far
+- `scripts/perf/lib.mjs` (static gzip server for `dist/`, headed browser launch, in-page probe, profiles desktop / cpu4 / cpu6 / mobile / slow / reduced, statistics), `run.mjs` (scenarios `visit`, `static`, `memory`; one JSON per run in `perf-results/<label>/`, not committed), `report.mjs` (summary and before/after tables in `scripts/perf/reports/`), `lighthouse.mjs` (mobile and desktop presets, headed). Usage is in each file's header. Build first: `npx astro build`.
+- Playwright's Chromium, Firefox and WebKit are installed on the laptop; `lighthouse` added as a dev dependency.
+
+### In progress
+- Baseline: `node scripts/perf/run.mjs --label baseline` (Chromium first, then Firefox and WebKit), then `lighthouse.mjs --label baseline` and `run.mjs --label baseline --scenarios memory --profiles desktop`.
+- Codex (worktree `../portfolio-wt/ink-scripts`, branch `codex/ink-scripts`): `scripts/perf/ink.mjs`, the rebuilt ink-show scripts (film, edgestep, func, cut, bar). To review and run.
+
+### Found so far (to fix, each with a check)
+1. `src/journey/stops.ts` `mark(0)` at mount sets `data-ready` on the hero (it is stop 0) before the first 3D frame is drawn, so `hero.css` fades the stills over an empty canvas. On the laptop the first frame comes 1.5-2 s later.
+2. The hero's first 3D frame blocks the page for 1.5-2.3 s on the Intel card, in the middle of the ink show (this is the known 134-241 ms hitch, far larger on weak graphics), after ~1.3-1.9 s blocked inside `compileFrame` (`src/hero/warmup.ts`).
+3. On the Intel card the lite tier runs at about 28-36 fps (frames of ~28 ms), with frames over 50 ms on the cut, the flights and the page turns.
+
+### Next
+1. Finish the baseline in all three browsers; commit the reports.
+2. Split the fixes by area (ink intro, 3D scene, books, navigation, images and assets, mobile layout, errors and accessibility): Codex one worktree per area with a complete brief; Claude takes the 3D first-frame stall and the books' first raster. Full suite after each merge.
+3. Polish candidates with before/after pictures for Anish.
 
 ## Rules
 - Never push to `main`, deploy, open or merge pull requests, or delete anything without Anish's OK. Every push to `main` redeploys the live site.
