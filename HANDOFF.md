@@ -214,3 +214,12 @@ URL options: `?tier=full|lite|fallback` forces a tier; `?debug` keeps the tier f
 3. The entry script is ~233 KB because `src/hero/types.ts` imports `Vector2` from three at runtime; making the fallback tier skip three would need that removed.
 4. A faint pink/green streak right of the sun in the dawn sky comes from the source HDR.
 5. Then (after approval): the rest of the site per the original brief (projects with walkthroughs, skills, CV, contact), README, GitHub Actions deploy.
+
+## Round 8 (2026-12-21): Aurora and Java books, the other transitions, skills and contact, e2e
+Anish approved checkpoint 5 and asked for: Aurora's and Java's books built like Stealth's (own covers, an animated painting per step, demo last, facts only); transitions Aurora→Java (sound-wave ribbon, petals pulse to a beat, camera rides it), Java→skills (marked sample papers blow out like petals and lead to the ema), skills→contact (the plaques' paper ribbons stream to the torii, lanterns light one by one); skills and contact stops brought up to the same quality; Codex rewrites the e2e suite. Show him the final checkpoint before merging to main or pushing.
+- Done: unused files deleted (byobu, stop dots, storyboard, kakemono, journey.ts) and the 18 old codex/* worktrees and branches removed (all were merged), with his OK. Aurora and Java no longer `preview` (index.astro): full books with the old pictures until the paintings land.
+- Codex, running in parallel worktrees `../portfolio-wt/{aurora,java,e2e}` (branches codex/*; briefs in the Claude scratchpad `briefs/{aurora,java,e2e}.full.md`):
+  - aurora: `src/components/paintings/AuroraPainting.astro` (scenes intro, signin, playback, lyrics, efficient, tested), `AuroraCover.astro`, `aurora.css`, lab `lab-aurora.astro` (not to merge).
+  - java: `JavaMarkingSystemPainting.astro` (intro, extract, test, report), `JavaMarkingSystemCover.astro`, `java.css`, lab `lab-java.astro` (not to merge). A sample mark only with a "Sample" label.
+  - e2e: rewrite `tests/e2e/*` for the journey (stops, books, bar, phone, reduced motion, fallback, content rules).
+- Claude: the three transitions (generalising the crane hook: world `beginTransition(kind, from)` / `setTransition(k)`, stage `companion`), skills and contact stops polish, integration and verification.
