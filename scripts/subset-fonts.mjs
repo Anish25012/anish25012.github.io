@@ -4,8 +4,12 @@
 // Source fonts (OFL 1.1) go in assets-src/fonts/ (not committed):
 //   https://raw.githubusercontent.com/google/fonts/main/ofl/zenoldmincho/ZenOldMincho-Medium.ttf
 //   https://raw.githubusercontent.com/google/fonts/main/ofl/zenoldmincho/ZenOldMincho-Bold.ttf
+// The name on the hero is brushed in Yuji Boku (OFL 1.1), cut down to the characters of
+// src/hero/ink/name.ts (the name and its katakana):
+//   https://raw.githubusercontent.com/google/fonts/main/ofl/yujiboku/YujiBoku-Regular.ttf
 // Run: node scripts/subset-fonts.mjs   (re-run after adding Japanese text anywhere in src/)
-// Writes public/fonts/zen-old-mincho-jp-{500,700}.woff2 and src/styles/fonts-jp.css.
+// Writes public/fonts/zen-old-mincho-jp-{500,700}.woff2, public/fonts/yuji-boku-name.woff2
+// and src/styles/fonts-jp.css.
 import { readdir, readFile, writeFile, mkdir } from 'node:fs/promises';
 import { join, extname } from 'node:path';
 import subsetFont from 'subset-font';
@@ -51,5 +55,23 @@ for (const [weight, style] of Object.entries(WEIGHTS)) {
 }
 `;
 }
+// The brush font for the name: every character in the quoted strings of name.ts.
+const nameSource = await readFile(join(ROOT, 'src/hero/ink/name.ts'), 'utf8');
+const brushChars = new Set();
+for (const [, quoted] of nameSource.matchAll(/'([^'\n]*)'/g)) for (const c of quoted) if (c.trim()) brushChars.add(c);
+const brushText = [...brushChars].sort().join('');
+const brush = await subsetFont(await readFile(join(ROOT, 'assets-src/fonts/YujiBoku-Regular.ttf')), brushText, { targetFormat: 'woff2' });
+await writeFile(join(ROOT, 'public/fonts/yuji-boku-name.woff2'), brush);
+console.log(`yuji-boku-name.woff2: ${brush.length} bytes (${brushText})`);
+css += `
+/* The hero's name and its katakana, brushed: only ${brushText} */
+@font-face {
+  font-family: "Yuji Boku";
+  font-style: normal;
+  font-weight: 400;
+  font-display: block;
+  src: url(/fonts/yuji-boku-name.woff2) format("woff2");
+}
+`;
 await writeFile(join(ROOT, 'src/styles/fonts-jp.css'), css);
 console.log(`Characters: ${text}`);

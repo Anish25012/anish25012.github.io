@@ -2,6 +2,8 @@ import { createDayNight, type DayNight } from './daynight';
 import { chooseTier, HERO_GL_ATTRIBUTES, readDeviceInfo, TIER_SETTINGS, tierFromUrl, type DeviceInfo } from './quality';
 import { createSeamUniform, STILLS, type Tier } from './types';
 import { probeGpu } from './gpuprobe';
+import { mountKana } from './ink/kana';
+import { mountInk } from './ink/sequence';
 
 /**
  * Starts the hero inside `root` (the element marked data-hero).
@@ -31,6 +33,9 @@ export function mountHero(root: HTMLElement, onModeChange?: (mode: DayNight['mod
   // The sun/moon pill is the one day/night control for the whole site: it starts in the
   // hero's markup and moves to the page once wired (see stage.css), keeping its own seam.
   const pill = root.querySelector<HTMLElement>('.hero__switch');
+  // The name's brush-ink entrance (src/hero/ink/), lit like the scene on each side of the seam.
+  const ink = mountInk(root, () => seam.value);
+  mountKana(root);
   const dayNight = createDayNight({
     root,
     onModeChange,
@@ -38,6 +43,7 @@ export function mountHero(root: HTMLElement, onModeChange?: (mode: DayNight['mod
       seam.value = value;
       root.style.setProperty('--seam', value.toFixed(4));
       pill?.style.setProperty('--seam', value.toFixed(4));
+      ink.setSeam(value);
     },
   });
 
@@ -59,8 +65,6 @@ export function mountHero(root: HTMLElement, onModeChange?: (mode: DayNight['mod
     pill.classList.add('site-switch');
     document.body.append(pill);
   }
-
-  mountSealRepaint(root);
 
   if (tier === 'fallback' || !canvas) return dayNight;
   let failed = false;
@@ -124,29 +128,9 @@ export function mountHero(root: HTMLElement, onModeChange?: (mode: DayNight['mod
         getTier: () => tier,
         setTier: (next) => { tier = next; root.dataset.tier = next; },
         mode: () => dayNight.mode,
+        ink,
       });
     })
     .catch(fallBack);
   return dayNight;
-}
-
-/**
- * Hovering (or tapping) the 灯 seal re-paints the ink wash behind the name: the same
- * two opposing slides as the entrance. Not with reduced motion, and not while a
- * re-paint is still running.
- */
-function mountSealRepaint(root: HTMLElement): void {
-  const seal = root.querySelector<HTMLElement>('[data-hero-seal]');
-  const move = root.querySelector<HTMLElement>('.hero__wash-move');
-  const ink = root.querySelector<HTMLElement>('.hero__wash-ink');
-  if (!seal || !move || !ink || typeof move.animate !== 'function') return;
-  const motion = window.matchMedia('(prefers-reduced-motion: reduce)');
-  const timing: KeyframeAnimationOptions = { duration: 1100, easing: 'cubic-bezier(0.55, 0.1, 0.25, 1)' };
-  let running: Animation | undefined;
-  const repaint = () => {
-    if (motion.matches || running?.playState === 'running') return;
-    running = move.animate([{ transform: 'translateX(-100%)' }, { transform: 'none' }], timing);
-    ink.animate([{ transform: 'translateX(100%)' }, { transform: 'none' }], timing);
-  };
-  seal.addEventListener('pointerenter', repaint);
 }

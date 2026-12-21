@@ -8,11 +8,16 @@ import '@fontsource-variable/dm-sans';
 import '../styles/hero.css';
 import ScrollHint from './ScrollHint.astro';
 import { projects } from '../data/projects';
+import { KANA, NAME } from '../hero/ink/name';
 
-const name = 'Anish Joshi';
-// One span per letter, so each can rise in on its own. Spaces become no-break
-// spaces so the inline-block letters keep the gap.
-const letters = [...name].map((l) => (l === ' ' ? '\u00a0' : l));
+// The name split by the katakana's sounds (A·ni·sh·Jo·shi), so hovering a sound can
+// light up its letters. The heading's label keeps screen readers to one name, "Anish
+// Joshi", rather than reading the pieces; search engines see the same text.
+const parts = KANA.map((k, i) => ({ i, text: NAME.slice(...k.letters) }));
+// Each kana in its own cell, laid out in a column (src/styles/hero.css): the long-vowel
+// mark turns upright, and the small kana sit high and right, as in vertical writing.
+const SMALL = new Set(['ュ', 'ョ']);
+const kanaClass = (c: string) => (c === 'ー' ? 'is-long' : SMALL.has(c) ? 'is-small' : c === '・' ? 'is-dot' : '');
 ---
 
 <section class="hero" data-hero data-mode="split" aria-label="Introduction">
@@ -25,6 +30,8 @@ const letters = [...name].map((l) => (l === ' ' ? '\u00a0' : l));
   </div>
 
   <span class="hero__decoration" lang="ja" aria-hidden="true">湖畔の灯</span>
+  <!-- The ink's drop, bloom, splash, sweep, flecks and petals (src/hero/ink/). -->
+  <canvas class="hero__ink-fx" aria-hidden="true" data-ink-canvas="fx"></canvas>
 
   <button
     class="hero__switch"
@@ -50,31 +57,31 @@ const letters = [...name].map((l) => (l === ' ' ? '\u00a0' : l));
 
   <div class="hero__copy">
     <p class="hero__label">PORTFOLIO · 2026</p>
-    <div class="hero__name" data-hero-name data-fx="name">
-      <!-- A sumi ink wash, painted left to right by two opposing transforms. -->
-      <div class="hero__wash" aria-hidden="true">
-        <div class="hero__wash-move"><div class="hero__wash-ink"></div></div>
-      </div>
-      <h1 class="hero__title" aria-label={name}>
-        {letters.map((l, i) => <span class="hero__letter" style={`--i:${i}`} aria-hidden="true"><span data-fx-letter data-fx-index={i}>{l}</span></span>)}
-      </h1>
-      <!-- The light on the name: golden sunlight on the day side of the seam, lantern
-           glow on the night side. Each window is clipped at the seam and travels with it. -->
-      <div class="hero__glow hero__glow--day" aria-hidden="true">
-        <div class="hero__glow-inner">
-          <p class="hero__title hero__title--glow">
-            {letters.map((l, i) => <span class="hero__letter" style={`--i:${i}`}><span data-fx-letter data-fx-index={i}>{l}</span></span>)}
-          </p>
-        </div>
-      </div>
+    <div class="hero__name" data-hero-name>
+      <!-- The name in brush ink (src/hero/ink/): written by the animation on the canvas
+           below, then handed over to this real text, drawn the same, once dry. By day
+           plain black ink; the night copy, clipped at the seam, catches the lantern light. -->
+      <h1 class="hero__title" aria-label={NAME} data-ink-name>{parts.map((p) => <span data-sound={p.i} aria-hidden="true">{p.text}</span>)}</h1>
       <div class="hero__glow hero__glow--night" aria-hidden="true">
         <div class="hero__glow-inner">
-          <p class="hero__title hero__title--glow">
-            {letters.map((l, i) => <span class="hero__letter" style={`--i:${i}`}><span data-fx-letter data-fx-index={i}>{l}</span></span>)}
-          </p>
+          <p class="hero__title hero__title--glow">{parts.map((p) => <span data-sound={p.i}>{p.text}</span>)}</p>
         </div>
       </div>
-      <span class="hero__seal" lang="ja" aria-hidden="true" data-hero-seal>灯</span>
+      <!-- The katakana, アニーシュ・ジョーシー (after the Hindi anīsh joshī). Hovering or
+           tapping a sound shows how it reads and lights up its letters above. -->
+      <div class="hero__sig">
+        <div class="hero__kana" lang="ja" role="img" aria-label={`${NAME}, in Japanese katakana`} data-kana>
+          {KANA.map((k, i) => (
+            <span class="hero__kana-sound" data-sound={i}>
+              {[...k.kana].map((c) => <span class:list={['hero__kana-char', kanaClass(c)]}>{c}</span>)}
+              {k.sound && <span class="hero__kana-say" lang="en">{k.sound}</span>}
+            </span>
+          ))}
+        </div>
+        <!-- The seal at the foot of the katakana, like a hanko after a signature. -->
+        <span class="hero__seal" lang="ja" aria-hidden="true" data-hero-seal>灯</span>
+      </div>
+      <canvas class="hero__ink-name" aria-hidden="true" data-ink-canvas="name"></canvas>
     </div>
     <p class="hero__intro" data-fx="tagline">Part analyst, part developer: I make sense of messy data and build the tools that put it to use. Here's what I've built.</p>
   </div>

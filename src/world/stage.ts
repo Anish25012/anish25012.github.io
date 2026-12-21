@@ -39,6 +39,8 @@ export interface StageOptions {
   setTier: (tier: Tier) => void;
   /** The visitor's current day/night choice. */
   mode: () => 'day' | 'night' | 'split';
+  /** The name's ink animation: finished before the cut slices the name, replayed on return. */
+  ink?: { finish(): void; hide(): void; replay(): void };
 }
 
 /** Ease in and out, gently: a walk that sets off and settles. */
@@ -46,7 +48,7 @@ const ease = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2
 const easeDerivative = (t: number) => (t < 0.5 ? 12 * t * t : 6 * (-2 * t + 2) ** 2 / 2);
 
 export function runStage(options: StageOptions): void {
-  const { root, canvas, hero, getTier, setTier } = options;
+  const { root, canvas, hero, getTier, setTier, ink } = options;
   const html = document.documentElement;
   const motion = window.matchMedia('(prefers-reduced-motion: reduce)');
   const phone = window.matchMedia('(max-width: 700px), (pointer: coarse)');
@@ -182,8 +184,11 @@ export function runStage(options: StageOptions): void {
     intro = null;
     viewT = 0;
     delete root.dataset.sliced;
+    const back = state !== 'hero';
     state = 'hero';
     html.dataset.stage = 'hero';
+    // Back at the hero: the brush sweeps the name in again (quickly).
+    if (back) ink?.replay();
   }
 
   /** How long a flight between two stations takes: about a second, a little more for longer jumps. */
@@ -204,6 +209,8 @@ export function runStage(options: StageOptions): void {
   function travel(from: number, to: number, how: Travel): number {
     clearLater();
     endCompanion();
+    // Leaving the hero: the name is finished at once, so the cut slices the whole name.
+    if (to !== 0 && state === 'hero') ink?.finish();
     const target = stationOf(to);
     if (how === 'instant') {
       if (to === 0) finishClose();
@@ -235,6 +242,8 @@ export function runStage(options: StageOptions): void {
       intro = null;
       state = 'closing';
       html.dataset.stage = 'closing';
+      // The picture the halves close on has no name yet: it is brushed in once they meet.
+      ink?.hide();
       wantSnapshot = true;
       later(CLOSE_MS, finishClose);
       return CLOSE_MS;
@@ -290,7 +299,7 @@ export function runStage(options: StageOptions): void {
   // burst from a tree in the world.
   document.addEventListener('click', (e) => {
     const target = e.target as Element;
-    if (target.closest('a, button, input, label, [data-fx], [data-hero-seal], p, h1, h2, h3, li, .tag, [data-book], [data-ema], [data-slips]')) return;
+    if (target.closest('a, button, input, label, [data-fx], [data-hero-seal], [data-kana], p, h1, h2, h3, li, .tag, [data-book], [data-ema], [data-slips]')) return;
     const x = (e.clientX / innerWidth) * 2 - 1;
     const y = (e.clientY / innerHeight) * -2 + 1;
     if (state === 'hero' && root.contains(target)) hero.click(x, y);

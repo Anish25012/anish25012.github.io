@@ -166,64 +166,39 @@ main {
 
 .hero__name {
   position: relative;
-  /* Shrink to the name's width, so the glowing copy (aligned left) lines up with it
-     even when the text block is centred on phones. */
+  /* Shrink to the name's width, so the night copy (aligned left) lines up with it even
+     when the text block is centred on phones. */
   display: inline-block;
-  margin: 0.14em 0 0.18em -0.035em;
+  margin: 0.1em 0 0.3em -0.02em;
   font-size: clamp(3rem, 9vw, 8.5rem);
 }
 
+/* The name in brush ink (Yuji Boku). By day plain black ink with a pale halo of light
+   around it, so it reads over the dawn's mid-tones. The canvas draws exactly this
+   (src/hero/ink/), so its hand-over to this text can't be seen. */
 .hero__title {
   position: relative;
   z-index: 1;
   margin: 0;
-  font: 700 1em / 1.1 var(--mincho);
-  letter-spacing: 0.02em;
+  font: 400 1em / 1.1 "Yuji Boku", var(--mincho);
+  letter-spacing: 0;
   white-space: nowrap;
-  text-shadow: 0 2px 18px rgb(43 21 15 / 40%);
+  color: var(--ink-day);
+  text-shadow: 0 0 0.1em rgb(255 247 232 / 50%), 0 0 0.4em rgb(255 240 214 / 32%);
 }
 
-.hero__letter {
-  display: inline-block;
+.hero {
+  --ink-day: #16100d;
+  --ink-night: #24150f;
 }
 
-/* The ink wash: .hero__wash clips, .hero__wash-move slides in from the left with a
-   soft leading edge (a static mask), and .hero__wash-ink slides the opposite way so
-   the stroke itself stays still. Transforms only. */
-.hero__wash {
-  position: absolute;
-  inset: -0.32em -24% -0.42em -7%;
-  overflow: hidden;
-  pointer-events: none;
-}
-
-.hero__wash-move {
-  position: absolute;
-  inset: 0 -25% 0 0;
-  -webkit-mask-image: linear-gradient(to right, #000 80%, transparent);
-  mask-image: linear-gradient(to right, #000 80%, transparent);
-}
-
-.hero__wash-ink {
-  position: absolute;
-  inset: 0;
-  background: #2a1620;
-  opacity: 0.62;
-  -webkit-mask: url(/hero/brush/wash.webp) left / 80% 100% no-repeat;
-  mask: url(/hero/brush/wash.webp) left / 80% 100% no-repeat;
-}
-
-.hero[data-mode="night"] .hero__wash-ink {
-  opacity: 0.8;
-}
-
-/* Two glow windows, one each side of the seam, each with a soft edge at the seam.
-   The window moves with the seam and its inner layer moves back by the same amount,
-   so the glowing copy stays aligned with the name. main.ts sets --hero-w and --name-x
-   in pixels. Transforms only. */
+/* The night copy: a window that starts at the seam and runs right, its inner layer moved
+   back by the same amount so the copy stays aligned with the name. main.ts sets --hero-w
+   and --name-x in pixels. Transforms only. */
 .hero__glow {
   --edge-w: calc(var(--hero-w, 100vw) * 0.12);
   --seam-x: calc(var(--seam) * var(--hero-w, 100vw) - var(--name-x, 0px));
+  --offset: calc(var(--seam-x) - var(--edge-w) / 2);
   position: absolute;
   z-index: 2;
   inset: -0.5em auto -0.5em 0;
@@ -231,20 +206,8 @@ main {
   overflow: hidden;
   pointer-events: none;
   transform: translateX(var(--offset));
-}
-
-/* Night: the window starts at the seam and runs right. */
-.hero__glow--night {
-  --offset: calc(var(--seam-x) - var(--edge-w) / 2);
   -webkit-mask-image: linear-gradient(to right, transparent, #000 var(--edge-w));
   mask-image: linear-gradient(to right, transparent, #000 var(--edge-w));
-}
-
-/* Day: the window ends at the seam and runs left. */
-.hero__glow--day {
-  --offset: calc(var(--seam-x) + var(--edge-w) / 2 - var(--hero-w, 100vw) * 2);
-  -webkit-mask-image: linear-gradient(to left, transparent, #000 var(--edge-w));
-  mask-image: linear-gradient(to left, transparent, #000 var(--edge-w));
 }
 
 .hero__glow-inner {
@@ -253,37 +216,119 @@ main {
   transform: translateX(calc(-1 * var(--offset)));
 }
 
+/* At night the ink catches the lantern light: dark strokes, lit warm along their edges. */
 .hero__title--glow {
   /* A block, not inline-block: an inline box would sit on a line and shift down. */
   width: max-content;
+  color: var(--ink-night);
+  text-shadow:
+    0 -0.012em 0 rgb(255 205 130 / 95%),
+    0 0 0.06em rgb(255 178 92 / 75%),
+    0 0 0.3em rgb(255 140 56 / 45%),
+    0 0 0.9em rgb(255 118 40 / 24%);
 }
 
-/* Warm, not neon: the letters stay crisp and the light spills softly around them. */
-.hero__glow--night .hero__title--glow {
-  color: #fff0dc;
-  text-shadow: 0 0 0.06em rgb(255 180 92 / 70%), 0 0 0.3em rgb(255 138 61 / 42%), 0 0 0.9em rgb(255 122 42 / 22%);
+/* A sound of the katakana, hovered or tapped: its letters glow softly. */
+.hero__title [data-sound] {
+  transition: text-shadow 260ms ease, color 260ms ease;
 }
 
-/* Golden sunlight: paler and yellower than the lanterns. */
-.hero__glow--day .hero__title--glow {
-  color: #fff6e6;
-  text-shadow: 0 0 0.06em rgb(255 222 150 / 62%), 0 0 0.32em rgb(255 196 104 / 36%), 0 0 1em rgb(255 176 80 / 18%);
+.hero__title .is-lit {
+  color: #3a210f;
+  text-shadow: 0 0 0.06em rgb(255 214 140 / 95%), 0 0 0.25em rgb(255 190 90 / 75%), 0 0 0.7em rgb(255 170 70 / 45%);
 }
 
-[data-fx-letter] {
-  display: inline-block;
+/* The katakana and the seal, in a column right of the name, like a signature. */
+.hero__sig {
+  position: absolute;
+  z-index: 3;
+  top: -0.06em;
+  left: calc(100% + 0.3em);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.14em;
+}
+
+.hero__kana {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  font: 400 0.23em / 1 "Yuji Boku", var(--mincho);
+  color: var(--ink-day);
+  text-shadow: 0 0 0.12em rgb(255 247 232 / 55%);
+}
+
+/* (Right of the name, it is on the night side unless the whole scene is day.) */
+.hero:not([data-mode="day"]) .hero__kana {
+  color: var(--ink-night);
+  text-shadow: 0 -0.03em 0 rgb(255 205 130 / 95%), 0 0 0.12em rgb(255 170 80 / 70%), 0 0 0.5em rgb(255 130 50 / 40%);
+}
+
+.hero__kana-sound {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  /* A bigger target than the glyphs, for fingers. */
+  padding-inline: 0.35em;
+  cursor: default;
+}
+
+.hero__kana-char {
+  display: block;
+  width: 1em;
+  height: 0.94em;
+  line-height: 0.94em;
+  text-align: center;
+}
+
+.hero__kana-char.is-dot {
+  height: 0.6em;
+  line-height: 0.6em;
+}
+
+/* Vertical writing: the long-vowel mark stands upright, small kana sit high and right. */
+.hero__kana-char.is-long {
+  transform: rotate(90deg);
+}
+
+.hero__kana-char.is-small {
+  transform: translate(0.13em, -0.17em);
+}
+
+.hero__kana-say {
+  position: absolute;
+  top: 50%;
+  left: calc(100% - 0.1em);
+  font: 600 0.62em / 1 var(--sans, "DM Sans Variable", sans-serif);
+  letter-spacing: 0.04em;
+  white-space: nowrap;
+  color: var(--ivory);
+  text-shadow: 0 1px 6px rgb(32 10 21 / 70%);
+  opacity: 0;
+  transform: translate(-0.3em, -50%);
+  pointer-events: none;
+  transition: opacity 200ms ease, transform 200ms ease;
+}
+
+.hero__kana-sound.is-lit .hero__kana-say {
+  opacity: 1;
+  transform: translate(0, -50%);
+}
+
+.hero__kana-sound.is-lit .hero__kana-char {
+  text-shadow: 0 0 0.1em rgb(255 214 140 / 95%), 0 0 0.35em rgb(255 180 80 / 70%);
 }
 
 .hero__seal {
-  position: absolute;
+  position: relative;
   z-index: 1;
-  right: -1.35em;
-  top: -0.25em;
   display: grid;
   place-items: center;
   width: 1.25em;
   height: 1.25em;
-  font: 700 clamp(1.3rem, 2.3vw, 2.1rem) / 1 var(--mincho);
+  font: 700 clamp(1.1rem, 1.9vw, 1.8rem) / 1 var(--mincho);
   color: #fff3ea;
   background: var(--vermilion);
   border-radius: 0.12em;
@@ -301,6 +346,52 @@ main {
 
 .hero[data-mode="night"] .hero__seal::after {
   opacity: 1;
+}
+
+/* The ink animation's canvases (src/hero/ink/): the writing over the name (placed by the
+   script), and the drop, bloom, splash, sweep and petals over the scene, behind the text. */
+.hero__ink-name,
+.hero__ink-fx {
+  position: absolute;
+  pointer-events: none;
+  visibility: hidden;
+}
+
+.hero__ink-name {
+  z-index: 4;
+  left: 0;
+  top: 0;
+}
+
+.hero__ink-fx {
+  z-index: 0;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+html[data-ink="playing"] :is(.hero__ink-name, .hero__ink-fx) {
+  visibility: visible;
+}
+
+/* Until the ink has dried, the real text waits under the canvas. The safety animation
+   shows it anyway if the script never runs. */
+html:is([data-ink="full"], [data-ink="quick"], [data-ink="playing"]) :is(.hero__title, .hero__glow, .hero__kana, .hero__seal, .hero__intro) {
+  opacity: 0;
+}
+
+html:is([data-ink="full"], [data-ink="quick"]) :is(.hero__title, .hero__glow, .hero__kana, .hero__seal, .hero__intro) {
+  animation: ink-safety 600ms ease-out 7s both;
+}
+
+/* The scroll hint follows the tagline (sequence.ts); meanwhile only the safety net. */
+html:is([data-ink="full"], [data-ink="quick"], [data-ink="playing"]):not([data-waiting]) .scroll-hint {
+  opacity: 0;
+  animation: ink-safety 600ms ease-out 7s both;
+}
+
+@keyframes ink-safety {
+  to { opacity: 1; }
 }
 
 .hero__intro {
@@ -514,12 +605,17 @@ main {
 
   .hero__name {
     font-size: clamp(2.6rem, 13vw, 6rem);
-    margin: 0.5em 0 0.4em;
+    /* (A right margin the width of the katakana, so the two are centred together.) */
+    margin: 0.5em 0.5em 0.4em 0;
   }
 
-  .hero__seal {
-    right: -0.2em;
-    top: -1.25em;
+  /* Phones: the katakana a little larger relative to the name, to read and to tap. */
+  .hero__sig {
+    left: calc(100% + 0.18em);
+  }
+
+  .hero__kana {
+    font-size: 0.26em;
   }
 
   .hero__intro {
@@ -561,54 +657,26 @@ main {
     transform: translateY(-2px);
   }
 
-  .hero__wash-ink,
   .hero__seal::after {
     transition: opacity 900ms ease;
   }
 
-  /* The entrance: the label rises, the ink wash paints, the name surfaces through
-     it letter by letter, the seal stamps, then the tagline follows. */
+  /* The label rises; the name, katakana, seal and tagline are brought in by the ink
+     animation (src/hero/ink/), timed off the main thread. */
   .hero__label {
     animation: hero-rise 800ms cubic-bezier(0.2, 0.7, 0.2, 1) 100ms backwards;
-  }
-
-  .hero__wash-move {
-    animation: hero-wipe-in 1100ms cubic-bezier(0.55, 0.1, 0.25, 1) 250ms backwards;
-  }
-
-  .hero__wash-ink {
-    animation: hero-wipe-hold 1100ms cubic-bezier(0.55, 0.1, 0.25, 1) 250ms backwards;
-  }
-
-  .hero__letter {
-    animation: hero-surface 1200ms cubic-bezier(0.2, 0.7, 0.2, 1) calc(700ms + var(--i) * 40ms) backwards;
-  }
-
-  .hero__seal {
-    animation: hero-stamp 520ms cubic-bezier(0.3, 1.4, 0.5, 1) 1650ms backwards;
-  }
-
-  .hero__intro {
-    animation: hero-rise 900ms cubic-bezier(0.2, 0.7, 0.2, 1) 1500ms backwards;
   }
 
   @keyframes hero-rise {
     from { opacity: 0; transform: translateY(0.6em); }
   }
+}
 
-  @keyframes hero-surface {
-    from { opacity: 0; transform: translateY(0.12em) scale(0.97); }
-  }
+/* Reduced motion: the name and the tagline simply fade in (no script needed). */
+html[data-ink="fade"] :is(.hero__name, .hero__intro) {
+  animation: ink-fade 700ms ease-out 200ms both;
+}
 
-  @keyframes hero-stamp {
-    from { opacity: 0; transform: scale(1.6) rotate(-8deg); }
-  }
-
-  @keyframes hero-wipe-in {
-    from { transform: translateX(-100%); }
-  }
-
-  @keyframes hero-wipe-hold {
-    from { transform: translateX(100%); }
-  }
+@keyframes ink-fade {
+  from { opacity: 0; }
 }

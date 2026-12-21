@@ -29,6 +29,8 @@ const stops = [
     <meta name="description" content="Anish Joshi’s 2026 portfolio. Explore the projects I’ve built as I look for data analyst and developer roles." />
     <meta name="color-scheme" content="light dark" />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <!-- The brush font for the name (12 KB): its ink animation waits for it. -->
+    <link rel="preload" href="/fonts/yuji-boku-name.woff2" as="font" type="font/woff2" crossorigin />
     <title>{site.name} · Portfolio</title>
     <!-- Set the theme before first paint, from the hero's saved choice, so nothing flashes. -->
     <script is:inline>
@@ -37,6 +39,15 @@ const stops = [
         const m = localStorage.getItem('aj-portfolio-mode');
         if (m === 'day' || m === 'night') document.documentElement.dataset.theme = m;
       } catch {}
+      // The name's ink animation (src/hero/ink/), chosen before first paint so the name
+      // never shows and then vanishes: the full show on a first visit, the quick one when
+      // back, a plain fade with reduced motion (CSS alone). Without JS: just the name.
+      (function () {
+        let seen = false;
+        try { seen = localStorage.getItem('aj-ink-seen') === '1'; } catch {}
+        const calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        document.documentElement.dataset.ink = calm ? 'fade' : seen ? 'quick' : 'full';
+      })();
     </script>
   </head>
   <body id="top">
