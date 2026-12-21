@@ -1,0 +1,448 @@
+---
+import './java.css';
+
+interface Props {
+  scene: 'intro' | 'extract' | 'test' | 'report';
+}
+
+const { scene } = Astro.props;
+const id = 'jm-' + crypto.randomUUID() + '-';
+const ref = (name: string) => '#' + id + name;
+const paint = (name: string) => 'url(' + ref(name) + ')';
+const range = (length: number) => Array.from({ length }, (_, i) => i);
+const place = (x: number, y: number, size = 1, angle = 0) =>
+  'translate(' + x + ' ' + y + ') rotate(' + angle + ') scale(' + size + ')';
+const blossoms = [
+  [6, 23, 1.28], [34, 52, 1.1], [64, 57, .72], [79, 31, .98], [95, 55, .87],
+  [119, 80, 1.16], [147, 89, .8], [167, 67, .97], [198, 54, .52], [184, 100, .74],
+  [49, 103, .8], [45, 135, 1.12], [81, 150, .67], [15, 149, .74], [9, 175, .87],
+];
+const reverse = scene === 'extract' || scene === 'report';
+const tie = 'M105 243L175 358L174 408M49 352L49 306L130 288L250 254M130 288C77 253 74 301 130 288C163 249 192 276 130 288Q161 293 176 314M128 289Q98 297 95 322';
+const rooms = [[80, 305], [112, 207], [228, 214], [211, 310]];
+---
+
+<div class="painting painting--java" data-scene={scene} aria-hidden="true">
+  <svg viewBox="0 0 420 560" preserveAspectRatio="xMidYMid slice" fill="var(--ink)" stroke-linejoin="round">
+    <defs>
+      <linearGradient id={id + 'sky'} x2="0" y2="1">
+        <stop stop-color="var(--sky)" />
+        <stop offset=".85" stop-color="var(--ivory)" />
+      </linearGradient>
+      <linearGradient id={id + 'mist'} x2="0" y2="1">
+        <stop stop-color="var(--jade)" />
+        <stop offset="1" stop-color="var(--jade)" stop-opacity="0" />
+      </linearGradient>
+      <linearGradient id={id + 'silk'} x2="1" y2=".1">
+        <stop stop-color="var(--tan)" /><stop offset=".13" stop-color="var(--ivory)" />
+        <stop offset=".82" stop-color="var(--paper)" /><stop offset="1" stop-color="var(--tan)" />
+      </linearGradient>
+      <linearGradient id={id + 'glaze'} x2=".95" y2=".35">
+        <stop stop-color="var(--jade)" /><stop offset=".36" stop-color="var(--celadon)" />
+        <stop offset=".68" stop-color="#80a997" /><stop offset="1" stop-color="var(--jade)" />
+      </linearGradient>
+      <linearGradient id={id + 'lacquer'} x2=".32" y2="1">
+        <stop stop-color="var(--ink)" /><stop offset=".48" stop-color="#445354" />
+        <stop offset="1" stop-color="var(--ink)" />
+      </linearGradient>
+      <g id={id + 'bloom'} stroke="#ac574a">
+        {range(5).map(i => (
+          <g transform={'rotate(' + (72 * i) + ')'}>
+            <path d="M0 2C-9 -2 -11 -15 -3 -17L0 -14L2 -18C13 -15 8 -4 0 2" stroke-width=".65" />
+            <path d="M0 1L-5 -12L0 -6L4 -11Z" fill="#d66a62" stroke="none" opacity=".53" />
+            <path d="M-3 -7L0 0L2 -9" fill="none" stroke-width=".8" />
+            <path d="M-4 -8h2v2h-2ZM1 -10h2v2H1Z" fill="var(--gold)" stroke="none" />
+          </g>
+        ))}
+        <circle r="2.5" fill="var(--cinnabar)" />
+      </g>
+      <g id={id + 'spray'}>
+        <path d="M-14 8Q13 41 46 57L70 60L77 31L81 40L92 9L79 58L111 72L150 81L166 59L198 54L173 64L155 84L189 99L225 90L189 103L142 88L116 86L90 76L73 75L49 68L57 97L43 127L85 154L60 147L41 134L22 147L9 184L13 145L40 123L47 96L29 70L-10 61Z" />
+        <path d="M-5 29L37 61L66 66L48 66L35 64L4 53L34 61ZM39 72L54 96L45 116L50 96ZM76 65L119 80L94 75" fill="var(--wood)" />
+        <path d="M30 60L47 39L41 14M104 74L131 42L157 37M54 98L82 110L110 105M14 147L31 171M182 100L195 128L211 134" stroke="var(--ink)" stroke-width="1.7" fill="none" />
+        <path d="M43 40Q20 28 23 9Q42 21 43 40M86 109Q91 88 111 93L98 99L107 97ZM122 56Q109 33 118 21Q128 37 122 56M163 87Q186 75 200 83Q174 85 163 87M42 130Q49 163 31 166Z" fill="var(--jade)" />
+        {blossoms.map(([x, y, s], i) => (
+          <g transform={place(x, y, s, i * 31)}>
+            <use href={ref('bloom')} fill={i % 3 ? '#f7bbac' : 'var(--ivory)'} />
+            <use href={ref('bloom')} transform="translate(15 -12) scale(.62)" fill={i % 2 ? '#ee9589' : '#ffded1'} />
+          </g>
+        ))}
+      </g>
+      <path id={id + 'petal'} d="M0 1Q-6 -19 7 -19L7 -15L12 -17Q16 -5 0 1" stroke="#ad5549" stroke-width=".75" fill="#ffb8ad" />
+      <path id={id + 'tick'} d="M-20 -2Q-16 -10 -5 5Q11 -15 26 -19Q11 -9 -4 18L-10 13ZM2 0Q11 -12 18 -14L12 -10Z" />
+      <g id={id + 'script'}>
+        <path d="M0 0L9 -2L11 0L29 -1L26 2L5 3ZM34 0L46 -2L51 0L77 -1L63 2L33 3ZM13 12L26 10L44 12L31 14L11 15ZM50 12L69 10L68 14H48ZM13 24L32 21L29 25L16 26ZM37 23L74 22L81 24L36 26ZM1 34L7 32L39 35L20 37L0 37Z" />
+        <path d="M4 5H51M19 17H48M24 28H66" stroke="currentColor" opacity=".55" stroke-width=".7" />
+      </g>
+      <g id={id + 'leaf'}>
+        <path d="M-53 -79L54 -80L55 81L-54 79Z" fill={paint('silk')} stroke="var(--ink)" stroke-width="2" />
+        <path d="M-45 -71H46V71H-45ZM-44 -48H46" stroke="var(--wood)" fill="none" />
+        <path d="M-36 -61L21 -63L39 -59L-34 -57Z" fill="var(--jade)" />
+        <use href={ref('script')} transform="translate(-36 -34) scale(.9)" />
+        <use href={ref('script')} transform="translate(-36 12) scale(.81 1)" />
+        <path d="M-37 60H10" stroke="var(--cinnabar)" stroke-width="2" />
+      </g>
+      <g id={id + 'leaf-gold'} fill="var(--gold)">
+        {range(34).map(i => (
+          <path transform={place(i * 97 % 180, i * 41 % 90, .6 + i % 4 * .39, 13 * i)} d={i % 4 ? 'M0 0h1v1H0Z' : 'M0 0l3 1 -1 2H0Z'} />
+        ))}
+      </g>
+    </defs>
+
+    <g transform={reverse ? 'translate(420 0) scale(-1 1)' : undefined}>
+      <g class="jm-motion jm-rise">
+        <path d="M0 0H420V216H0Z" fill={paint('sky')} />
+        <circle cx={scene === 'test' ? 161 : 265} cy={scene === 'report' ? 62 : 91} r={scene === 'intro' ? 52 : 40} fill="var(--sun)" />
+        <path d="M0 149L85 91L126 114L152 107L191 135L230 110L246 119L314 74L326 83L334 81L420 133V209H0Z" fill={paint('mist')} opacity=".64" />
+        <path d="M255 114L314 74L326 83L334 81L366 103L324 88L330 99L314 82L295 108L304 86Z" fill="var(--ivory)" />
+        <path d="M0 119L76 107L111 135L123 132L163 160L210 146L242 153L315 130L332 137L420 114V211H0Z" fill={paint('mist')} />
+        <g transform={scene === 'report' ? 'translate(259 155) scale(.74)' : 'translate(283 151)'} fill="var(--jade)">
+          <path d="M-6 15V-35L0 -70L6 -36V15Z" />
+          {[.65, .84, 1].map((s, i) => (
+            <g transform={place(0, -30 + i * 14, s)}>
+              <path d="M-25 0Q-15 4 0 -13Q17 4 25 0L18 6H11V17H-11V6H-18Z" />
+              <path d="M-7 8V14M0 8V14M7 8V14" stroke="var(--gold)" stroke-width="3" />
+            </g>
+          ))}
+        </g>
+        <path d="M193 167L230 158L236 150L246 153L258 146L274 150L295 145L302 131L313 137L329 125L344 133L420 102V189L324 169Z" fill="var(--jade)" />
+        <path d="M0 121H217Q226 124 215 127H190Q186 130 193 131H259L252 136H0ZM421 60H321Q310 63 321 66H345L343 69H290L284 73H422Z" fill="var(--paper)" />
+        <path d="M113 117H225M172 141H237M315 56H418M229 173H341M170 182H256M289 179H324" stroke="var(--gold)" />
+        <path transform={scene === 'test' ? 'translate(24 -26)' : undefined} d="M183 80Q190 75 197 82Q200 73 212 75Q199 78 198 86Q192 79 183 80M206 61Q215 57 220 62Q227 55 234 56Q226 58 220 66Z" />
+        {scene !== 'test' && <use href={ref('spray')} transform="translate(15 -8) scale(.94)" />}
+        <g fill="var(--paper)" fill-opacity=".84" stroke="var(--ink)">
+          <path d="M-5 -5H42V193H-5ZM343 -5H425V193H343Z" stroke-width="6" />
+          <path d="M19 0V192M380 0V192M0 28H42M0 81H42M0 134H42M343 28H420M343 81H420M343 134H420" stroke-width="3" />
+          <path d="M0 188H420V201H0Z" fill={paint('lacquer')} stroke-width="2" />
+        </g>
+        <path d="M46 0V188M339 0V188M0 191H420" stroke="var(--gold)" />
+        {scene === 'extract' && (
+          <g fill="none">
+            <path d="M50 0V188M331 0V188M42 15H343M42 24H343" stroke="var(--ink)" stroke-width="4" />
+            <path d="M53 19H328" stroke="var(--gold)" />
+          </g>
+        )}
+        {scene === 'test' && (
+          <g fill="none">
+            <path d="M-12 -12H432V202H-12Z M55 191A155 155 0 0 1 365 191Z" fill-rule="evenodd" fill="var(--jade)" />
+            <path d="M55 191A155 155 0 0 1 365 191" stroke="var(--ink)" stroke-width="12" />
+            <path d="M55 191A155 155 0 0 1 365 191M44 191A166 166 0 0 1 376 191" stroke="var(--gold)" stroke-width="1.6" />
+            <use href={ref('spray')} transform="translate(402 -12) scale(-.69 .69)" fill="var(--ink)" />
+          </g>
+        )}
+        {scene === 'report' && (
+          <use href={ref('spray')} transform="translate(-16 -54) rotate(12) scale(1.16)" />
+        )}
+        <use href={ref('leaf-gold')} x="134" y="14" />
+        <use href={ref('leaf-gold')} x="220" y="103" />
+      </g>
+    </g>
+    <path d="M0 202H420V474L389 478L411 480L112 510L192 496L0 511Z" fill="var(--tan)" opacity=".73" />
+    <g fill="var(--wood)" opacity=".39">
+      <path d="M0 279Q93 274 154 279T422 274L417 278Q224 289 130 280L0 281ZM0 432Q43 429 73 437C104 450 128 448 144 444Q183 433 291 435Q180 439 136 451Q105 454 78 441Q53 430 0 435Z" />
+      <path d="M-5 450Q72 444 85 455T206 458M43 446Q56 444 69 449T121 464M143 453Q203 442 264 442M7 238Q39 243 51 235T149 228" stroke="var(--wood)" fill="none" />
+      <path d="M10 463Q22 458 81 466Q18 465 10 463M36 470L103 473L73 470ZM5 245L59 242L42 246Z" />
+      {range(15).map(i => (
+        <path transform={place(-i * 47 % 185, 211 + i * 19, .86 + i % 4 * .13, -i * .15)}
+          d="M0 2Q146 -3 184 2T370 0L560 2Q280 3 227 6L159 3ZM28 11Q90 5 166 10L80 9ZM336 11L560 7L427 10Z" />
+      ))}
+    </g>
+    <path d="M10 434L133 396L302 380L410 398L303 409L389 417L135 459L195 440Z" fill="var(--wood)" opacity=".34" />
+    <g class="jm-motion jm-rise">
+      {scene === 'intro' && (
+        <>
+          <g transform="translate(334 247)">
+            <ellipse cy="64" rx="64" ry="19" stroke="var(--ink)" stroke-width="2" fill={paint('lacquer')} />
+            <ellipse cy="61" rx="59" ry="16" stroke="var(--gold)" fill="none" />
+            <path d="M-31 48V63Q0 78 31 62V48Z" stroke="var(--ink)" stroke-width="2" fill="var(--jade)" />
+            <path d="M-51 0Q-49 48 -29 58Q-3 70 30 57Q49 46 51 0Z" stroke="var(--ink)" stroke-width="2.8" fill={paint('glaze')} />
+            <path d="M-47 18Q4 39 48 15M-43 36Q11 57 41 33M-25 57Q-7 63 14 59" fill="none" stroke="var(--gold)" stroke-width="1.7" />
+            <path d="M-41 18L-14 32L1 31L21 44L7 32L25 27L38 14L23 24L-1 29L-28 22Z" />
+            <use href={ref('bloom')} transform="translate(-16 29) scale(.62)" fill="var(--ivory)" />
+            <use href={ref('bloom')} transform="translate(15 41) scale(.44)" fill="#ffd7be" />
+            <ellipse rx="51" ry="15" fill="var(--ivory)" stroke="var(--ink)" stroke-width="2.6" />
+            <ellipse cy="2" rx="46" ry="11" fill="#714025" />
+            <path d="M-41 3Q-33 -6 -6 -5Q-30 -2 -41 3M14 10L39 3Q34 10 14 10" fill="var(--gold)" />
+            {[-14, 8, 25].map((x, i) => (
+              <g transform={place(x, -4, 1 - i * .14)} class:list={{ 'jm-fine': i === 2 }}>
+                <path class="jm-motion jm-steam" style={'--delay:-' + i * 2.5 + 's'} d="M0 1C14 -35 -36 -29 -6 -74C-24 -32 25 -33 0 1" fill="var(--ivory)" />
+              </g>
+            ))}
+          </g>
+          <path d="M25 261L303 329L305 379L87 429L24 308Z" fill={paint('silk')} stroke="var(--ink)" stroke-width="2.5" />
+          {range(10).map(i => (
+            <path transform={place(i % 3 - 1, 4.8 * i)} d="M25 262L87 378L302 330M85 377L126 368L103 375Z" stroke={i % 3 ? 'var(--wood)' : 'var(--ink)'} fill="none" stroke-width={i % 3 ? .85 : 1.9} />
+          ))}
+          <path d="M25 261L224 216L303 329L87 378Z" fill="var(--ivory)" stroke="var(--ink)" stroke-width="2.6" />
+          <g transform="matrix(1 -.225 .55 .895 42 267)">
+            <path d="M0 0H176V105H0ZM0 24H176M29 0V24M135 0V24" stroke="var(--wood)" fill="none" stroke-width="1.3" />
+            <path d="M41 12L64 9L125 12L87 15L40 14Z" />
+            <use href={ref('script')} x="9" y="35" />
+            <use href={ref('script')} transform="translate(10 82) scale(1.22 .39)" />
+            <g transform="translate(139 68) rotate(-4)" fill="var(--cinnabar)">
+              <g class="jm-motion jm-print">
+                <path d="M-29 -28H28L29 29L-28 28ZM-24 -24H24V24H-24Z" stroke="var(--cinnabar)" stroke-dasharray="27 1 13 2" fill="none" stroke-width="2.8" />
+                <use href={ref('tick')} />
+              </g>
+            </g>
+          </g>
+          <g fill="none">
+            <path d={tie} stroke="#5e3020" stroke-width="6" />
+            <path d={tie} stroke="#c96431" stroke-width="4" />
+            <path d={tie} stroke="#ffe29c" stroke-width="3.5" stroke-dasharray="1.4 3" />
+          </g>
+          <g transform="translate(218 297)">
+            <g class="jm-motion jm-stamp" stroke="var(--ink)" stroke-width="2">
+              <path d="M-43 -26L13 -39L43 1V13L-15 27L-43 -13Z" fill="#982c1c" />
+              <path d="M-43 -26L13 -39L43 1L-15 15Z" fill="var(--cinnabar)" />
+              <path d="M-43 -20L-15 21L43 7" fill="none" stroke="var(--gold)" />
+              <path d="M-20 -11Q-7 -23 -16 -47C-39 -88 35 -92 16 -48Q8 -25 20 -11Q0 3 -20 -11" fill={paint('lacquer')} />
+              <path d="M-14 -46Q-1 -39 15 -46M-14 -19Q-1 -13 14 -19M-17 -14Q-2 -7 17 -14" stroke="var(--gold)" fill="none" />
+              <path d="M-16 -56Q-20 -72 0 -72L-10 -66Z" fill="var(--ivory)" stroke="none" />
+            </g>
+          </g>
+          <g transform="translate(308 406) rotate(-13)">
+            <path d="M-71 14L-42 -28H77L78 -10L50 32H-71Z" stroke="var(--ink)" stroke-width="3" />
+            <path d="M-71 14L-41 -33H78L50 16Z" fill={paint('lacquer')} stroke="var(--ink)" stroke-width="3" />
+            <path d="M-61 10L-37 -28H69L46 11Z" fill="none" stroke="var(--gold)" />
+            <path d="M-41 -4Q-36 -26 -14 -23H58L40 5H-22Q-49 7 -41 -4" />
+            <path d="M-34 -9L-23 -19L23 -20L-22 -16Z" fill="#7a8880" />
+            <use href={ref('bloom')} transform="translate(40 -11) scale(.62 .4)" fill="var(--gold)" />
+          </g>
+          <g transform="translate(368 404) rotate(-98)">
+            <path d="M-5 -32L-6 -227Q0 -234 6 -227L5 -32Z" fill="var(--wood)" stroke="var(--ink)" stroke-width="2" />
+            <path d="M-4 -48V-215M-5 -190H5M-5 -182H5" stroke="var(--gold)" stroke-width="2" />
+            <path d="M-7 -59H7V-30H-7ZM-6 -213H6V-227H-6ZM-6 -30Q-13 -9 3 1Q0 -4 5 -12Q9 -21 6 -30" />
+            <path d="M-7 -55H7M-7 -49H7M-7 -34H7M-7 -218H7" stroke="var(--gold)" stroke-width="2" />
+            <path d="M-5 -29Q-11 -9 3 1Q-1 -6 6 -18L1 -14L3 -26L-4 -16Z" fill="var(--cinnabar)" />
+          </g>
+        </>
+      )}
+      {scene === 'extract' && (
+        <g transform="translate(210 363)">
+          <g class="jm-motion jm-parcel">
+            <path d="M-127 -44L-80 -95L80 -94L129 -41L129 3L9 55L-123 12Z" fill="var(--jade)" stroke="var(--ink)" stroke-width="3" />
+            {[1, -1].map(side => (
+              <g transform={'scale(' + side + ' 1) translate(105 0)'}>
+                <g class="jm-motion jm-fold">
+                  <path d="M18 12Q42 -38 18 -92Q-53 -157 -108 -128L-120 -86Q-73 -2 18 12Z" fill={paint('glaze')} stroke="var(--ink)" stroke-width="2.7" />
+                  <path d="M-103 -120L-41 -86L-94 -106Q-34 -47 2 -44Q-43 -37 -109 -100M-53 -113Q15 -104 20 -60L-3 -84Z" fill="var(--jade)" />
+                  <path d="M-88 -122Q-20 -40 28 -59M-74 -119Q-12 -48 28 -66" fill="none" stroke="var(--gold)" stroke-width="1.5" />
+                  <use href={ref('bloom')} transform="translate(-18 -75) scale(.74)" fill="var(--ivory)" />
+                  <use href={ref('bloom')} transform="translate(8 -40) scale(.56)" fill="var(--gold)" />
+                </g>
+              </g>
+            ))}
+            {[-1, 1, 0].map((side, i) => (
+              <g class="jm-motion jm-file" style={'--fan:' + side * 27 + 'deg;--shift:' + side * 78 + 'px;--top:' + (side ? -100 : -130) + 'px;--delay:' + i * .14 + 's'}>
+                <use href={ref('leaf')} />
+              </g>
+            ))}
+            <g class="jm-motion jm-front">
+              <path d="M-124 -88Q-80 -52 -18 -62L112 -100Q151 -52 123 12L14 53L-125 13Q-140 -34 -124 -88Z" fill={paint('glaze')} stroke="var(--ink)" stroke-width="2.7" />
+              <path d="M-123 -73Q-10 -32 101 -81L14 -11ZM16 42L25 -8L122 -59L109 -49L124 -52L62 -21L117 -29Z" fill="var(--jade)" opacity=".85" />
+              <path d="M-126 0L13 39L128 0M-124 -8L13 30L128 -9" stroke="var(--gold)" stroke-width="2" fill="none" />
+              <path d="M-123 -80Q-26 -3 120 -87" fill="none" stroke="var(--ink)" stroke-width="11" />
+              <path d="M-123 -80Q-26 -3 120 -87" fill="none" stroke="var(--gold)" stroke-width="8" stroke-dasharray="2.6 3" />
+              <path d="M-123 -80Q-26 -3 120 -87" fill="none" stroke="var(--ink)" stroke-width="1.8" />
+              <path d="M4 -47L17 -48L22 -13L8 -12ZM12 -33L14 -17H18L16 -33Z" fill-rule="evenodd" stroke="var(--ink)" stroke-width="2" fill="var(--gold)" />
+              {[-95, -67, 56, 93].map((x, i) => (
+                <use href={ref('bloom')} transform={place(x, i % 3 ? -10 : -32, i % 3 ? .63 : .92)} fill="var(--ivory)" />
+              ))}
+            </g>
+            <g class="jm-motion jm-knot">
+              <path d="M-4 -132Q-35 -183 -85 -161Q-91 -118 -13 -115L-82 -60Q-32 -56 0 -113Q46 -65 90 -86L23 -127Q80 -132 91 -170Q36 -181 -4 -132" fill={paint('glaze')} stroke="var(--ink)" stroke-width="3" />
+              <path d="M-3 -126Q-44 -164 -74 -154L-35 -141L-50 -143ZM10 -128Q39 -162 80 -164L44 -149L63 -155Z" fill="var(--jade)" />
+              <path d="M-23 -124Q-5 -154 21 -133Q27 -112 7 -103Q-17 -104 -23 -124Z" fill={paint('glaze')} stroke="var(--ink)" stroke-width="2.4" />
+              <path d="M-13 -115Q-8 -133 10 -137M-9 -112Q1 -131 15 -133" stroke="var(--gold)" stroke-width="2.4" fill="none" />
+            </g>
+            <g class="jm-motion jm-label">
+              <path d="M-61 -40L-7 -29L-13 4L-68 -6Z" fill="var(--ivory)" stroke="var(--ink)" stroke-width="1.8" />
+              <foreignObject transform="translate(-38 -18) rotate(11)" x="-26" y="-15" width="52" height="30"><span>ZIP</span></foreignObject>
+            </g>
+          </g>
+          <g class="jm-motion jm-lens">
+            <path d="M21 29L61 95Q72 103 78 85L31 21Z" fill={paint('lacquer')} stroke="var(--ink)" stroke-width="3" />
+            <path d="M31 44L45 35M34 49L48 40M60 89L73 80" stroke="var(--gold)" stroke-width="3" />
+            <circle r="42" stroke="var(--ink)" stroke-width="9" fill="#f4ffeb" fill-opacity=".79" />
+            <circle r="42" stroke="var(--gold)" stroke-width="3" fill="none" />
+            <path d="M-34 6Q-35 -27 -5 -33Q-29 -22 -34 6M-29 19Q-21 33 -6 32Z" fill="white" />
+            <g class="jm-motion jm-checked"><use href={ref('tick')} fill="#186047" /></g>
+          </g>
+        </g>
+      )}
+      {scene === 'test' && (
+        <>
+          <path d="M34 151H286V409H34Z" stroke="var(--ink)" stroke-width="2" fill={paint('silk')} />
+          <path d="M39 151V408M280 151V408" stroke="var(--jade)" stroke-width="10" />
+          <path d="M39 151V408M280 151V408M49 151V408M270 151V408" stroke="var(--gold)" stroke-width="1.5" />
+          {[148, 413].map(y => (
+            <g transform={place(160, y)}>
+              <path d="M-149 -7H149V7H-149Z" />
+              <path d="M-134 -12H134V12H-134Z" fill={paint('lacquer')} stroke="var(--ink)" stroke-width="2.5" />
+              <path d="M-124 -11V11M-117 -11V11M124 -11V11M117 -11V11" stroke="var(--gold)" stroke-width="3" />
+              <path d="M-110 -6H110" stroke="var(--celadon)" opacity=".6" />
+            </g>
+          ))}
+          <path d="M50 245L67 210L73 219L91 185L110 216L118 203L144 248ZM140 314L168 269L175 278L187 261L214 314ZM196 392L212 366L219 370L238 334L247 347L268 312V392Z" fill={paint('mist')} />
+          <path d="M53 235L67 210L71 220L91 185L82 209L90 202L84 222L98 206L94 195L106 213L91 188L72 224L67 216ZM150 295L168 269L161 292L169 280L164 296L188 261L174 293L187 284L178 306ZM214 384L238 334L232 361L239 351L229 373L246 348L237 341Z" fill="var(--jade)" />
+          <path d="M50 351Q156 323 152 299C151 272 71 275 89 252Q98 237 132 238Q203 240 183 199L178 163H198Q230 255 140 249Q87 248 127 262C240 298 140 353 50 369Z" fill="#79a69b" opacity=".75" />
+          <path d="M56 358Q208 319 139 278M96 255Q95 242 145 244T190 176" fill="none" stroke="var(--ivory)" stroke-width="2" />
+          {[[62, 283], [73, 274], [149, 200], [258, 286], [244, 277], [127, 381], [112, 386], [139, 388]].map(([x, y], i) => (
+            <path transform={place(x, y, .66 + i % 3 * .2)} d="M-2 0V-11L-14 -9L-7 -17L-11 -16L-3 -26L-7 -24L0 -39L9 -23L4 -24L12 -16L7 -16L16 -9L2 -11L3 0Z" fill="var(--jade)" />
+          ))}
+          <path d="M80 305L112 207L228 214L211 310L161 371" stroke="var(--wood)" stroke-width="3.6" stroke-dasharray="4 5" fill="none" />
+          <g transform="translate(106 253) rotate(22)">
+            <path d="M-11 -16H11V16H-11ZM-15 -19V18M15 -19V18" stroke="var(--ink)" stroke-width="2" fill="var(--wood)" />
+            <path d="M-10 0H10" stroke="var(--gold)" stroke-width="25" stroke-dasharray="2 3" />
+          </g>
+          {rooms.map(([x, y]) => (
+            <g transform={place(x, y)}>
+              <path d="M-25 -17L-17 -25H17L25 -17V18L18 25H-18L-25 18Z" fill="var(--paper)" stroke="var(--ink)" stroke-width="2" />
+              <path d="M-21 13V-14L-14 -21H14L21 -14V14L14 21H-15Z" fill="none" stroke="var(--gold)" />
+            </g>
+          ))}
+          <g transform="translate(112 207) rotate(-44)">
+            <path d="M-7 -2H19V8H14V3H10V7H6V3H-7Z" stroke="var(--ink)" fill="var(--gold)" stroke-width="1.8" />
+            <circle cx="-11" r="8" stroke="var(--ink)" stroke-width="5" fill="none" />
+            <circle cx="-11" r="8" stroke="var(--gold)" stroke-width="3" fill="none" />
+          </g>
+          <g transform="translate(211 310)">
+            <path d="M-15 16V-11H15V16ZM-21 -12L0 -23L21 -12L17 -8H-17Z" fill="var(--wood)" stroke="var(--ink)" stroke-width="2" />
+            <path d="M0 -9V16M-15 -5H15M-15 12H15" stroke="var(--ink)" stroke-width="2" />
+            <circle cy="4" r="3" fill="var(--gold)" />
+          </g>
+          {rooms.map(([x, y], i) => (
+            <g transform={place(x + 17, y - 20, .83)}>
+              <g class="jm-motion" style={'--motion:jm-room-' + i} fill="var(--cinnabar)">
+                {i === 3
+                  ? <path d="M-21 -14L-15 -20L3 -4L21 -19L10 0L23 20L4 9L-17 22L-20 17L-4 2Z" />
+                  : <use href={ref('tick')} />}
+              </g>
+            </g>
+          ))}
+          <g transform="translate(80 305)">
+            <g class="jm-motion jm-walk">
+              <ellipse cy="9" rx="14" ry="4" opacity=".35" />
+              <path d="M-4 -21L-17 -8L-10 -5L-13 7L-2 4L10 9L8 -5L16 -8L5 -22Z" fill="var(--ivory)" stroke="var(--ink)" stroke-width="2.2" />
+              <path d="M-7 -20L4 -10L7 -18L-2 -8L5 6L-9 2L-1 -10Z" fill="var(--gold)" />
+              <path d="M-9 -7L8 -5" stroke="var(--cinnabar)" stroke-width="4" />
+              <path d="M-8 -29L0 -36L9 -29L6 -20L-2 -18Z" fill="var(--ivory)" stroke="var(--ink)" stroke-width="2" />
+            </g>
+          </g>
+          <g transform="translate(350 230) rotate(4)">
+            <path d="M-46 -60H46V61H-46Z" stroke="var(--ink)" stroke-width="3" fill={paint('lacquer')} />
+            <path d="M-40 -54H40V55H-40Z" stroke="var(--gold)" stroke-width="2" fill="var(--ivory)" />
+            <path d="M-38 -16H38M-38 -12H38" stroke="var(--wood)" />
+            <foreignObject x="-38" y="-49" width="76" height="32"><span>Sample</span></foreignObject>
+            <foreignObject x="-39" y="-11" width="78" height="64">
+              <div class="jm-motion jm-numbers">{[75, 74, 73, 72].map(mark => <span>{mark}</span>)}</div>
+            </foreignObject>
+          </g>
+          <g transform="translate(319 389) rotate(-4)">
+            <path d="M-88 3L-70 -44H71L89 3Z" fill="var(--ink)" stroke="var(--wood)" stroke-width="4" />
+            <g class="jm-motion jm-note">
+              <path d="M-68 -61H69L68 12L-69 13Z" stroke="var(--ink)" stroke-width="2.2" fill="var(--ivory)" />
+              <path d="M-62 -55H63V8H-62Z" stroke="var(--cinnabar)" fill="none" />
+              <foreignObject x="-59" y="-53" width="118" height="48"><span>reason recorded</span></foreignObject>
+            </g>
+            <path d="M-89 -4H89L83 36H-82Z" fill={paint('lacquer')} stroke="var(--ink)" stroke-width="3" />
+            <path d="M-86 2H86M-78 30H78M-55 16H-18M18 16H55" stroke="var(--gold)" stroke-width="1.6" />
+            <use href={ref('bloom')} transform="translate(0 16) scale(.66)" fill="var(--gold)" />
+          </g>
+        </>
+      )}
+      {scene === 'report' && (
+        <>
+          <g transform="translate(150 211) rotate(-6)">
+            <g class="jm-motion jm-score">
+              <path d="M-129 -57L126 -59L129 61L-127 59Z" fill="var(--ivory)" stroke="var(--ink)" stroke-width="2.6" />
+              <path d="M-119 -50H119V51H-119ZM-118 -15H118M-108 -34H-52M52 -34H108" fill="none" stroke="var(--wood)" />
+              <foreignObject x="-49" y="-52" width="98" height="36"><span>Sample</span></foreignObject>
+              <g class="jm-motion jm-write">
+                <foreignObject x="-117" y="-20" width="234" height="70"><span class="jm-mark">72 / 100</span></foreignObject>
+                <path d="M-102 45Q-54 37 36 42L17 44L108 40L69 46L-33 44L-92 47ZM-60 47L-22 46L-40 48ZM59 40L99 37L80 40Z" fill="var(--cinnabar)" />
+              </g>
+            </g>
+          </g>
+          <g transform="translate(347 191)">
+            <path d="M-35 -43V44M35 -43V44" stroke="var(--ink)" stroke-width="6" />
+            <path d="M-35 -43V44M35 -43V44" stroke="var(--gold)" stroke-width="1.4" />
+            <path d="M-26 -42C-26 -9 -3 -9 -3 0C-3 10 -26 10 -26 42H26C26 10 3 10 3 0C3 -9 26 -9 26 -42Z" fill="var(--ivory)" stroke="var(--ink)" stroke-width="2" />
+            <path class="jm-motion jm-sand" d="M-22 -35H22Q21 -23 0 0Q-21 -22 -22 -35" fill="var(--gold)" />
+            <path class="jm-motion jm-stream" d="M0 -3V39" stroke="var(--wood)" stroke-width="2" stroke-dasharray="2 3" />
+            <g transform="translate(0 41)">
+              <path class="jm-motion jm-pile" d="M-23 0Q-21 -10 0 -23Q21 -10 23 0" fill="var(--gold)" />
+            </g>
+            {[-44, 44].map(y => (
+              <g transform={place(0, y)}>
+                <path d="M-43 -6H43L41 6H-41Z" stroke="var(--ink)" stroke-width="2" fill={paint('lacquer')} />
+                <path d="M-39 0H39" stroke="var(--gold)" />
+              </g>
+            ))}
+            <path d="M-65 55H65L62 85H-63Z" fill="var(--ivory)" stroke="var(--wood)" />
+            <foreignObject x="-65" y="54" width="130" height="30"><span>under a minute</span></foreignObject>
+          </g>
+          <g transform="translate(42 279) rotate(7)">
+            <g class="jm-motion jm-pdf">
+              <path d="M-5 -6H134V160H-5Z" stroke="var(--ink)" stroke-width="3" fill="var(--cinnabar)" />
+              {range(4).map(i => (
+                <path d="M2 0H128V150H2Z" transform={place(-i, -i * 2 + 5)} fill={paint('silk')} stroke="var(--ink)" stroke-width="1.4" />
+              ))}
+              <path d="M21 11H112V55H21ZM22 61H112" fill="none" stroke="var(--cinnabar)" stroke-width="1.8" />
+              <foreignObject x="20" y="12" width="94" height="42"><span class="jm-pdf-title">PDF</span></foreignObject>
+              <use href={ref('script')} transform="translate(24 76) scale(1.06 1.15)" />
+              <use href={ref('tick')} transform="translate(97 123) scale(.75)" fill="var(--cinnabar)" />
+              {[0, 1].map(i => (
+                <g transform="translate(11 0)">
+                  <g class="jm-motion jm-flip" style={'--delay:' + i * .42 + 's'}>
+                    <path d="M0 0L115 -3L114 147L0 149Z" fill={paint('silk')} stroke="var(--ink)" stroke-width="2" />
+                    <use href={ref('script')} transform="translate(13 21) scale(1.12)" />
+                    <use href={ref('script')} transform="translate(13 88) scale(.93)" />
+                    <path d="M8 72H107M8 76H88" stroke="var(--cinnabar)" stroke-width="2" />
+                  </g>
+                </g>
+              ))}
+              <path d="M11 -3V153M-6 10H11M-6 51H11M-6 96H11M-6 139H11" stroke="var(--ink)" stroke-width="3" />
+            </g>
+          </g>
+          <g transform="translate(185 302) rotate(-5)">
+            <g class="jm-motion jm-sheet">
+              <path d="M-4 0H202V155H-4Z" fill="var(--jade)" stroke="var(--ink)" stroke-width="2.4" />
+              <path d="M3 5H195V149H3Z" fill="var(--ivory)" stroke="var(--gold)" stroke-width="1.8" />
+              <g stroke="var(--jade)" fill="none" stroke-width="1.1">
+                <path d="M12 15H185V138H12ZM12 42H185M12 46H185M81 46V138M133 46V138" />
+                {[69, 92, 115].map(y => <path d={'M12 ' + y + 'H185'} />)}
+              </g>
+              <foreignObject x="14" y="14" width="169" height="28"><span>Excel</span></foreignObject>
+              {[58, 81, 104].map((y, i) => (
+                <g transform={place(19, y)} class:list={{ 'jm-motion jm-row': i === 2 }}>
+                  {i === 2 && <path d="M-6 -11H165V10H-6Z" fill="var(--celadon)" />}
+                  <path d="M0 -1L21 -3L27 -1L53 -2L42 2L0 3ZM69 -2L83 0L106 -2L101 2L70 3Z" />
+                  <use href={ref('tick')} transform="translate(139 0) scale(.4)" fill="var(--cinnabar)" />
+                </g>
+              ))}
+            </g>
+          </g>
+        </>
+      )}
+    </g>
+
+    <use href={ref('spray')} transform={scene === 'test' ? 'translate(430 578) rotate(177) scale(.76)' : 'translate(443 584) rotate(174) scale(.97)'} />
+    <use href={ref('leaf-gold')} x="86" y="452" />
+    <use href={ref('leaf-gold')} x="237" y="425" />
+    {[[56, 214], [368, 118], [92, 475], [204, 459], [32, 387]].map(([x, y], i) => (
+      <g transform={place(x, y, .84 + i % 2 * .23, i * 47)} class:list={{ 'jm-fine': i > 1 }}>
+        <use href={ref('petal')} />
+      </g>
+    ))}
+    <g transform={scene === 'extract' ? 'translate(374 322) scale(-1 1)' : 'translate(43 322)'}>
+      <g class="jm-motion jm-drift"><use href={ref('petal')} /></g>
+    </g>
+    <g transform="translate(45 513) rotate(-5)" fill="var(--cinnabar)">
+      <path d="M-15 -20H14L15 20H-14Z" fill="var(--paper)" stroke="var(--cinnabar)" stroke-width="3" stroke-dasharray="28 1 7 1" />
+      <use href={ref('bloom')} transform="translate(0 -6) scale(.57)" />
+      <use href={ref('tick')} transform="translate(0 10) scale(.37)" />
+    </g>
+  </svg>
+</div>

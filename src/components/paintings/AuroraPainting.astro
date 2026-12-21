@@ -1,0 +1,520 @@
+---
+import './aurora.css';
+
+interface Props {
+  scene: 'intro' | 'signin' | 'playback' | 'lyrics' | 'efficient' | 'tested';
+}
+
+const { scene } = Astro.props;
+const prefix = 'aurora-' + crypto.randomUUID() + '-';
+const ref = (name: string) => '#' + prefix + name;
+const paint = (name: string) => 'url(' + ref(name) + ')';
+const range = (length: number) => Array.from({ length }, (_, i) => i);
+const place = (x: number, y: number, scale = 1, angle = 0) =>
+  'translate(' + x + ' ' + y + ') rotate(' + angle + ') scale(' + scale + ')';
+const lanterns = range(13).map(i =>
+  'translate(' + (21 + i * 31.5) + ' ' + (370 - .44 * (6 - i) ** 2) + ') scale(.69 .82)');
+const delay = (seconds: number) => '--delay:' + seconds + 's';
+const moon = {
+  intro: [276, 127, 1.12], signin: [211, 225, .98], playback: [86, 127, .86],
+  lyrics: [313, 124, 1.21], efficient: [307, 166, 1], tested: [128, 116, .82],
+}[scene];
+const mirror = ['playback','tested','signin'].includes(scene);
+const surf = {
+  intro: ['translate(445 424) scale(-.8 .86)', 'translate(-12 465) scale(1.12 .97)'],
+  signin: ['translate(428 465) scale(-1.06 .8)', 'translate(-27 495) scale(.76 .84)'],
+  playback: ['translate(432 446) scale(-.62 .68)', 'translate(-14 482) scale(1.28 .96)'],
+  lyrics: ['translate(430 466) scale(-1.25 .95)', 'translate(-37 486) scale(.76 .78)'],
+  efficient: ['translate(434 472) scale(-.86 .76)', 'translate(-9 498) scale(.8 .7)'],
+  tested: ['translate(430 450) scale(-.73 .75)', 'translate(-19 480) scale(.94 .9)'],
+}[scene];
+const blossom = [[6,67,1.2],[29,57,.67],[44,77,1.05],[68,44,.72],[77,69,1.1],[99,81,.6],
+  [117,66,.85],[144,43,.56],[126,100,.7],[163,107,.48],[37,119,.74],[20,141,1]];
+const stream = 'M-57 121C79 276 131 95 235 100S334 247 484 27';
+// Taper the strokes of the waveform and vary the envelope along the song.
+const sound = range(85).map(i => {
+  const h = 2 + Math.abs(Math.sin(i * .147) * (10 + 12 * Math.cos(i * 1.4)));
+  return 'M' + i * 3 + ' 0l1 -' + h + 'l1.4 ' + h + 'l-1 ' + h * .84 + 'Z';
+}).join('');
+---
+
+<div class="painting painting--aurora" data-scene={scene} aria-hidden="true">
+  <svg viewBox="0 0 420 560" preserveAspectRatio="xMidYMid slice" fill="var(--ink)" stroke-linejoin="round">
+    <defs>
+      <linearGradient id={prefix + 'sky'} x2=".1" y2="1">
+        <stop stop-color="var(--ink)" />
+        <stop offset=".35" stop-color="var(--indigo)" />
+        <stop offset=".57" stop-color="var(--mist)" />
+        <stop offset=".7" stop-color="var(--paper)" />
+        <stop offset="1" stop-color="var(--tan)" />
+      </linearGradient>
+      <linearGradient id={prefix + 'north'} x2=".12" y2="1">
+        <stop stop-color="#776eb2" stop-opacity="0" />
+        <stop offset=".55" stop-color="#7765aa" stop-opacity=".54" />
+        <stop offset=".83" stop-color="var(--jade)" stop-opacity=".82" />
+        <stop offset="1" stop-color="#b5ebc7" />
+      </linearGradient>
+      <linearGradient id={prefix + 'silk'} x2=".94" y2=".22">
+        <stop stop-color="var(--tan)" /><stop offset=".21" stop-color="var(--ivory)" />
+        <stop offset=".77" stop-color="var(--paper)" /><stop offset="1" stop-color="var(--tan)" />
+      </linearGradient>
+      <linearGradient id={prefix + 'gold'} x2=".68" y2=".9">
+        <stop stop-color="#b47a39" /><stop offset=".32" stop-color="#ffe5a0" />
+        <stop offset=".65" stop-color="var(--gold)" /><stop offset="1" stop-color="#a76434" />
+      </linearGradient>
+      <linearGradient id={prefix + 'lacquer'} x2=".7" y2="1">
+        <stop stop-color="var(--ink)" /><stop offset=".48" stop-color="var(--indigo)" />
+        <stop offset=".5" stop-color="var(--sea)" /><stop offset="1" stop-color="var(--ink)" />
+      </linearGradient>
+      <radialGradient id={prefix + 'light'}>
+        <stop stop-color="#fffbd1" /><stop offset=".62" stop-color="#ffcb60" /><stop offset="1" stop-color="#ec642b" />
+      </radialGradient>
+      <radialGradient id={prefix + 'halo'}>
+        <stop stop-color="#ffdb75" stop-opacity=".86" /><stop offset="1" stop-color="#ffb342" stop-opacity="0" />
+      </radialGradient>
+      <g id={prefix + 'flower'}>
+        {range(5).map(i => (
+          <g transform={'rotate(' + i * 72 + ')'}>
+            <path d="M0 1C-10 -4 -9 -16 -2 -17L0 -14L3 -17Q12 -11 0 1" stroke="#ae5b57" stroke-width=".65" />
+            <path d="M0 0L-4 -11L0 -6L4 -12Z" fill="#d77775" />
+            <path d="M0 0L-2 -7M0 0L3 -9" stroke="#922f2a" stroke-width=".7" />
+            <path d="M-3 -7h2v2h-2ZM2 -10h2v2H2Z" fill="#ffe38a" />
+          </g>
+        ))}
+        <circle r="2" fill="var(--red)" />
+      </g>
+      <g id={prefix + 'branch'}>
+        <path d="M-15 0L28 49L52 56L65 34L62 14L69 35L61 57L86 66L119 59L145 33L133 54L176 42L126 62L104 72L119 92L150 103L181 92L156 105L201 119L153 110L116 98L91 74L67 69L43 78L47 100L39 121L70 134L41 128L14 151L34 118L34 88L-10 65Z" />
+        <path d="M-3 31L37 65L56 63L87 71L50 68L34 74ZM12 71L42 86L39 107L33 87Z" fill="#956050" />
+        <path d="M-3 43L35 72L59 66M67 49L97 27L101 8M141 52L158 61L185 52M45 114L81 104L91 90M12 151L49 156L67 149" fill="none" stroke="var(--ink)" stroke-width="2" />
+        {blossom.map(([x,y,s],i) => (
+          <g transform={place(x,y,s,29 * i)}>
+            <use href={ref('flower')} fill={i % 3 ? '#f9d7c6' : '#ef9a99'} />
+            <use href={ref('flower')} transform="translate(13 -14) scale(.58)" fill="var(--ivory)" />
+          </g>
+        ))}
+      </g>
+      <g id={prefix + 'cloud'}>
+        <path d="M-10 -8H161Q171 -5 161 -2H99Q89 1 97 4H211Q219 8 211 10H-10Z" fill="var(--paper)" />
+        <path d="M16 -13H90M96 -13H136M122 -2H194M54 14H254" stroke="var(--gold)" />
+      </g>
+      <g id={prefix + 'ridge'}>
+        <path d="M-12 9L26 -14L56 4L108 -42L127 -30L138 -36L191 19L232 4L250 18L317 -27L331 -17L377 -62L433 -18V69H-12Z" />
+        <path d="M-11 10L26 -14L56 4L108 -42L127 -30L138 -36L170 -1L136 -26L130 -12L109 -32L99 -8L100 -26L63 8L46 6L25 -7ZM250 18L317 -27L331 -17L377 -62L427 -21L377 -52L360 -23L364 -39L334 -7L316 -20Z" fill="var(--paper)" />
+      </g>
+      <g id={prefix + 'ripples'} fill="none" stroke="var(--gold)" stroke-width="1.2">
+        {range(5).map(i => <path transform={place(0,0,1 - i * .18)} d="M-27 0A28 28 0 0 1 27 0" />)}
+      </g>
+      <g id={prefix + 'breaker'}>
+        <path d="M-9 166V-20Q41 38 111 -3C209 -62 247 19 203 48Q224 5 178 15C126 31 149 114 316 133L440 156V190H-9Z" fill="var(--sea)" stroke="var(--ink)" stroke-width="2" />
+        <path d="M-4 26Q60 69 123 14C195 -46 239 9 206 38C236 -19 148 -9 122 48Q92 124 279 155L-6 141Z" fill="var(--indigo)" />
+        {range(9).map(i => (
+          <path transform={place(-i * 7,i * 4)} d="M-7 54C86 96 96 12 166 3C107 22 122 113 279 143" fill="none" stroke={i % 4 ? 'var(--jade)' : 'var(--gold)'} stroke-width={i % 3 ? 1 : 2.2} opacity={1 - i * .06} />
+        ))}
+        <path d="M-7 -20Q44 28 102 -5Q130 -24 152 -24L148 -29Q185 -38 204 -22Q220 -22 221 -9Q249 7 226 41Q233 24 223 26Q220 53 194 52Q205 47 204 33Q218 5 183 14Q164 16 165 36Q151 29 159 16Q146 20 139 34L143 18Q117 19 99 44L105 24L70 44L75 31Q35 49 -7 22Z" fill="var(--ivory)" stroke="var(--sea)" stroke-width="1.4" />
+        <path d="M0 6Q67 36 131 -8Q117 -3 107 10Q182 -36 218 0Q207 -26 151 -18Q56 23 0 6M166 4Q224 -14 216 31Q218 0 166 4" fill="var(--jade)" />
+        <path d="M154 48Q159 88 228 104L211 107Q260 123 300 117L274 127Q368 156 429 88V187H-8V94Q48 128 108 103Q133 97 155 117L147 103L216 127Q161 97 154 48" fill="var(--paper)" />
+        <path d="M-7 104Q45 132 116 110L84 125L142 117L127 125Q220 125 293 157L192 138L222 147Q95 118 -8 156Z" fill="var(--jade)" />
+        <path d="M-9 123Q23 135 59 130L15 139L115 128Q24 151 -9 148ZM175 89Q188 108 270 128L212 117Z" fill="var(--sea)" />
+        <path d="M156 -20C191 -46 216 -31 226 -20Q223 -25 211 -22Q223 -15 233 -16Q224 -8 213 -13L190 -22L194 -19Q173 -25 156 -20M228 54Q223 43 236 42Q231 48 239 55Q234 55 232 52L232 59Z" fill="var(--ivory)" />
+        <path d="M-10 86Q64 69 98 17L89 47L108 23C87 76 52 72 9 88ZM172 41Q184 71 214 75L195 75L230 91Q172 78 172 41" fill="var(--jade)" />
+        <path d="M-2 12Q68 53 137 -9M95 13Q163 -32 208 -12M168 47Q174 83 239 101M3 108Q55 125 88 117" stroke="var(--gold)" fill="none" stroke-width="1.4" />
+        {range(17).map(i => <circle cx={86 + i * 61 % 166} cy={-28 + i * 17 % 79} r={1 + i % 3 * .77} fill="var(--ivory)" />)}
+      </g>
+      {['signin','tested'].includes(scene) && (
+        <>
+          <path id={prefix + 'rib'} d="M-10 -20C-28 -13 -25 16 -10 21H10C25 16 28 -13 10 -20Z" />
+          <g id={prefix + 'lamp'}>
+            <use href={ref('rib')} fill={paint('lacquer')} stroke="var(--ink)" stroke-width="2" />
+            <path d="M0 21V38M-3 37L0 31L4 37Z" stroke="var(--red)" stroke-width="2" />
+            <path d="M-12 -24H12V-19H-12ZM-12 19H12V24H-12Z" stroke="var(--gold)" />
+          </g>
+          <g id={prefix + 'lit'}>
+            <circle r={scene === 'tested' ? 23 : 44} fill={paint('halo')} /><use href={ref('rib')} fill={paint('light')} />
+          </g>
+          <g id={prefix + 'reeds'} fill="none" stroke="#a9703f" stroke-width="1.1">
+            <path d="M-15 -16Q0 -13 15 -16M-19 -11Q0 -7 19 -11M-21 -5Q0 -2 21 -5M-21 2Q0 5 21 2M-20 8Q0 11 20 8M-16 14Q0 17 16 14" />
+            <path d="M-6 -17Q-14 -1 -6 16M6 -17Q14 1 6 16" opacity=".55" />
+          </g>
+        </>
+      )}
+    </defs>
+
+    <path d="M0 0H420V560H0Z" fill={paint('sky')} />
+    <g class="au-motion au-dawn">
+      <g transform={mirror ? 'translate(420 0) scale(-1 1)' : undefined}>
+        <g class:list={{'au-motion au-flow': scene === 'intro'}}>
+          <path d="M-60 21C43 300 118 8 232 63S372 158 480 -3V-95H-60Z" fill="#df87a8" opacity=".27" />
+          <path d={stream + 'V-100H-57Z'} fill={paint('north')} />
+          <path d="M-54 44C146 372 238 -17 486 97V-94H-54Z" fill={paint('north')} opacity=".58" />
+          {range(7).map(i => <path d={stream} transform={place(i * -2,i * -5)} fill="none" stroke="#bcf0ce" opacity={.46 - i * .068} />)}
+        </g>
+      </g>
+      <g transform={place(moon[0],moon[1],moon[2])}>
+        <circle r="65" fill={paint('gold')} />
+        <circle r="62" fill="var(--ivory)" opacity=".74" />
+        <path d="M-57 17Q-47 55 5 62L-19 55L7 54L-35 43L-21 44Z" fill="var(--gold)" opacity=".58" />
+        <circle r="71" fill="none" stroke="var(--gold)" />
+      </g>
+      <path fill="var(--gold)" d={range(110).map(i =>
+        'M' + (17 + i * 97) % 420 + ' ' + (11 + i * 137) % 302 + (i % 13 ? 'l2 -1l1 2l-2 1Z' : 'l1 -7l1 7l4 1l-4 1l-1 6l-1 -6l-4 -1Z')
+      ).join('')} />
+      <use href={ref('cloud')} y="157" opacity=".72" />
+      <use href={ref('cloud')} transform="translate(420 118) scale(-.68 .68)" opacity=".64" />
+      <use href={ref('ridge')} y="251" fill="var(--indigo)" opacity=".44" />
+      <use href={ref('ridge')} transform="translate(420 297) scale(-1 1)" fill="var(--sea)" opacity=".76" />
+      <use href={ref('cloud')} y="314" />
+      <use href={ref('cloud')} transform="translate(420 295) scale(-.53 .53)" />
+      <use href={ref('branch')} transform={mirror ? 'translate(433 -16) scale(-1.15 1.15)' : 'translate(-7 -12) scale(1.09)'} />
+    </g>
+    <g fill="var(--sea)">
+      {range(18).map(i => (
+        <path transform={place(i * 73 % 246 - 32,331 + i * 7,1 + i % 3 * .22)} d="M-22 0L42 -2L27 0L137 -1L102 1L199 2L111 3L19 2Z" opacity={.19 + i % 5 * .08} />
+      ))}
+    </g>
+
+    {scene === 'intro' && (
+      <>
+        <g transform="translate(205 325) scale(1 .34)" fill="none">
+          {[150,169,194,223,260,298].map((r,i) => (
+            <circle r={r} stroke={i % 2 ? 'var(--sea)' : 'var(--gold)'} stroke-width="3" />
+          ))}
+          {[0,1,2].map(i => (
+            <g class="au-motion au-ring" style={delay(-i * 2.7)}>
+              <circle r="149" stroke="var(--ivory)" stroke-width="6" />
+              <circle r="155" stroke="var(--sea)" stroke-width="2" />
+            </g>
+          ))}
+        </g>
+        <g class="au-motion au-rise">
+          <g transform="translate(204 280) rotate(-10)">
+            <path d="M-161 0V24A161 88 0 0 0 161 24V0Z" fill={paint('lacquer')} stroke="var(--ink)" stroke-width="4" />
+            <g fill="none" stroke={paint('gold')}>
+              <path d="M-160 11A160 87 0 0 0 160 11M-160 22A160 87 0 0 0 160 22" stroke-width="2" />
+              <path d="M-160 16A160 87 0 0 0 160 16" stroke-dasharray="2 3" stroke-width="4" />
+            </g>
+            <g transform="scale(1 .55)">
+              <circle r="162" stroke="var(--ink)" stroke-width="4" fill={paint('gold')} />
+              <circle r="155" fill="var(--ink)" />
+              <g class="au-motion au-spin">
+                <path d="M-146 -40A152 152 0 0 1 -59 -140L59 140A152 152 0 0 1 146 40Z" fill="var(--indigo)" />
+                <path d="M-128 -81L110 104L118 95ZM-98 -115L92 120L98 116Z" fill="var(--jade)" opacity=".52" />
+                {range(19).map(i => (
+                  <circle r={55 + i * 5} fill="none" stroke={i % 6 ? 'var(--jade)' : 'var(--gold)'} opacity={i % 6 ? .53 : 1} stroke-width={i % 6 ? .92 : 2} />
+                ))}
+                <circle r="49" fill="var(--red)" stroke={paint('gold')} stroke-width="5" />
+                <use href={ref('flower')} transform="scale(2.24)" fill="var(--gold)" />
+              </g>
+              <circle r="10" fill={paint('gold')} stroke="var(--ink)" stroke-width="4" />
+            </g>
+            <ellipse cx="140" cy="-42" rx="19" ry="13" fill="var(--ink)" stroke="var(--gold)" stroke-width="3" />
+            <path d="M141 -49Q152 14 114 27L78 33" stroke="var(--ink)" fill="none" stroke-width="11" />
+            <path d="M141 -49Q152 14 114 27L78 33" stroke={paint('gold')} fill="none" stroke-width="6" />
+            <path d="M64 28L94 24L98 38L68 44Z" fill="var(--red)" stroke="var(--gold)" stroke-width="2" />
+            <circle cx="140" cy="-48" r="8" fill="var(--gold)" />
+          </g>
+        </g>
+      </>
+    )}
+
+    {scene === 'signin' && (
+      <g class="au-motion au-rise">
+        <path d="M178 295L242 295L347 414L70 417Z" fill={paint('gold')} />
+        <path d="M95 388H325M119 367H303M145 344H281M161 327H264" stroke="var(--paper)" stroke-width="6" />
+        {[false,true].map(right => (
+          <g transform={right ? 'translate(420 0) scale(-1 1)' : undefined}>
+            <g transform="translate(97 0)">
+              <g class="au-motion au-door">
+                <path d="M0 160H113V348H0Z" fill={paint('lacquer')} stroke="var(--ink)" stroke-width="3" />
+                <path d="M7 175H105V336H7ZM0 241H113M0 307H113" stroke="var(--gold)" stroke-width="2" fill="none" />
+                {range(6).map(i => <path d="M0 179V237M0 244V303M0 310V333" transform={place(14 + i * 16,0)} stroke="var(--ink)" stroke-width="7" />)}
+                <path d="M12 264H36L47 273L36 281H12Z" fill={paint('gold')} />
+                <circle cx="91" cy="273" r="9" stroke="var(--gold)" stroke-width="3" />
+              </g>
+            </g>
+            <path d="M77 141L66 369H102L107 143Z" fill="var(--red)" stroke="var(--ink)" stroke-width="3" />
+            <path d="M86 176L76 354M90 196L86 260" stroke="#f48452" stroke-width="3" />
+            <path d="M64 345H104V370H63ZM71 148H113V184H70Z" stroke="var(--gold)" />
+          </g>
+        ))}
+        <path d="M46 123Q210 161 374 123L351 155Q210 186 69 155Z" fill="var(--red)" stroke="var(--ink)" stroke-width="4" />
+        <path d="M25 89Q209 149 395 89L379 119Q210 166 41 119Z" fill={paint('lacquer')} stroke="var(--ink)" stroke-width="3" />
+        <path d="M36 102Q210 154 384 102M47 116Q210 162 373 116M59 136Q210 170 361 136" stroke={paint('gold')} fill="none" stroke-width="2" />
+        <path d="M164 120H256V163H164Z" stroke="var(--ink)" stroke-width="3" fill={paint('gold')} />
+        <path d="M170 125H250V158H170Z" fill="var(--paper)" />
+        <foreignObject x="170" y="125" width="80" height="33"><span>PKCE</span></foreignObject>
+        <g transform="translate(210 231)">
+          <g class="au-motion au-padlock">
+            <g transform="translate(-18 -6)">
+              <g class="au-motion au-shackle" fill="none">
+                <path d="M0 0V-18A18 18 0 0 1 36 -18V0" stroke-width="13" stroke="var(--ink)" />
+                <path d="M0 0V-18A18 18 0 0 1 36 -18V0" stroke-width="8" stroke="var(--gold)" />
+              </g>
+            </g>
+            <path d="M-30 -10H30V32H-30Z" fill={paint('gold')} stroke="var(--ink)" stroke-width="3" />
+            <circle cy="6" r="7" /><path d="M0 4L-6 24H6Z" />
+          </g>
+        </g>
+        <g transform="translate(208 297) rotate(-8)" stroke="var(--ink)" stroke-width="2.5">
+          <path d="M-46 -8H0L-7 0L1 9H-46A24 24 0 1 1 -46 -8Z" fill={paint('gold')} />
+          <circle cx="-68" r="13" fill="var(--sea)" stroke="var(--gold)" />
+          <g class="au-motion au-key">
+            <path d="M1 -8H75V21H62V11H51V24H38V9H1L-7 0Z" fill={paint('gold')} />
+            <path d="M7 -3H69" stroke="var(--ivory)" />
+          </g>
+        </g>
+        <path d="M-5 327Q210 386 425 327" fill="none" stroke="var(--ink)" stroke-width="3" />
+        {[39,124,210,296,381].map((x,i) => (
+          <g transform={place(x,387 - 8 * (i - 2) ** 2,i === 2 ? 1.32 : .92)}>
+            <path d={i === 2 ? 'M0 -22V-25' : 'M0 -22V-34'} stroke="var(--ink)" stroke-width="2" />
+            <use href={ref('lamp')} />
+            <g class:list={['au-motion', i === 2 ? 'au-source' : 'au-relight']}><use href={ref('lit')} /></g>
+            <use href={ref('reeds')} />
+          </g>
+        ))}
+      </g>
+    )}
+
+    {scene === 'playback' && (
+      <g class="au-motion au-rise">
+        <path d="M21 158L398 155L396 323L22 329Z" fill={paint('lacquer')} stroke="var(--ink)" stroke-width="4" />
+        <path d="M28 165L391 162V315L29 321ZM29 184L391 181" fill="none" stroke="var(--gold)" stroke-width="1.6" />
+        {[43,56,69].map(x => <circle cx={x} cy="174" r="3" fill="var(--gold)" />)}
+        <path d="M52 274Q212 224 367 274" stroke="var(--jade)" fill="none" stroke-dasharray="4 4" stroke-width="2" />
+        {[[81,252,.83],[336,249,.81],[209,236,1.23]].map(([x,y,s],i) => (
+          <g transform={place(x,y,s)}>
+            <g class:list={{'au-motion au-join': i === 2}}>
+              <path d="M-27 -36Q-51 0 -27 37H27Q51 0 27 -36Z" fill="var(--sea)" stroke="var(--ink)" stroke-width="3" />
+              {i === 2 && (
+                <g class="au-motion au-power">
+                  <circle r="81" fill={paint('halo')} />
+                  <path d="M-27 -36Q-51 0 -27 37H27Q51 0 27 -36Z" fill={paint('light')} />
+                </g>
+              )}
+              <path d="M-29 -40H29V-33H-29ZM-30 33H30V41H-30Z" stroke="var(--gold)" stroke-width="1.5" />
+              {range(8).map(j => <path d="M-32 0Q0 5 32 0" transform={place(0,-29 + j * 8)} stroke="var(--ink)" opacity=".48" fill="none" />)}
+              <circle r="24" stroke="var(--gold)" stroke-width="2" />
+              <circle r="18" stroke="var(--jade)" fill={paint('lacquer')} />
+              <circle r="8" fill={paint('gold')} />
+              <path d="M-16 -5Q-14 -13 -5 -15L-12 -10Z" fill="var(--paper)" />
+            </g>
+          </g>
+        ))}
+        <g transform="translate(359 167) rotate(8)" stroke="var(--ink)">
+          <path d="M-26 -18L0 -28L26 -18Q28 15 0 30Q-28 15 -26 -18" stroke-width="2" fill={paint('gold')} />
+          <path d="M-8 -1V-8C-8 -20 8 -20 8 -8V-1" fill="none" stroke-width="5" />
+          <path d="M-13 -3H13V13H-13Z" /><circle cy="4" r="3" fill="var(--gold)" />
+        </g>
+        <path d="M210 263C207 339 58 273 54 355" stroke="var(--gold)" stroke-width="4" fill="none" />
+        <g transform="translate(0 362) rotate(-4)">
+          <g class="au-motion au-scroll">
+            <path d="M47 -43Q129 -55 215 -40T372 -42V45Q293 58 211 43T47 43Z" fill={paint('silk')} stroke="var(--ink)" stroke-width="2.5" />
+            <path d="M47 -36Q129 -48 215 -33T372 -35M47 35Q129 23 215 38T372 36" stroke="var(--gold)" stroke-width="2" fill="none" />
+            <g transform="translate(84 -1)">
+              <path d={sound} fill="var(--sea)" />
+              <g class="au-motion au-song"><path d={sound} fill="var(--red)" /></g>
+            </g>
+            <path d="M75 -15V12M344 -12V15M350 -12V15" stroke="var(--ink)" stroke-width="3" />
+          </g>
+          {[47,372].map((x,i) => (
+            <g transform={place(x,0)}>
+              <g class:list={{'au-motion au-roller': i}}>
+                <path d="M-6 -54H6V55H-6Z" stroke="var(--ink)" stroke-width="2" fill={paint('gold')} />
+                <path d="M-10 -45H10V45H-10Z" fill={paint('lacquer')} stroke="var(--ink)" stroke-width="2" />
+                <path d="M-9 -39H9M-9 39H9" stroke="var(--gold)" stroke-width="3" />
+              </g>
+            </g>
+          ))}
+        </g>
+        <g transform="translate(0 -7)">
+          <path d="M260 386H392L382 403L394 421H260L246 403Z" fill="var(--red)" stroke="var(--gold)" stroke-width="2" />
+          <circle cx="260" cy="403" r="4" fill="var(--gold)" />
+          <foreignObject x="264" y="386" width="115" height="34"><span class="au-premium">Premium</span></foreignObject>
+        </g>
+      </g>
+    )}
+
+    {scene === 'lyrics' && (
+      <g class="au-motion au-rise">
+        <g transform="translate(153 274) rotate(-5)">
+          <path d="M-125 -149L125 -151L123 159L-127 158Z" fill={paint('lacquer')} stroke="var(--ink)" stroke-width="3" />
+          <path d="M-115 -137H115V147H-115Z" fill={paint('silk')} stroke="var(--gold)" stroke-width="3" />
+          <path d="M-107 -136V146M107 -136V146" stroke="var(--gold)" stroke-width="1.2" />
+          {[-150,158].map(y => (
+            <g transform={place(0,y)}>
+              <path d="M-143 -5H143V5H-143Z" fill={paint('gold')} stroke="var(--ink)" stroke-width="2" />
+              <path d="M-130 -8H130V8H-130Z" fill={paint('lacquer')} stroke="var(--ink)" stroke-width="2" />
+              <path d="M-124 -8V8M124 -8V8" stroke="var(--gold)" stroke-width="3" />
+            </g>
+          ))}
+          <use href={ref('flower')} transform="translate(0 -108) scale(.93)" fill="#de8174" />
+          {['Lyrics','in time','with the song'].map((line,i) => (
+            <g transform={place(0,-59 + i * 51,1,[1,-2,1][i])}>
+              <g class={'au-motion au-verse-' + i}>
+                <g class="au-motion au-highlight" style={delay(i * 1.35)}>
+                  <path d="M-99 9Q-64 -9 22 -7L5 -4L89 -9L75 -4L100 -6L91 7L59 9L72 11L-60 14L-44 10Z" fill="#e7b352" opacity=".73" />
+                </g>
+                <foreignObject x="-105" y="-27" width="210" height="54"><span class="au-script">{line}</span></foreignObject>
+                <path transform={'scale(' + [.59,.65,1][i] + ' 1)'} d="M-99 23Q-60 14 8 20Q64 26 97 15Q69 30 0 22Q-58 16 -94 27L-86 22Z" />
+              </g>
+            </g>
+          ))}
+          <g transform="translate(-94 105) scale(.74 1)">
+            <path d="M0 0H255" stroke="var(--gold)" />
+            <g class="au-motion au-beat"><path d={sound} fill="var(--red)" /></g>
+          </g>
+        </g>
+        {[[341,205,-12],[325,292,12],[350,375,-7]].map(([x,y,angle],i) => (
+          <g transform={place(x,y,1,angle)}>
+            <g class="au-motion au-leaf" style={delay(4.1 + i * .55)}>
+              <circle cx="27" r="37" stroke="var(--gold)" stroke-width="2" />
+              <circle cx="27" r="30" stroke="var(--indigo)" stroke-width="6" />
+              <circle cx="27" r="15" fill="var(--red)" />
+              <path d="M-49 -40H30V40H-49Z" fill="var(--ivory)" stroke="var(--ink)" stroke-width="2" />
+              <path d="M-44 -35H25V35H-44Z" fill={['var(--sea)','var(--red)','var(--indigo)'][i]} />
+              <circle cx={i === 1 ? -21 : 5} cy="-15" r="12" fill={paint('gold')} />
+              <path d="M-44 12L-16 -15L-4 -9L25 13V35H-44Z" fill={i === 1 ? 'var(--sea)' : 'var(--ink)'} />
+              <path d="M-44 12L-16 -15L-4 -9L10 2L-8 -5L-6 0L-17 -9L-25 2L-24 -5Z" fill="var(--paper)" />
+              <path d="M-44 20L13 17L-4 21L25 19V24H-44ZM-18 29L25 26V30Z" fill="var(--jade)" />
+              <use href={ref('flower')} transform={place(i === 1 ? 12 : -33,11,.74)} fill="#f2aaa0" />
+            </g>
+          </g>
+        ))}
+      </g>
+    )}
+
+    {scene === 'efficient' && (
+      <g class="au-motion au-rise">
+        <g transform="translate(155 281)">
+          <path d="M-132 28V0A132 132 0 0 1 132 0V28Z" fill={paint('lacquer')} stroke="var(--ink)" stroke-width="4" />
+          <path d="M-122 18V0A122 122 0 0 1 122 0V18Z" fill={paint('silk')} stroke={paint('gold')} stroke-width="4" />
+          <path d="M-109 -15A110 110 0 0 1 109 -15" stroke="var(--sea)" stroke-width="3" fill="none" />
+          <path d="M64 -89A110 110 0 0 1 109 -15" stroke="var(--red)" stroke-width="4" fill="none" />
+          {range(25).map(i => (
+            <path d={i % 4 ? 'M0 -106L-1 -98H1Z' : 'M-2 -106L0 -90L2 -106Z'} transform={'rotate(' + (i * 6 - 72) + ')'} />
+          ))}
+          {['0.1%','3.5%'].map((label,i) => (
+            <foreignObject x={i ? 4 : -84} y="-82" width="80" height="34"><span>{label}</span></foreignObject>
+          ))}
+          <g class="au-motion au-needle">
+            <path d="M-108 -21L10 -5L23 5L10 8Z" fill="var(--red)" stroke="#752526" stroke-width="1.5" />
+          </g>
+          <circle r="13" fill={paint('gold')} stroke="var(--ink)" stroke-width="3" />
+          <circle r="5" />
+        </g>
+        <path d="M62 407L41 431L63 431L87 407M213 407L236 431H256L236 404" stroke="var(--ink)" stroke-width="4" />
+        <path d="M43 369Q46 391 69 415H228Q254 398 259 369Z" fill={paint('lacquer')} stroke="var(--ink)" stroke-width="4" />
+        <ellipse cx="151" cy="369" rx="108" ry="17" stroke={paint('gold')} stroke-width="4" />
+        <path d="M60 390Q142 413 242 391M65 398Q154 420 236 398" stroke="var(--gold)" fill="none" />
+        <g class="au-motion au-smoke">
+          <path d="M118 350C65 308 131 305 102 265S37 204 92 165C58 217 155 219 130 294Q121 317 147 348ZM189 342C146 293 244 289 188 197C281 274 174 315 189 342" fill="var(--indigo)" opacity=".7" />
+          <path d="M109 342C65 308 126 295 93 261S40 198 84 177" stroke="var(--ink)" stroke-width="4" fill="none" />
+        </g>
+        <g transform="translate(151 369)">
+          <g class="au-motion au-fire">
+            <path d="M-75 1Q-89 -21 -64 -54Q-70 -31 -46 -35Q-64 -64 -25 -99Q-33 -72 -12 -59Q10 -93 2 -117Q48 -84 33 -46Q60 -60 58 -81Q95 -29 75 1Z" fill="var(--red)" />
+            <path d="M-62 2Q-37 -8 -42 -44L-22 -27Q-19 -57 8 -79Q-3 -42 28 -36L30 -11L57 -41L53 1Z" fill={paint('light')} />
+          </g>
+          <path d="M-10 4V-27H10V4Q0 7 -10 4" fill={paint('silk')} stroke="var(--gold)" stroke-width="2" />
+          <path d="M-10 -24Q-5 -29 1 -25T10 -26Q11 -7 7 -10L5 -20Q-5 -13 -10 -24" fill="var(--ivory)" />
+          <path d="M0 -26L-1 -35" stroke="var(--ink)" stroke-width="3" />
+          <g transform="translate(0 -32)">
+            <g class="au-motion au-flame">
+              <circle cy="-18" r="56" fill={paint('halo')} />
+              <path d="M0 0C-26 -11 4 -25 -3 -47C22 -15 13 -7 0 0Z" fill={paint('light')} stroke="#aa4726" stroke-width="1.7" />
+              <path d="M0 -3Q-10 -9 2 -24Q8 -11 0 -3" fill="var(--ivory)" />
+            </g>
+          </g>
+        </g>
+        <path d="M278 427L329 413L365 417L389 436L374 445H271Z" fill="var(--sea)" />
+        <path d="M309 332L308 381L301 423L281 427M326 330L326 366L337 415L314 420M302 423L291 432M337 415L328 423" fill="none" stroke="var(--ink)" stroke-width="3" />
+        <g transform="translate(294 304)">
+          <g class="au-motion au-crane">
+            <path d="M-1 22C-37 6 -13 -32 -17 -61Q-16 -81 -34 -68Q-49 -60 -59 -69C-59 -90 -20 -105 -8 -83C10 -55 -15 -15 16 0Z" fill="var(--ivory)" stroke="var(--ink)" stroke-width="2.6" />
+            <path d="M-56 -72Q-43 -86 -28 -80C-2 -81 -10 -56 -14 -39Q-17 -64 -27 -66Q-51 -56 -56 -72" />
+            <path d="M-59 -73Q-50 -92 -34 -88L-36 -81Z" fill="var(--red)" />
+            <circle cx="-47" cy="-75" r="2.3" fill="var(--gold)" />
+            <path d="M-55 -74L-125 -46L-50 -64Z" fill={paint('gold')} stroke="var(--ink)" stroke-width="2" />
+            <path d="M-55 -69L-119 -48" stroke="var(--ink)" />
+          </g>
+        </g>
+        <path d="M278 292Q297 314 317 298Q352 273 378 315L403 337L369 334Q328 365 293 342Q274 324 278 292" fill="var(--ivory)" stroke="var(--ink)" stroke-width="2.7" />
+        <path d="M312 318Q357 294 379 320L405 347L381 336L399 355L376 344L389 357Q342 350 312 318" />
+        <path d="M302 317Q321 270 367 303L386 323L355 313L372 330L342 318L355 333Q327 327 302 317" fill="var(--paper)" stroke="var(--ink)" stroke-width="1.5" />
+        <path d="M310 311Q328 290 355 304L331 303L350 313L326 308L336 317Z" fill="var(--tan)" />
+        <g class="au-motion au-spark" fill={paint('light')}>
+          <circle cx="151" cy="315" r="6" /><path d="M151 299L154 315L150 327L148 314Z" />
+        </g>
+      </g>
+    )}
+
+    {scene === 'tested' && (
+      <g class="au-motion au-rise">
+        <path d="M33 159L386 156L390 329L29 331Z" fill={paint('lacquer')} stroke="var(--ink)" stroke-width="4" />
+        <path d="M17 127Q173 86 402 122L386 153Q204 132 34 158Z" fill="var(--sea)" stroke="var(--ink)" stroke-width="4" />
+        <path d="M17 127Q186 115 402 122L387 143Q200 125 31 145Z" fill={paint('lacquer')} stroke="var(--gold)" stroke-width="2" />
+        <path d="M29 151L389 146V164L29 170ZM22 316H397V333H22Z" fill="var(--red)" stroke="var(--ink)" stroke-width="3" />
+        <defs>
+          <g id={prefix + 'tablet'}>
+            <path d="M0 3Q-10 -26 0 -24Q8 -26 0 3" stroke="#e97747" stroke-width="2" fill="none" />
+            <path d="M-16 -8L0 -16L16 -8V18H-16Z" fill={paint('silk')} stroke="var(--ink)" stroke-width="1.6" />
+            <path d="M-14 -5L0 -12L14 -5M-13 14L13 15" stroke="#bc8343" fill="none" />
+            <circle cy="-9" r="2" fill="var(--red)" />
+          </g>
+          <g id={prefix + 'ticked'} fill="var(--red)">
+            {range(8).map(i => <path transform={place(18 + i * 35,21,.95,i * 13 % 11 - 5)} d="M-12 2L-8 -1L-2 6Q6 -6 15 -8L4 4L-2 13Z" />)}
+          </g>
+        </defs>
+        {range(3).map(row => (
+          <g transform={place(38,175 + row * 48)}>
+            <path d="M0 0H281" stroke="var(--gold)" stroke-width="3" />
+            {range(8).map(col => (
+              <use href={ref('tablet')} transform={place(18 + col * 35,21,.9,(col * 7 + row * 3) % 11 - 5)} />
+            ))}
+            <g class={'au-motion au-checks au-row-' + row}><use href={ref('ticked')} /></g>
+          </g>
+        ))}
+        <path d="M321 167H379V312H321Z" stroke="var(--gold)" stroke-width="2" fill={paint('silk')} />
+        <use href={ref('flower')} transform="translate(350 194) scale(.93)" fill="#eb9681" />
+        <path d="M329 219H371M329 263H371" stroke="var(--gold)" stroke-width="2" />
+        <foreignObject x="321" y="219" width="58" height="44"><span>197</span></foreignObject>
+        <g transform="translate(350 286)"><path d="M-12 0L-8 -4L-2 3L13 -10L-2 10Z" fill="var(--red)" /></g>
+        <path d="M-5 332Q210 369 425 332" stroke="var(--ink)" stroke-width="3" fill="none" />
+        {lanterns.map(transform => (
+          <g transform={transform}>
+            <path d="M0 -24V-26" stroke="var(--ink)" stroke-width="3" />
+            <use href={ref('lamp')} />
+          </g>
+        ))}
+        <g class="au-motion au-light">
+          {lanterns.map(transform => <use href={ref('lit')} transform={transform} />)}
+        </g>
+        {lanterns.map(transform => <use href={ref('reeds')} transform={transform} />)}
+        <path d="M176 396H244L249 413L242 430H178L171 413Z" stroke="var(--gold)" stroke-width="2" fill="var(--red)" />
+        <foreignObject x="177" y="395" width="66" height="36"><span class="au-premium">13</span></foreignObject>
+      </g>
+    )}
+
+    <g transform={mirror ? 'translate(420 0) scale(-1 1)' : undefined}>
+      <use href={ref('breaker')} transform={surf[0]} />
+      <use href={ref('breaker')} transform={surf[1]} />
+      <g opacity=".65">
+        {range(8).map(i => <use href={ref('ripples')} transform={place(i * 55,561)} />)}
+      </g>
+    </g>
+    <use href={ref('branch')} transform={scene === 'intro' ? 'translate(451 575) rotate(172) scale(.95)' : 'translate(448 585) rotate(177) scale(.72)'} />
+    {[[47,189],[348,98],[64,355],[367,318],[105,455],[265,475],[222,94]].map(([x,y],i) => (
+      <g transform={place(x,y,.75 + i % 3 * .19,35 * i)} class:list={{'au-detail': i > 2}}>
+        <g class="au-motion au-petal" style={delay(-i * 1.33)}>
+          <path d="M0 0Q-9 -17 3 -19L5 -15L9 -18Q17 -10 0 0" fill="#ffc6bd" stroke="#ab5a53" stroke-width=".9" />
+          <path d="M0 0L4 -13L3 -4Z" fill="#e98782" />
+        </g>
+      </g>
+    ))}
+    <g transform="translate(41 513) rotate(-5)">
+      <path d="M-16 -23L16 -22L15 22L-16 21Z" fill="var(--red)" stroke="var(--paper)" stroke-width="2" />
+      <path d="M-12 -18H12L11 17H-12ZM-11 5Q-7 0 0 6T11 5M-11 11Q-7 6 0 12T11 11" fill="none" stroke="var(--ivory)" stroke-width="1.6" />
+      <use href={ref('flower')} transform="translate(0 -7) scale(.53)" fill="var(--ivory)" />
+    </g>
+  </svg>
+</div>

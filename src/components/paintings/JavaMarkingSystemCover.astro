@@ -1,0 +1,71 @@
+---
+import './java.css';
+
+const id = 'exam-' + crypto.randomUUID() + '-';
+const thread = 'M29 -5L28 68L30 208L28 350L29 492L27 565M-4 69L28 68M-4 207L30 208M-4 351L28 350M-4 492L29 492';
+const seal = 'M-48 -46L-21 -48L-17 -47L43 -47Q49 -47 47 -40L48 44L44 48L-31 47L-34 46L-47 47L-48 9Z';
+---
+
+<div class="cover cover--java">
+  <svg viewBox="0 0 420 560" preserveAspectRatio="none" aria-hidden="true">
+    <defs>
+      <g id={id + 'flower'}>
+        {[0, 72, 144, 216, 288].map(turn => (
+          <path transform={'rotate(' + turn + ')'} d="M0 -1Q-13 -14 -3 -19L0 -16L3 -19Q13 -14 0 -1ZM-2 -11L0 -3L2 -10" />
+        ))}
+        <circle r="2" />
+      </g>
+      <path id={id + 'cord'} d={thread} fill="none" />
+    </defs>
+    <g fill="none" stroke="var(--ink)">
+      <path d="M54 21H399V539H54Z" stroke-width="1.6" />
+      <path d="M58 25H395V535H58Z" stroke-width=".65" />
+      <path d="M75 70H378V304H75ZM75 119H378M75 264H378" stroke-width="1.8" />
+      <path d="M75 114H378M75 269H378M134 70V114M319 70V114M125 269V304M281 269V304M312 269V304M345 269V304" />
+      <path d="M86 293H114M140 293H264M160 47H204M249 47H293M160 510H204M249 510H293" stroke-width=".8" />
+      <path d="M76 334H377M76 365H377M76 396H377M76 427H377M76 458H377" opacity=".45" stroke-width=".75" />
+      <g stroke="#9d6828">
+        {[47, 510].map(y => <use href={'#' + id + 'flower'} transform={'translate(226 ' + y + ') scale(.68)'} />)}
+        {[105, 349].map(x => <use href={'#' + id + 'flower'} transform={'translate(' + x + ' 92) scale(.8)'} />)}
+        <path d="M80 124H373V259H80Z" stroke-width=".8" />
+      </g>
+    </g>
+    <g transform="translate(140 407) rotate(-24)" fill="#9e4a14" opacity=".17">
+      <path d="M-85 -16C-76 -66 -36 -93 15 -86Q75 -76 85 -17C71 -70 27 -84 -5 -80C-44 -81 -75 -48 -85 -16M85 -9C98 44 49 98 -13 87C-56 81 -96 38 -85 -13Q-81 46 -38 69C19 96 84 60 85 -9" />
+      <circle r="85" stroke="#9e4a14" stroke-width="3" stroke-dasharray="112 3 9 6 41 19 2 3" fill="none" />
+      <path d="M-27 76Q34 103 78 30C74 50 69 47 58 63Q21 96 -27 76M-82 12Q-89 -39 -47 -65Q-88 -31 -82 12" />
+      <circle cx="76" cy="51" r="5" /><circle cx="83" cy="61" r="2" />
+    </g>
+    <g transform="translate(290 404) rotate(-13)" fill="var(--cinnabar)">
+      <g stroke="var(--cinnabar)" fill="none">
+        <path d={seal} stroke-width="6" stroke-dasharray="54 2 41 1 13 3 86 1" />
+        <path d="M-40 -40H40V40H-40Z" stroke-width="2" stroke-dasharray="41 1 12 3" />
+      </g>
+      <path d="M-35 -4Q-29 -12 -20 -3L-8 12C3 -4 28 -35 48 -37Q25 -22 9 4L18 -7Q6 6 -5 31L-12 33Q-22 13 -35 -4M-26 0L-18 11L-29 2M19 -18L37 -34L27 -27" />
+      <path d="M-33 -34H-14V-30H-29V-17H-33ZM33 34H13V30H29V16H33Z" />
+      <path d="M-45 -39V-17M-47 19V28M17 -47H29M-36 43H-24M42 8V26M-26 4L-14 20M1 6L21 -17" stroke="var(--paper)" stroke-dasharray="2 3 7 2" fill="none" />
+      {Array.from({ length: 48 }, (_, i) => (
+        <path transform={'rotate(' + i * 137 + ') translate(' + (41 + i % 14) + ' 4)'} d="M0 0l3 1 -2 1Z" fill={i % 3 ? 'var(--paper)' : 'var(--cinnabar)'} />
+      ))}
+    </g>
+    <path d="M0 1H43V29H0ZM0 530H43V560H0Z" fill="var(--jade)" />
+    <path d="M0 5H40V25H0M0 535H40V555H0" stroke="var(--gold)" fill="none" />
+    {['28 68', '30 208', '28 350', '29 492'].map(xy => (
+      <g transform={'translate(' + xy + ')'}>
+        <circle r="8" fill="#bfa478" stroke="var(--ivory)" />
+        <circle r="6.2" fill="#1d1819" />
+      </g>
+    ))}
+    <g stroke="var(--ink)" stroke-linecap="round">
+      <use href={'#' + id + 'cord'} x="2" y="2" stroke-width="6" opacity=".22" />
+      <use href={'#' + id + 'cord'} stroke-width="6" />
+      <use href={'#' + id + 'cord'} x="-1" y="-1" stroke="#77807c" stroke-width="1.6" />
+      <use href={'#' + id + 'cord'} stroke="#cbb386" stroke-width="3.5" stroke-dasharray=".35 4" opacity=".52" />
+    </g>
+  </svg>
+  <div class="jm-title">
+    <span>Chapter three</span>
+    <strong>Java</strong>
+    marking system
+  </div>
+</div>

@@ -1,5 +1,6 @@
 ---
 import { site } from '../../data/site';
+import EmaPainting from '../paintings/EmaPainting.astro';
 import '../../journey/stopparts.css';
 ---
 
@@ -22,8 +23,9 @@ import '../../journey/stopparts.css';
           ))}
           <path fill="#bb493e" d="M116 28Q117 20 128 22L126 24 128 25Q121 30 116 28M52 69Q63 63 67 71L64 71 65 73Q58 75 52 69" />
         </svg>
+        <div class="ema__art"><EmaPainting group={i === 0 ? 'data' : 'development'} /></div>
         <h3 id={`ema-${i}`}>{group.name}</h3>
-        <ul>{group.skills.map((skill) => <li>{skill}</li>)}</ul>
+        <ul>{group.skills.map((skill, n) => <li style={`--i: ${n}`}>{skill}</li>)}</ul>
         <span class="stop-seal" aria-hidden="true"></span>
       </div>
       <svg class="ema__cord" viewBox="0 0 84 94" aria-hidden="true">

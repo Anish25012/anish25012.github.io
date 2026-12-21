@@ -1,0 +1,372 @@
+.cover--aurora,
+.painting--aurora {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  isolation: isolate;
+}
+
+.cover--aurora > svg,
+.painting--aurora > svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.cover--aurora {
+  --au-board: #0b142e;
+  container-type: size;
+  background: radial-gradient(ellipse at 52% 68%, #20375c, transparent 61%), var(--au-board);
+  color: #ebc47e;
+}
+
+html[data-theme='night'] .cover--aurora {
+  --au-board: #20172c;
+  color: #ffd693;
+}
+
+.cover--aurora::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    linear-gradient(90deg, #01030daa, #ffe2b833 2%, #0006 4%, transparent 5%, #0009 6%, #fcd29933 6.5%, transparent 8%),
+    linear-gradient(127deg, #f6f6ff1a, transparent 32%, #fff6e610 47%, transparent 47.3%);
+}
+
+.au-title {
+  position: absolute;
+  inset: 19.5% 0 auto 3.8%;
+  text-align: center;
+  font: 700 min(17.5cqw, 13cqh)/1.2 var(--mincho, serif);
+  letter-spacing: -.045em;
+  background: linear-gradient(155deg, #d2a45c 15%, #ffecaf 44%, #edc274 65%, #ffedb1);
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+.au-title span {
+  display: block;
+  margin-bottom: 2.8cqh;
+  font: 500 min(3.8cqw, 3cqh)/1.3 var(--mincho, serif);
+  letter-spacing: .22em;
+}
+
+.painting--aurora {
+  --site-text: #2a1a1f;
+  --site-muted: #5e4a4e;
+  --site-accent: #a8321f;
+  --site-bg: #f4ecdd;
+  --site-surface: #fbf6ec;
+  --site-line: rgb(42 26 31 / 16%);
+  --site-glow: 255 180 92;
+  --paper: var(--site-bg);
+  --ivory: var(--site-surface);
+  --ink: #14192f;
+  --indigo: #34406c;
+  --sea: #24566a;
+  --jade: #66bca8;
+  --mist: #9bb6b7;
+  --tan: #d4b486;
+  --gold: #e4b763;
+  --red: var(--site-accent);
+  color: var(--site-text);
+  background: var(--paper);
+}
+
+html[data-theme='night'] .painting--aurora {
+  --ink: #191329;
+  --indigo: #403454;
+  --sea: #30465a;
+  --jade: #69a490;
+  --mist: #ad9283;
+  --tan: #c69466;
+  --paper: #ecd4ae;
+  --ivory: #fff0d0;
+  --gold: #ffc567;
+  filter: drop-shadow(0 0 14px rgb(var(--site-glow) / 20%));
+}
+
+/* The grain is one fixed tile over the whole print. */
+.cover--aurora::after,
+.painting--aurora::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='173' height='193'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.58 .81' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Cpath filter='url(%23g)' opacity='.53' d='M0 0H173V193H0Z'/%3E%3C/svg%3E");
+  opacity: .36;
+}
+
+.cover--aurora::after { opacity: .19; }
+
+.painting--aurora foreignObject span {
+  display: grid;
+  place-items: center;
+  height: 100%;
+  color: var(--site-text);
+  font: 700 19px/1 var(--mincho, serif);
+}
+
+.painting--aurora[data-scene='tested'] span { font-size: 24px; }
+.painting--aurora span.au-premium { color: var(--ivory); }
+.painting--aurora span.au-script {
+  font-size: 26px;
+  letter-spacing: -.035em;
+  transform: skewX(-12deg);
+}
+
+/* Resting poses also serve as the reduced-motion prints. */
+.au-shackle { transform: rotate(-21deg); }
+.au-door { transform: scaleX(.26); }
+.au-padlock { transform: translateY(-33px) scale(.7); }
+.au-fire, .au-smoke, .au-spark { opacity: 0; }
+
+.au-motion {
+  --duration: 8.1s;
+  --delay: 0s;
+  --repeat: infinite;
+  --ease: ease-in-out;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  :where([data-story-panel][data-active], [data-story-panel] [data-active], [data-active] [data-story-panel])
+    :is(.painting--aurora, .cover--aurora) .au-motion {
+    animation: var(--move) var(--duration) var(--ease) var(--delay) var(--repeat) both;
+  }
+
+  .au-dawn, .au-rise { --duration: 1.45s; --repeat: 1; }
+  .au-dawn { --move: au-dawn; }
+  .au-rise { --move: au-rise; }
+  .au-flow { --move: au-flow; }
+  .au-tide { --move: au-tide; }
+  .au-spin { --move: au-spin; --ease: linear; }
+  .au-ring { --move: au-ring; --ease: linear; }
+  .au-petal { --move: au-petal; }
+  .au-door { --move: au-door; }
+  .au-padlock { --move: au-padlock; }
+  .au-shackle { --move: au-shackle; }
+  .au-key { --move: au-key; }
+  .au-source { --move: au-source; }
+  .au-relight { --move: au-relight; }
+  .au-join { --move: au-join; }
+  .au-power { --move: au-power; }
+  .au-scroll { --move: au-scroll; }
+  .au-roller { --move: au-roller; }
+  .au-song { --move: au-song; --ease: linear; }
+  .au-verse-0 { --move: au-line-one; }
+  .au-verse-1 { --move: au-line-two; }
+  .au-verse-2 { --move: au-line-three; }
+  .au-highlight { --move: au-highlight; --ease: linear; }
+  .au-beat { --move: au-beat; --duration: 1.35s; }
+  .au-leaf { --move: au-leaf; }
+  .au-needle { --move: au-needle; }
+  .au-fire { --move: au-fire; }
+  .au-smoke { --move: au-smoke; }
+  .au-flame { --move: au-flame; }
+  .au-crane { --move: au-crane; }
+  .au-spark { --move: au-spark; }
+  .au-row-0 { --move: au-first; }
+  .au-row-1 { --move: au-second; }
+  .au-row-2 { --move: au-third; }
+  .au-light { --move: au-light; }
+}
+
+@keyframes au-dawn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes au-rise {
+  from { opacity: 0; transform: translateY(23px); }
+  to { opacity: 1; transform: none; }
+}
+
+@keyframes au-flow {
+  0%, 100% { transform: translate(-13px, -4px); }
+  50% { transform: translate(17px, 9px) skewX(-3deg); }
+}
+
+@keyframes au-tide {
+  0%, 100% { transform: translateX(9px); }
+  50% { transform: translate(-17px, 15px); }
+}
+
+@keyframes au-spin {
+  to { transform: rotate(360deg); }
+}
+
+@keyframes au-ring {
+  0% { opacity: 0; transform: scale(.92); }
+  15% { opacity: .95; }
+  100% { opacity: 0; transform: scale(2.3); }
+}
+
+@keyframes au-petal {
+  0% { opacity: 0; transform: translate(-35px, -15px); }
+  16%, 78% { opacity: 1; }
+  52% { transform: translate(5px, 10px) rotate(83deg); }
+  100% { opacity: 0; transform: translate(45px, 19px) rotate(166deg); }
+}
+
+@keyframes au-door {
+  0%, 49%, 100% { transform: none; }
+  63%, 90% { transform: scaleX(.26); }
+}
+
+@keyframes au-padlock {
+  0%, 44%, 100% { transform: none; }
+  51%, 91% { transform: translateY(-33px) scale(.7); }
+}
+
+@keyframes au-shackle {
+  0%, 42%, 100% { transform: none; }
+  48%, 93% { transform: rotate(-21deg); }
+}
+
+@keyframes au-key {
+  0%, 12%, 96%, 100% { transform: translateX(17px); }
+  25% { transform: translate(93px, -55px) rotate(-15deg); }
+  34% { transform: translate(45px, -38px) rotate(6deg); }
+  43%, 90% { transform: none; }
+}
+
+@keyframes au-source {
+  0%, 46%, 100% { opacity: 0; }
+  54%, 94% { opacity: 1; }
+}
+
+@keyframes au-relight {
+  0%, 55%, 100% { opacity: 0; }
+  61%, 93% { opacity: 1; }
+}
+
+@keyframes au-join {
+  0%, 6%, 100% { opacity: 0; transform: translateY(-43px) scale(.8); }
+  21%, 92% { opacity: 1; transform: none; }
+}
+
+@keyframes au-power {
+  0%, 18%, 100% { opacity: 0; }
+  24%, 91% { opacity: 1; }
+}
+
+@keyframes au-scroll {
+  0%, 23%, 100% { clip-path: inset(0 100% 0 0) fill-box; }
+  70%, 91% { clip-path: inset(0) fill-box; }
+}
+
+@keyframes au-roller {
+  0%, 23%, 100% { transform: translateX(-325px); }
+  70%, 91% { transform: none; }
+}
+
+@keyframes au-song {
+  0%, 40%, 100% { clip-path: inset(0 100% 0 0) fill-box; }
+  82%, 92% { clip-path: inset(0) fill-box; }
+}
+
+/* Each line takes one beat. The stagger leaves a pause for discovery. */
+@keyframes au-line-one {
+  0% { clip-path: inset(0 100% 0 0) fill-box; }
+  15%, 92% { clip-path: inset(0) fill-box; opacity: 1; }
+  100% { opacity: 0; }
+}
+
+@keyframes au-line-two {
+  0%, 16.67% { clip-path: inset(0 100% 0 0) fill-box; }
+  32%, 92% { clip-path: inset(0) fill-box; opacity: 1; }
+  100% { opacity: 0; }
+}
+
+@keyframes au-line-three {
+  0%, 33.33% { clip-path: inset(0 100% 0 0) fill-box; }
+  49%, 92% { clip-path: inset(0) fill-box; opacity: 1; }
+  100% { opacity: 0; }
+}
+
+@keyframes au-highlight {
+  0%, 22%, 100% { opacity: 0; }
+  1% { opacity: 1; clip-path: inset(0 100% 0 0) fill-box; }
+  16% { opacity: 1; clip-path: inset(0) fill-box; }
+}
+
+@keyframes au-beat {
+  0%, 100% { transform: scaleY(.55); }
+  24% { transform: scaleY(1.17); }
+  45% { transform: scaleY(.71); }
+  68% { transform: scaleY(1); }
+}
+
+@keyframes au-leaf {
+  0%, 100% { opacity: 0; transform: translate(105px, -49px) rotate(22deg); }
+  11%, 31% { opacity: 1; transform: none; }
+  36%, 98% { opacity: 0; transform: translate(-8px, 32px) rotate(-9deg); }
+}
+
+@keyframes au-needle {
+  0%, 19%, 100% { transform: rotate(158deg); }
+  42%, 93% { transform: none; }
+}
+
+@keyframes au-fire {
+  0%, 19%, 100% { opacity: 1; transform: none; }
+  12% { transform: scale(.94, .82) skewX(6deg); }
+  42%, 93% { opacity: 0; transform: scale(.11, .34); }
+}
+
+@keyframes au-smoke {
+  0%, 100% { opacity: 0; transform: translateY(24px); }
+  11%, 21% { opacity: .78; }
+  37%, 92% { opacity: 0; transform: translateY(-29px); }
+}
+
+@keyframes au-flame {
+  0%, 30%, 63%, 67%, 100% { opacity: 0; transform: scale(.1); }
+  41%, 57%, 74%, 92% { opacity: 1; transform: none; }
+  59% { transform: scale(.47) skewX(21deg); }
+  61% { opacity: .74; transform: scale(.83); }
+}
+
+@keyframes au-crane {
+  0%, 60%, 78%, 100% { transform: none; }
+  66%, 69% { transform: rotate(-25deg) scale(1.07); }
+}
+
+@keyframes au-spark {
+  0%, 65%, 73%, 100% { opacity: 0; }
+  67% { opacity: 1; transform: translateY(7px); }
+  72% { transform: translateY(-12px); }
+}
+
+/* Reveal one whole mark or lamp per step. Reset all four rows together. */
+@keyframes au-first {
+  0%, 9% { clip-path: inset(0 100% 0 0) fill-box; animation-timing-function: steps(8); }
+  22%, 94% { clip-path: inset(0) fill-box; opacity: 1; }
+  100% { opacity: 0; }
+}
+
+@keyframes au-second {
+  0%, 22% { clip-path: inset(0 100% 0 0) fill-box; animation-timing-function: steps(8); }
+  35%, 94% { clip-path: inset(0) fill-box; opacity: 1; }
+  100% { opacity: 0; }
+}
+
+@keyframes au-third {
+  0%, 35% { clip-path: inset(0 100% 0 0) fill-box; animation-timing-function: steps(8); }
+  48%, 94% { clip-path: inset(0) fill-box; opacity: 1; }
+  100% { opacity: 0; }
+}
+
+@keyframes au-light {
+  0%, 48% { clip-path: inset(0 100% 0 0) fill-box; animation-timing-function: steps(13); }
+  79%, 94% { clip-path: inset(0) fill-box; opacity: 1; }
+  100% { opacity: 0; }
+}
+
+@media (max-width: 700px) {
+  .painting--aurora .au-detail { display: none; }
+  .painting--aurora .au-ring:last-child { display: none; }
+}

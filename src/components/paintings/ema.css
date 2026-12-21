@@ -1,0 +1,133 @@
+.ema-painting {
+  --site-text: #2a1a1f;
+  --site-muted: #5e4a4e;
+  --site-accent: #a8321f;
+  --site-bg: #f4ecdd;
+  --site-surface: #fbf6ec;
+  --site-line: rgb(42 26 31 / 16%);
+  --site-glow: 255 180 92;
+  --ink: #172131;
+  --blue: #365c72;
+  --red: var(--site-accent);
+  --sun: #e7532c;
+  --gold: #edb54b;
+  --ochre: #bb8351;
+  --ivory: var(--site-surface);
+  --paper: var(--site-bg);
+  color: var(--site-text);
+  pointer-events: none;
+}
+
+.ema-painting,
+.ema-painting > svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+html[data-theme='night'] .ema-painting {
+  --ink: #251c29;
+  --blue: #514f67;
+  --red: #b82e16;
+  --sun: #ff832e;
+  --gold: #ffcf65;
+  --ochre: #ac6234;
+  --ivory: #fff0c9;
+  --paper: #f3d6a7;
+  filter: drop-shadow(0 0 5px rgb(var(--site-glow) / 28%));
+}
+
+.ema-brush {
+  transform: translate(183px, 72px) rotate(55deg);
+}
+
+.ema-blot {
+  opacity: 0;
+}
+
+/* Removing the animation entirely restores the finished print and resets
+   the clock. All moving parts use local SVG coordinates. */
+@media (prefers-reduced-motion: no-preference) {
+  :is([data-active], [data-shown], html:not([data-stops])) .ema-painting .ema-move {
+    animation: var(--motion) 7.2s ease-in-out var(--lag, 0s) infinite both;
+  }
+
+  .ema-drop { --motion: ema-sort; }
+  .ema-blot { --motion: ema-clean; }
+  .ema-bar { --motion: ema-rise; }
+  .ema-brush { --motion: ema-write; }
+  .ema-line { --motion: ema-ink; }
+  .ema-line-middle { --motion: ema-ink-middle; }
+  .ema-line-last { --motion: ema-ink-last; }
+  .ema-gear { --motion: ema-turn; }
+  .ema-seal { --motion: ema-stamp; }
+}
+
+@keyframes ema-sort {
+  0% { opacity: 0; transform: var(--start) scale(.25); }
+  5% { opacity: 1; transform: var(--start) scale(.6); }
+  18% { transform: var(--mesh) scale(.7); }
+  31%, 84% { opacity: 1; transform: none; }
+  88%, 100% { opacity: 0; transform: none; }
+}
+
+@keyframes ema-clean {
+  0%, 17% { opacity: 1; }
+  20%, 100% { opacity: 0; }
+}
+
+@keyframes ema-rise {
+  0%, 39% { transform: scaleY(0); }
+  56%, 86% { opacity: 1; transform: none; }
+  91%, 100% { opacity: 0; }
+}
+
+/* One pass every fifth of the loop. Lift between lines, then rest the
+   brush above the seal while the gear finishes turning. */
+@keyframes ema-write {
+  0%, 67%, 100% { transform: translate(183px, 72px) rotate(55deg); }
+  6% { transform: translate(88px, 62px) rotate(64deg); }
+  19% { transform: translate(175px, 60px) rotate(67deg); }
+  22% { transform: translate(146px, 55px) rotate(68deg); }
+  26% { transform: translate(107px, 78px) rotate(54deg); }
+  39% { transform: translate(181px, 77px) rotate(56deg); }
+  42% { transform: translate(135px, 72px) rotate(55deg); }
+  46% { transform: translate(91px, 95px) rotate(45deg); }
+  59% { transform: translate(179px, 95px) rotate(49deg); }
+}
+
+@keyframes ema-ink {
+  0%, 6% { clip-path: inset(0 100% 0 0) fill-box; }
+  19%, 92% { opacity: 1; clip-path: inset(0) fill-box; }
+  100% { opacity: 0; clip-path: inset(0) fill-box; }
+}
+
+@keyframes ema-ink-middle {
+  0%, 26% { clip-path: inset(0 100% 0 0) fill-box; }
+  39%, 92% { opacity: 1; clip-path: inset(0) fill-box; }
+  100% { opacity: 0; clip-path: inset(0) fill-box; }
+}
+
+@keyframes ema-ink-last {
+  0%, 46% { clip-path: inset(0 100% 0 0) fill-box; }
+  59%, 92% { opacity: 1; clip-path: inset(0) fill-box; }
+  100% { opacity: 0; clip-path: inset(0) fill-box; }
+}
+
+@keyframes ema-turn {
+  0%, 8% { transform: rotate(0); }
+  25% { transform: rotate(90deg); }
+  45% { transform: rotate(180deg); }
+  69%, 100% { transform: rotate(360deg); }
+}
+
+@keyframes ema-stamp {
+  0%, 68% { opacity: 0; transform: scale(1.55); }
+  73% { opacity: 1; transform: scale(.92); }
+  76%, 92% { opacity: 1; transform: none; }
+  99%, 100% { opacity: 0; transform: none; }
+}
+
+@media (max-width: 700px) {
+  .ema-flecks { display: none; }
+}

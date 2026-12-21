@@ -1,0 +1,84 @@
+---
+import './aurora.css';
+
+const prefix = 'aurora-binding-' + crypto.randomUUID() + '-';
+const ref = (name: string) => '#' + prefix + name;
+const paint = (name: string) => 'url(' + ref(name) + ')';
+const range = (length: number) => Array.from({ length }, (_, i) => i);
+const swell = 'M-64 333C84 197 119 391 235 321S352 154 490 226';
+---
+
+<div class="cover cover--aurora">
+  <svg viewBox="0 0 420 560" preserveAspectRatio="none" aria-hidden="true">
+    <defs>
+      <linearGradient id={prefix + 'foil'} x2=".79" y2="1">
+        {['#ab733c', '#ffecad', '#c69952', '#fff0ad', '#ba8846'].map((colour,i) => (
+          <stop offset={i / 4} stop-color={colour} />
+        ))}
+      </linearGradient>
+      <linearGradient id={prefix + 'silk'} x1=".32" y1=".25" x2=".59" y2=".81">
+        <stop stop-color="#214998" stop-opacity="0" />
+        <stop offset=".5" stop-color="#4078a9" stop-opacity=".2" />
+        <stop offset=".88" stop-color="#16a69d" stop-opacity=".73" />
+        <stop offset="1" stop-color="#80f9cc" />
+      </linearGradient>
+      <linearGradient id={prefix + 'violet'} x1=".4" x2=".65" y2=".87">
+        <stop stop-color="#7462d7" stop-opacity="0" />
+        <stop offset=".7" stop-color="#8471c4" stop-opacity=".45" />
+        <stop offset="1" stop-color="#f19bb0" stop-opacity=".8" />
+      </linearGradient>
+      <g id={prefix + 'corner'}>
+        <path d="M0 69V24A24 24 0 0 0 24 0H69M0 30A30 30 0 0 0 30 0M5 56V34A35 35 0 0 0 34 5H56" />
+        <path d="M0 0Q25 2 5 9Q-2 7 0 0Q-1 23 8 14Q13 9 0 0M11 10L16 16M0 78L-2 68L0 63L2 68ZM78 0L68 2L63 0L68 -2Z" fill="currentColor" />
+      </g>
+      <clipPath id={prefix + 'moon'}><circle r="37" /></clipPath>
+    </defs>
+    <g class="au-motion au-flow">
+      <path d="M-65 37C133 217 203 -119 490 122V-80H-65Z" fill={paint('violet')} />
+      <path d="M-60 209C68 24 167 107 250 37S388 77 485 103V-100H-60Z" fill={paint('silk')} />
+      <path d={swell + 'V17Q242 292 -64 74Z'} fill={paint('silk')} />
+      <path d="M-55 397C86 201 212 477 327 279Q397 156 484 164V102C322 147 325 350 69 231L-55 109Z" fill={paint('violet')} />
+    </g>
+    <g class="au-motion au-tide">
+      <path d="M-62 220C41 229 206 506 310 307Q384 149 481 119V9C257 399 30 170 -62 36Z" fill={paint('silk')} opacity=".74" />
+      <path d="M-60 408C100 217 170 576 304 398S409 380 494 264V57C362 98 323 377 203 359S50 268 -60 276Z" fill={paint('silk')} opacity=".5" />
+      {range(12).map(i => (
+        <path d={swell} transform={'translate(0 ' + (i * i * .43) + ')'} fill="none" stroke="#a1f3ca" stroke-width=".65" opacity={.49 - i * .036} />
+      ))}
+    </g>
+    <g fill={paint('foil')}>
+      {range(94).map(i => (
+        <path transform={'translate(' + (49 + (i * 83) % 336) + ' ' + (i % 4 ? 245 + (i * 73) % 250 : 35 + i % 61) + ')'}
+          d={i % 11 ? 'M-1 0L0 -1L1 0L0 1Z' : 'M-4 0Q0 0 0 -7Q0 0 4 0Q0 0 0 7Q0 0 -4 0'} />
+      ))}
+    </g>
+    <g fill="none" stroke="currentColor">
+      {range(22).map(i => (
+        <ellipse cx="218" cy="409" rx={48 + i * i * .53} ry={13 + i * i * .19}
+          opacity={.88 - i * .034} stroke-width={i % 5 ? .65 : 1.5} />
+      ))}
+      <circle cx="218" cy="391" r="48" />
+      <circle cx="218" cy="391" r="52" stroke-dasharray="1 5" />
+      <path d="M150 81H199M237 81H286M161 239H203M233 239H275M218 250V228M210 239H226" />
+      <g transform="translate(218 81)" fill={paint('foil')}>
+        {range(5).map(i => <path transform={'rotate(' + 72 * i + ')'} d="M0 -2Q-7 -9 -2 -13L0 -11L2 -13Q7 -9 0 -2" />)}
+      </g>
+      <path d="M32 17H404V543H32ZM40 25H396V535H40Z" stroke={paint('foil')} stroke-width="1.6" />
+      <path d="M36 21H400V539H36Z" stroke-width=".55" />
+      {['40 25','396 25','396 535','40 535'].map((xy,i) => (
+        <use href={ref('corner')} transform={'translate(' + xy + ') rotate(' + i * 90 + ')'} />
+      ))}
+    </g>
+    <g transform="translate(218 391)">
+      <circle r="44" fill="var(--au-board)" stroke={paint('foil')} stroke-width="2" />
+      <circle r="37" fill={paint('foil')} />
+      <g clip-path={paint('moon')} fill="none" stroke="var(--au-board)">
+        {range(8).map(i => (
+          <path d="M-47 4C-13 -31 -12 21 16 -3Q29 -15 48 -9" transform={'translate(0 ' + (i * 5 - 2) + ')'} stroke-width={i % 3 ? 2 : 3.4} />
+        ))}
+      </g>
+      <circle cy="-20" r="5" fill="var(--au-board)" />
+    </g>
+  </svg>
+  <div class="au-title" aria-hidden="true"><span>Chapter two</span>Aurora</div>
+</div>

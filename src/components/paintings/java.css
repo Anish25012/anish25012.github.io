@@ -1,0 +1,343 @@
+.cover--java,
+.painting--java {
+  --site-text: #2a1a1f;
+  --site-muted: #5e4a4e;
+  --site-accent: #a8321f;
+  --site-bg: #f4ecdd;
+  --site-surface: #fbf6ec;
+  --site-line: rgb(42 26 31 / 16%);
+  --site-glow: 255 180 92;
+  --ink: #24252a;
+  --paper: var(--site-bg);
+  --ivory: var(--site-surface);
+  --jade: #295452;
+  --celadon: #b7cdb3;
+  --sky: #a5c2bb;
+  --wood: #995735;
+  --tan: #d9b483;
+  --gold: #d69c42;
+  --sun: #df6541;
+  --cinnabar: #bb351e;
+  position: relative;
+  isolation: isolate;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  color: var(--site-text);
+  background: var(--paper);
+}
+
+html[data-theme='night'] :is(.cover--java, .painting--java) {
+  --ink: #29212a;
+  --paper: #ead2aa;
+  --ivory: #ffedc8;
+  --sky: #927d76;
+  --jade: #35494a;
+  --celadon: #ccbe91;
+  --tan: #c6905c;
+  --gold: #ffc35a;
+  --sun: #ffa443;
+  --wood: #813e27;
+  --cinnabar: #af301a;
+  filter: drop-shadow(0 0 14px rgb(var(--site-glow) / 20%));
+}
+
+:is(.cover--java, .painting--java) > svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.cover--java::after,
+.painting--java::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='173' height='193'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.58 .81' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Cpath filter='url(%23g)' opacity='.53' d='M0 0H173V193H0Z'/%3E%3C/svg%3E");
+  opacity: .38;
+}
+
+.cover--java {
+  container-type: size;
+  background:
+    linear-gradient(90deg, #5a311e44, #fff8d933 2%, transparent 6%, #61321433 10%, #fff6c97a 10.6%, transparent 13%),
+    radial-gradient(ellipse at 54% 26%, var(--ivory), transparent 67%),
+    linear-gradient(135deg, #9d60261f, transparent 43%, #b27f3526),
+    var(--paper);
+}
+
+.jm-title {
+  position: absolute;
+  inset: 12.5% 10% auto 17.6%;
+  text-align: center;
+  font: 700 min(8.3cqw, 6.3cqh)/1.15 var(--mincho, serif);
+  letter-spacing: -.045em;
+}
+
+.jm-title span {
+  display: block;
+  font: 700 min(4cqw, 3cqh)/7.9cqh var(--mincho, serif);
+  letter-spacing: .13em;
+}
+
+.jm-title strong {
+  display: block;
+  margin: 1.8cqh 0 .6cqh;
+  font-size: min(15cqw, 11cqh);
+  font-weight: 700;
+}
+
+.painting--java foreignObject span {
+  display: grid;
+  place-items: center;
+  text-align: center;
+  height: 100%;
+  font: 700 16px/1.14 var(--mincho, serif);
+  color: var(--site-text);
+}
+
+.painting--java .jm-numbers span {
+  height: 64px;
+  font-size: 42px;
+  color: #992919;
+}
+
+.painting--java .jm-pdf-title { font-size: 25px; }
+.painting--java .jm-mark {
+  font-size: 49px;
+  font-style: italic;
+  color: #a12616;
+  transform: skewX(-6deg);
+}
+
+/* Rest positions are the complete print. Every hinge has a local origin
+   inside a translated group, shared by the still and moving versions. */
+.jm-stamp, .jm-flip, .jm-stream { opacity: 0; }
+.jm-fold { transform: rotate(82deg) scale(.73, .52); }
+.jm-front { transform: translateY(28px) scaleY(.47); }
+.jm-knot { transform: translate(-100px, 99px) rotate(-24deg) scale(.59); }
+.jm-label { transform: translate(-22px, 49px); }
+.jm-file { transform: translate(var(--shift), var(--top)) rotate(var(--fan)); }
+.jm-lens { transform: translate(119px, -39px) scale(.82); }
+.jm-walk { transform: translate(81px, 66px); }
+.jm-numbers { transform: translateY(-192px); }
+.jm-sand { transform: scale(0); }
+
+@media (prefers-reduced-motion: no-preference) {
+  .jm-motion {
+    --duration: 8s;
+    --delay: 0s;
+    --loops: infinite;
+    --ease: ease-in-out;
+  }
+
+  :where([data-story-panel][data-active], [data-story-panel] [data-active], [data-active] [data-story-panel])
+    .painting--java .jm-motion {
+    animation: var(--motion) var(--duration) var(--ease) var(--delay) var(--loops) both;
+  }
+
+  .jm-rise { --motion: jm-rise; --duration: 1.45s; --loops: 1; }
+  .jm-drift { --motion: jm-drift; --ease: linear; }
+  .jm-steam { --motion: jm-steam; }
+  .jm-stamp { --motion: jm-stamp; }
+  .jm-print { --motion: jm-print; }
+  .jm-parcel { --motion: jm-parcel; }
+  .jm-fold { --motion: jm-fold; }
+  .jm-front { --motion: jm-front; }
+  .jm-knot { --motion: jm-knot; }
+  .jm-label { --motion: jm-label; }
+  .jm-file { --motion: jm-file; }
+  .jm-lens { --motion: jm-lens; }
+  .jm-checked { --motion: jm-checked; }
+  .jm-walk { --motion: jm-walk; }
+  .jm-note { --motion: jm-note; }
+  .jm-numbers { --motion: jm-numbers; }
+  .jm-score { --motion: jm-score; }
+  .jm-write { --motion: jm-write; }
+  .jm-pdf { --motion: jm-pdf; }
+  .jm-flip { --motion: jm-flip; }
+  .jm-sheet { --motion: jm-sheet; }
+  .jm-row { --motion: jm-row; }
+  .jm-sand { --motion: jm-sand; }
+  .jm-stream { --motion: jm-stream; --ease: linear; }
+  .jm-pile { --motion: jm-pile; }
+}
+
+@keyframes jm-rise {
+  from { opacity: 0; transform: translateY(16px); }
+  to { opacity: 1; transform: none; }
+}
+
+@keyframes jm-drift {
+  0% { opacity: 0; transform: translate(117px, -242px); }
+  15% { opacity: 1; }
+  34% { transform: translate(26px, -148px) rotate(112deg); }
+  62% { transform: translate(-18px, -46px) rotate(236deg); }
+  86% { opacity: 1; }
+  100% { opacity: 0; transform: translate(9px, 91px) rotate(366deg); }
+}
+
+@keyframes jm-steam {
+  0%, 100% { opacity: 0; transform: scale(.67, .3); }
+  24% { opacity: .9; transform: translateY(-5px) skewX(12deg); }
+  56% { opacity: .68; transform: translateY(-18px) skewX(-8deg) scaleY(1.16); }
+  86% { opacity: 0; transform: translateY(-52px) skewX(7deg); }
+}
+
+@keyframes jm-stamp {
+  0%, 7%, 55%, 100% { opacity: 0; transform: translateY(-96px) rotate(9deg); }
+  18%, 27% { opacity: 1; transform: translateY(-39px); }
+  32%, 36% { opacity: 1; transform: none; }
+}
+
+@keyframes jm-print {
+  0%, 31%, 100% { opacity: 0; }
+  33%, 89% { opacity: 1; }
+}
+
+@keyframes jm-parcel {
+  0% { opacity: 0; transform: translate(-98px, -16px) rotate(-8deg); }
+  15%, 91% { opacity: 1; transform: none; }
+  100% { opacity: 0; }
+}
+
+@keyframes jm-fold {
+  0%, 47% { transform: none; }
+  66%, 100% { transform: rotate(82deg) scale(.73, .52); }
+}
+
+@keyframes jm-front {
+  0%, 47% { transform: none; }
+  63%, 100% { transform: translateY(28px) scaleY(.47); }
+}
+
+@keyframes jm-knot {
+  0%, 41% { transform: none; }
+  58%, 100% { transform: translate(-100px, 99px) rotate(-24deg) scale(.59); }
+}
+
+@keyframes jm-label {
+  0%, 47% { transform: none; }
+  63%, 100% { transform: translate(-22px, 49px); }
+}
+
+@keyframes jm-file {
+  0%, 46%, 97%, 100% { opacity: 0; transform: translateY(-32px) scale(.45); }
+  54% { opacity: 1; transform: translateY(-62px) scale(.65); }
+  68%, 92% { opacity: 1; transform: translate(var(--shift), var(--top)) rotate(var(--fan)); }
+}
+
+@keyframes jm-lens {
+  0%, 12% { opacity: 0; transform: translate(140px, -182px); }
+  21% { opacity: 1; transform: translate(61px, -98px); }
+  34%, 42% { opacity: 1; transform: translate(-37px, -54px); }
+  59%, 92% { opacity: 1; transform: translate(119px, -39px) scale(.82); }
+  100% { opacity: 0; transform: translate(130px, -45px) scale(.82); }
+}
+
+@keyframes jm-checked {
+  0%, 32% { clip-path: inset(0 100% 0 0) fill-box; }
+  37%, 100% { clip-path: inset(0) fill-box; }
+}
+
+@keyframes jm-walk {
+  0% { opacity: 0; transform: none; }
+  6%, 11% { opacity: 1; transform: none; }
+  18% { transform: translate(16px, -57px) rotate(-8deg); }
+  24%, 26% { transform: translate(32px, -98px); }
+  32% { transform: translate(90px, -105px) rotate(7deg); }
+  38%, 40% { transform: translate(148px, -91px); }
+  47% { transform: translate(141px, -53px) rotate(-6deg); }
+  52%, 58% { transform: translate(131px, 5px); }
+  69%, 91% { opacity: 1; transform: translate(81px, 66px); }
+  100% { opacity: 0; transform: translate(81px, 66px); }
+}
+
+/* Each impression lands as the runner arrives. Clear the map together. */
+@keyframes jm-room-0 {
+  0%, 11%, 100% { opacity: 0; transform: scale(1.45); }
+  15%, 93% { opacity: 1; transform: none; }
+}
+
+@keyframes jm-room-1 {
+  0%, 25%, 100% { opacity: 0; transform: scale(1.45); }
+  29%, 93% { opacity: 1; transform: none; }
+}
+
+@keyframes jm-room-2 {
+  0%, 39%, 100% { opacity: 0; transform: scale(1.45); }
+  43%, 93% { opacity: 1; transform: none; }
+}
+
+@keyframes jm-room-3 {
+  0%, 53%, 100% { opacity: 0; transform: scale(1.45); }
+  57%, 93% { opacity: 1; transform: none; }
+}
+
+@keyframes jm-note {
+  0%, 54% { opacity: 0; transform: translate(-89px, -83px) rotate(-12deg) scale(.35); }
+  62% { opacity: 1; transform: translateY(-44px) rotate(7deg); }
+  71%, 91% { opacity: 1; transform: none; }
+  100% { opacity: 0; transform: translateY(21px); }
+}
+
+@keyframes jm-numbers {
+  0% { opacity: 0; transform: none; }
+  4%, 56% { opacity: 1; transform: none; }
+  59%, 62% { transform: translateY(-64px); }
+  65%, 68% { transform: translateY(-128px); }
+  71%, 95% { opacity: 1; transform: translateY(-192px); }
+  98%, 100% { opacity: 0; }
+}
+
+@keyframes jm-score {
+  0%, 100% { opacity: 0; transform: translateY(-20px); }
+  13%, 93% { opacity: 1; transform: none; }
+}
+
+@keyframes jm-write {
+  0%, 11% { clip-path: inset(0 100% 0 0) fill-box; }
+  27%, 100% { clip-path: inset(0) fill-box; }
+}
+
+@keyframes jm-pdf {
+  0%, 21%, 100% { opacity: 0; transform: translate(-45px, 12px) rotate(-8deg); }
+  34%, 93% { opacity: 1; transform: none; }
+}
+
+@keyframes jm-flip {
+  0%, 35% { opacity: 1; transform: none; }
+  43% { opacity: 1; transform: scaleX(.07) skewY(-13deg); }
+  49%, 100% { opacity: 0; transform: scaleX(-.42) skewY(-4deg); }
+}
+
+@keyframes jm-sheet {
+  0%, 43%, 100% { opacity: 0; transform: translate(57px, 16px); }
+  57%, 93% { opacity: 1; transform: none; }
+}
+
+@keyframes jm-row {
+  0%, 58% { clip-path: inset(0 100% 0 0) fill-box; }
+  73%, 100% { clip-path: inset(0) fill-box; }
+}
+
+@keyframes jm-sand {
+  0%, 7%, 100% { transform: none; }
+  75%, 94% { transform: scale(0); }
+}
+
+@keyframes jm-stream {
+  0%, 7% { stroke-dashoffset: 140; opacity: 0; }
+  10%, 73% { opacity: 1; }
+  76%, 100% { stroke-dashoffset: 0; opacity: 0; }
+}
+
+@keyframes jm-pile {
+  0%, 7%, 100% { transform: scaleY(.07); }
+  75%, 94% { transform: none; }
+}
+
+@media (max-width: 700px) {
+  .painting--java .jm-fine { display: none; }
+}

@@ -351,7 +351,8 @@ export function mountStops(hero: HTMLElement, host: StopsHost, options: { reduce
           tx = (vw - tw) / 2;
           ty = header + clamp(vh * 0.04, 8, 48);
           x = clamp(a && a.ahead ? a.x - w / 2 : (vw - w) / 2, 16, vw - w - 16);
-          y = clamp(a && a.ahead ? a.y - h * 0.4 : (vh - h) / 2, ty + th + 8, Math.max(ty + th + 8, vh - h - 16));
+          // (Clear of the stop bar below, like the books.)
+          y = clamp(a && a.ahead ? a.y - h * 0.4 : (vh - h) / 2, ty + th + 8, Math.max(ty + th + 8, vh - h - 76));
         }
         if (title) title.style.transform = `translate3d(${Math.round(tx)}px, ${Math.round(ty)}px, 0)`;
         if (box) box.style.transform = `translate3d(${Math.round(x)}px, ${Math.round(y)}px, 0)`;
