@@ -98,16 +98,19 @@ describe('ink effects', () => {
 
   it('falls from above, blooms on impact and fades out', () => {
     const { fx, draw } = recording();
+    const impact = 100 + 210;
+    const bloomEnd = impact + 260;
+    const expiry = bloomEnd + 1600;
     fx.drop(at, 100, 280);
     expect(fx.busy(99)).toBe(false);
     expect(fx.busy(100)).toBe(true);
     expect(draw(100)).toContainEqual(['translate', at.x, at.y - 240]);
-    expect(draw(359).some(([key]) => key === 'arc')).toBe(false);
-    expect(draw(360)).toContainEqual(['scale', 1, 0.28]);
-    expect(draw(680).filter(([key]) => key === 'arc')).toHaveLength(3);
-    expect(fx.busy(1800)).toBe(true);
-    expect(fx.busy(2300)).toBe(false);
-    expect(images(draw(2300))).toBe(0);
+    expect(draw(impact - 1).some(([key]) => key === 'arc')).toBe(false);
+    expect(draw(impact)).toContainEqual(['scale', 1, 0.28]);
+    expect(draw(bloomEnd).filter(([key]) => key === 'arc')).toHaveLength(3);
+    expect(fx.busy(expiry - 1)).toBe(true);
+    expect(fx.busy(expiry)).toBe(false);
+    expect(images(draw(expiry))).toBe(0);
   });
 
   it.each(['full', 'lite'] as const)('caps concurrent %s petals and frees expired slots without a draw', quality => {
