@@ -193,7 +193,10 @@ html[data-stops] .chapter::before {
    for their paint: the animated paintings repaint, and each repaint re-layerizes the
    whole page, hidden books included. Its text and controls stay, so Tab still reaches
    it (and flies there). */
-html[data-stops] [data-stop][data-away] :is(*, *::before, *::after) {
+/* (Pseudo-elements can't go inside :is(), hence the three selectors.) */
+html[data-stops] [data-stop][data-away] *,
+html[data-stops] [data-stop][data-away] *::before,
+html[data-stops] [data-stop][data-away] *::after {
   animation: none !important;
 }
 
@@ -219,7 +222,9 @@ html[data-stops] :is(.book__painting, .book__cover, .ema__art) > * {
 }
 
 /* The paintings hold still (the finished picture) until you have reached their stop. */
-html[data-stops] [data-stop]:not([data-here]) :is(.book__painting, .book__cover, .ema__art) :is(*, *::before, *::after) {
+html[data-stops] [data-stop]:not([data-here]) :is(.book__painting, .book__cover, .ema__art) *,
+html[data-stops] [data-stop]:not([data-here]) :is(.book__painting, .book__cover, .ema__art) *::before,
+html[data-stops] [data-stop]:not([data-here]) :is(.book__painting, .book__cover, .ema__art) *::after {
   animation: none !important;
 }
 

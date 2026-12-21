@@ -64,6 +64,11 @@ for (const layout of ['fallback', 'journey']) {
       await journey(page);
     }
 
+    // Not in the markup either: no tel: links, and no number hidden from view.
+    const html = await page.content();
+    expect(html).not.toMatch(/href=["']?tel:/i);
+    expect(html).not.toMatch(phone);
+
     const dates: string[] = [];
     async function checkText() {
       const text = await page.locator('body').innerText();

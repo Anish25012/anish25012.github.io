@@ -330,14 +330,17 @@ const rooms = [[80, 305], [112, 207], [228, 214], [211, 310]];
               <path d="M-8 -29L0 -36L9 -29L6 -20L-2 -18Z" fill="var(--ivory)" stroke="var(--ink)" stroke-width="2" />
             </g>
           </g>
-          <g transform="translate(350 230) rotate(4)">
-            <path d="M-46 -60H46V61H-46Z" stroke="var(--ink)" stroke-width="3" fill={paint('lacquer')} />
-            <path d="M-40 -54H40V55H-40Z" stroke="var(--gold)" stroke-width="2" fill="var(--ivory)" />
-            <path d="M-38 -16H38M-38 -12H38" stroke="var(--wood)" />
-            <foreignObject x="-38" y="-49" width="76" height="32"><span>Sample</span></foreignObject>
+          {/* "Sample" sits under the mark, on the picture's centre line (y 280): however
+              a short frame crops the picture, the label shows whenever the mark does. */}
+          <g transform="translate(350 205) rotate(4)">
+            <path d="M-46 -60H46V89H-46Z" stroke="var(--ink)" stroke-width="3" fill={paint('lacquer')} />
+            <path d="M-40 -54H40V83H-40Z" stroke="var(--gold)" stroke-width="2" fill="var(--ivory)" />
+            <use href={ref('bloom')} transform="translate(0 -33) scale(.5)" fill="var(--cinnabar)" />
+            <path d="M-38 -16H38M-38 -12H38M-38 55H38" stroke="var(--wood)" />
             <foreignObject x="-39" y="-11" width="78" height="64">
               <div class="jm-motion jm-numbers">{[75, 74, 73, 72].map(mark => <span>{mark}</span>)}</div>
             </foreignObject>
+            <foreignObject x="-38" y="56" width="76" height="28"><span>Sample</span></foreignObject>
           </g>
           <g transform="translate(319 389) rotate(-4)">
             <path d="M-88 3L-70 -44H71L89 3Z" fill="var(--ink)" stroke="var(--wood)" stroke-width="4" />
@@ -356,13 +359,15 @@ const rooms = [[80, 305], [112, 207], [228, 214], [211, 310]];
         <>
           <g transform="translate(150 211) rotate(-6)">
             <g class="jm-motion jm-score">
-              <path d="M-129 -57L126 -59L129 61L-127 59Z" fill="var(--ivory)" stroke="var(--ink)" stroke-width="2.6" />
-              <path d="M-119 -50H119V51H-119ZM-118 -15H118M-108 -34H-52M52 -34H108" fill="none" stroke="var(--wood)" />
-              <foreignObject x="-49" y="-52" width="98" height="36"><span>Sample</span></foreignObject>
+              {/* (As in the test scene: "Sample" under the mark, across the centre line.) */}
+              <path d="M-129 -57L126 -59L129 89L-127 87Z" fill="var(--ivory)" stroke="var(--ink)" stroke-width="2.6" />
+              <path d="M-119 -50H119V79H-119ZM-118 -15H118M-108 -34H-52M52 -34H108" fill="none" stroke="var(--wood)" />
+              <use href={ref('bloom')} transform="translate(0 -33) scale(.55)" fill="var(--cinnabar)" />
               <g class="jm-motion jm-write">
                 <foreignObject x="-117" y="-20" width="234" height="70"><span class="jm-mark">72 / 100</span></foreignObject>
                 <path d="M-102 45Q-54 37 36 42L17 44L108 40L69 46L-33 44L-92 47ZM-60 47L-22 46L-40 48ZM59 40L99 37L80 40Z" fill="var(--cinnabar)" />
               </g>
+              <foreignObject x="-49" y="50" width="98" height="30"><span>Sample</span></foreignObject>
             </g>
           </g>
           <g transform="translate(347 191)">

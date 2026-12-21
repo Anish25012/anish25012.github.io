@@ -52,7 +52,7 @@ void main() {
   vU = u;
   vV = aV;
   // Shown from the tail to a soft, bright head.
-  vShow = smoothstep(uHead, uHead - 0.05, u) * smoothstep(uTail, uTail + 0.1, u);
+  vShow = (1.0 - smoothstep(uHead - 0.05, uHead, u)) * smoothstep(uTail, uTail + 0.1, u);
   gl_Position = projectionMatrix * viewMatrix * vec4(p, 1.0);
 }
 `;
@@ -86,7 +86,7 @@ void main() {
     float f = float(i);
     float y = 0.62 * sin(vU * (46.0 + f * 19.0) - uTime * (5.0 + f * 1.9) + f * 2.1)
       * (0.55 + 0.45 * sin(vU * 6.0 + f + uTime));
-    lines += smoothstep(0.1, 0.0, abs(vV - y)) * (0.75 + 0.25 * f);
+    lines += (1.0 - smoothstep(0.0, 0.1, abs(vV - y))) * (0.75 + 0.25 * f);
   }
   lines = min(lines, 1.0);
   vec3 colour = aurora(vU * 2.2 - uTime * 0.35 + vV * 0.06);

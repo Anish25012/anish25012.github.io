@@ -649,9 +649,13 @@ export async function createWorld(res: HeroResources, settings: TierSettings, op
         .addScaledVector(up, ((i % 3) - 1) * 0.32 + 0.15);
       sheet.position.lerp(work.spot, settle);
       const spin = 1 - settle;
+      // (Turned the short way round onto the rack: the tumbling angle grows with the
+      // scene's age, so easing it straight to the rack would unwind many turns.)
+      const rackYaw = rack.group.rotation.y;
+      const turn = MathUtils.euclideanModulo(seconds * (1.2 + r) + phase - rackYaw + Math.PI, Math.PI * 2) - Math.PI;
       sheet.rotation.set(
         Math.sin(seconds * 2.1 + phase) * 1.1 * spin,
-        MathUtils.lerp(seconds * (1.2 + r) + phase, rack.group.rotation.y, settle),
+        rackYaw + turn * spin,
         Math.cos(seconds * 1.6 + phase) * 0.8 * spin,
       );
       sheet.scale.setScalar(MathUtils.lerp(1, 0.7, settle) * (0.35 + 0.65 * out));

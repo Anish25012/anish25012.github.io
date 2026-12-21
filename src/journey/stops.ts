@@ -169,7 +169,8 @@ export function mountStops(hero: HTMLElement, host: StopsHost, options: { reduce
     const left = s.arrivedAt;
     // (Its own timer: a new move during the flight mustn't cancel this stop's clean-up.)
     window.setTimeout(() => {
-      if (s.el.hasAttribute('data-shown') || s.arrivedAt !== left) return;
+      // (Not if you have turned back to it meanwhile: it is being flown to again.)
+      if (s.el.hasAttribute('data-shown') || s.arrivedAt !== left || stops[index] === s) return;
       s.arrivedAt = null;
       s.el.dataset.away = '';
       s.petals?.reset();
@@ -361,6 +362,7 @@ export function mountStops(hero: HTMLElement, host: StopsHost, options: { reduce
         const w = box?.offsetWidth ?? 0;
         const h = box?.offsetHeight ?? 0;
         let tx: number; let ty: number; let x: number; let y: number;
+        let k = 1;
         if (small) {
           // Phones: the title at the top, the book (or plaques, slips) below it, clear of
           // the stop bar.
@@ -385,12 +387,21 @@ export function mountStops(hero: HTMLElement, host: StopsHost, options: { reduce
           // Skills and contact: the title above, the plaques or slips at their 3D place below.
           tx = (vw - tw) / 2;
           ty = header + clamp(vh * 0.04, 8, 48);
-          x = clamp(a && a.ahead ? a.x - w / 2 : (vw - w) / 2, 16, vw - w - 16);
+          // On shorter screens (1280x720, 1366x768) the plaques or slips are taller than
+          // the room between the title and the stop bar: they shrink to fit, as the page
+          // can't scroll here.
+          const room = vh - 76 - (ty + th + 8);
+          if (h > room) k = Math.max(0.6, room / h);
+          const sw = w * k, sh = h * k;
+          x = clamp(a && a.ahead ? a.x - sw / 2 : (vw - sw) / 2, 16, vw - sw - 16);
           // (Clear of the stop bar below, like the books.)
-          y = clamp(a && a.ahead ? a.y - h * 0.4 : (vh - h) / 2, ty + th + 8, Math.max(ty + th + 8, vh - h - 76));
+          y = clamp(a && a.ahead ? a.y - sh * 0.4 : (vh - sh) / 2, ty + th + 8, Math.max(ty + th + 8, vh - sh - 76));
         }
         if (title) title.style.transform = `translate3d(${Math.round(tx)}px, ${Math.round(ty)}px, 0)`;
-        if (box) box.style.transform = `translate3d(${Math.round(x)}px, ${Math.round(y)}px, 0)`;
+        if (box) {
+          box.style.transformOrigin = '0 0';
+          box.style.transform = `translate3d(${Math.round(x)}px, ${Math.round(y)}px, 0)${k < 1 ? ` scale(${k.toFixed(3)})` : ''}`;
+        }
       });
     },
 

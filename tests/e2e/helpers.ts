@@ -13,8 +13,19 @@ export async function loaded(page: Page) {
 export async function journey(page: Page, path = '/') {
   await page.goto(path);
   await loaded(page);
-  test.skip(!await page.locator('html[data-stops]').count(),
-    'Chrome selected the scrolling fallback. The WebGL journey requires html[data-stops].');
+  if (await page.locator('html[data-stops]').count()) return;
+  // Skip only where the device really can't run the journey (no WebGL2, or a software
+  // renderer: the same rule as src/hero/quality.ts). Anywhere else, a missing journey
+  // means it failed to start, and that is a failure, not a skip.
+  const capable = await page.evaluate(() => {
+    const gl = document.createElement('canvas').getContext('webgl2');
+    if (!gl) return false;
+    const info = gl.getExtension('WEBGL_debug_renderer_info');
+    const renderer = String(info ? gl.getParameter(info.UNMASKED_RENDERER_WEBGL) : gl.getParameter(gl.RENDERER));
+    return !/swiftshader|llvmpipe|softpipe|software|microsoft basic render/i.test(renderer);
+  });
+  expect(capable, 'The journey did not start on a browser that can run it').toBe(false);
+  test.skip(true, 'This browser has no hardware WebGL2: the site shows the scrolling page.');
 }
 
 export async function arrived(page: Page, id: string) {
