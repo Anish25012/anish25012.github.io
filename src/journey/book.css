@@ -59,10 +59,37 @@
 }
 
 .book__inner {
+  /* (A little above the middle: the page's optical centre.) */
   margin-block: auto;
+  padding-bottom: 3cqw;
   overflow-wrap: anywhere;
-  font-size: clamp(1rem, 1.8cqw, 1.3rem);
+  font-size: clamp(1.05rem, 2.2cqw, 1.7rem);
+  line-height: 1.55;
 }
+
+/* The running head and the page number, as in a printed book (only in the 3D book). */
+.book__running, .book__folio { display: none; }
+html[data-stops] .book__running,
+html[data-stops] .book__folio {
+  display: block;
+  flex: none;
+  margin: 0;
+  color: var(--site-muted);
+}
+html[data-stops] .book__running {
+  font: 600 clamp(0.62rem, 1.05cqw, 0.85rem)/1 var(--sans);
+  letter-spacing: 0.26em;
+  text-transform: uppercase;
+  text-align: right;
+  opacity: 0.75;
+}
+html[data-stops] .book__folio {
+  font: 400 clamp(0.8rem, 1.3cqw, 1.05rem)/1 var(--mincho);
+  text-align: center;
+  opacity: 0.8;
+}
+html[data-stops] .book__folio::before,
+html[data-stops] .book__folio::after { content: '\2014'; margin-inline: 0.6em; opacity: 0.5; }
 
 /* A small printer's ornament above the type. */
 .book__inner::before {
@@ -76,7 +103,7 @@
 
 .book__heading, .book__text h3 {
   margin: 0 0 0.45em;
-  font: 700 clamp(1.6rem, 4.2cqw, 3.35rem)/1.15 var(--mincho);
+  font: 700 clamp(1.7rem, 4.6cqw, 3.8rem)/1.12 var(--mincho);
   letter-spacing: -0.025em;
   text-wrap: balance;
 }
@@ -341,6 +368,7 @@ html[data-stops] .book__count {
   .book__painting { padding: 3cqw; }
   .book__inner::before { margin-bottom: 0.5rem; }
   .book__heading, .book__text h3 { font-size: clamp(1.55rem, 7cqw, 2rem); }
+  html[data-stops] :is(.book__running, .book__folio) { display: none; }
   html[data-stops] .book {
     --rail: 2.75rem;
     width: min(100%, 32rem);

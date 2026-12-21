@@ -2,16 +2,21 @@
 interface Props {
   heading?: string;
   demo?: boolean;
+  /** A book's running head (its title) and this page's number, as in a printed book. */
+  running?: string;
+  folio?: number;
 }
 
-const { heading, demo = false } = Astro.props;
+const { heading, demo = false, running, folio } = Astro.props;
 ---
 <section class="book__spread" data-book-spread data-story-panel data-demo={demo ? '' : undefined}>
   <div class="book__painting"><slot name="painting" /></div>
   <div class="book__copy">
+    {running && <p class="book__running" aria-hidden="true">{running}</p>}
     <div class="book__inner">
       {heading && <h3 class="book__heading">{heading}</h3>}
       <div class="book__text"><slot /></div>
     </div>
+    {folio && <p class="book__folio" aria-hidden="true">{folio}</p>}
   </div>
 </section>

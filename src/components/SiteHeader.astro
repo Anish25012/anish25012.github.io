@@ -50,27 +50,72 @@ import { site } from '../data/site';
     text-decoration: none;
   }
 
+  /* Styled like the stop bar at the bottom (stopbar.css): spaced capitals, small
+     vermilion diamonds between, and a gold brush stroke under the current section. */
   .site-header__nav {
     display: flex;
-    gap: 1.25rem;
+    align-items: center;
+    font: 600 0.78rem/1.2 var(--sans);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
   }
 
   .site-header__nav a {
-    padding-block: 0.75rem;
-    color: var(--site-muted);
-    font: 500 0.85rem/1 var(--sans);
+    position: relative;
+    display: grid;
+    place-items: center;
+    min-height: 44px;
+    padding-inline: 1.1rem;
+    color: color-mix(in srgb, var(--site-muted) 90%, var(--site-text));
     text-decoration: none;
   }
 
-  @media (hover: hover) {
-    .site-header__nav a:hover {
-      color: var(--site-text);
-    }
+  .site-header__nav a + a::before {
+    content: '';
+    position: absolute;
+    top: 50%;
+    left: 0;
+    width: 4px;
+    height: 4px;
+    transform: translate(-50%, -50%) rotate(45deg);
+    background: var(--site-accent);
+    opacity: 0.65;
+    pointer-events: none;
+  }
+
+  .site-header__nav a::after {
+    content: '';
+    position: absolute;
+    inset: auto 0.55rem 7px;
+    height: 3px;
+    /* A deeper gold by day, so it shows on the pale header. */
+    background: color-mix(in srgb, rgb(var(--site-glow)) 62%, var(--site-accent));
+    mask: url('/brush/underline.svg') center / 100% 100% no-repeat;
+    transform: scaleX(0);
+    transform-origin: left;
+    pointer-events: none;
+  }
+
+  .site-header__nav a:is(:hover, :focus-visible, [data-current]) {
+    color: var(--site-text);
+  }
+
+  .site-header__nav a[data-current]::after {
+    transform: scaleX(1);
+  }
+
+  .site-header__nav a:focus-visible {
+    outline: 2px solid var(--site-focus);
+    outline-offset: -3px;
   }
 
   @media (prefers-reduced-motion: no-preference) {
     .site-header {
       transition: opacity 0.5s var(--ease-out), transform 0.6s var(--ease-out);
+    }
+
+    .site-header__nav a::after {
+      transition: transform 420ms var(--ease-out);
     }
   }
 

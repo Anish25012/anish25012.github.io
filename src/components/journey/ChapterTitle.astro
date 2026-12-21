@@ -3,7 +3,7 @@ import { japaneseNumeral } from '../../journey/chapter';
 import '../../journey/chapter.css';
 
 interface Props {
-  /** The chapter number (gives the numeral 第…章 and the label "Chapter n:"). */
+  /** The chapter number (gives the numeral 第…章 and the label "Chapter n"). */
   chapter?: number;
   name: string;
   id: string;
@@ -17,6 +17,6 @@ const { chapter = 1, name, id, line, numeral, label } = Astro.props;
 ---
 <header class="chapter" data-chapter>
   <span class="chapter__numeral" lang="ja" aria-hidden="true">{numeral ?? `第${japaneseNumeral(chapter)}章`}</span>
-  <h2 class="chapter__title" id={id} tabindex="-1"><span class="chapter__label">{label ?? `Chapter ${chapter}:`}</span> <span class="chapter__name">{name}</span></h2>
+  <h2 class="chapter__title" id={id} tabindex="-1"><span class="chapter__label">{label ?? `Chapter ${chapter}`}</span> <span class="chapter__name">{name}</span></h2>
   {line && <p class="chapter__line">{line}</p>}
 </header>

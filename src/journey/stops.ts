@@ -109,6 +109,7 @@ export function mountStops(hero: HTMLElement, host: StopsHost, options: { reduce
   let flying = false;
   let timers: number[] = [];
   const header = document.querySelector<HTMLElement>('.site-header');
+  const headerLinks = header ? [...header.querySelectorAll<HTMLAnchorElement>('.site-header__nav a')] : [];
   const barEl = document.querySelector<HTMLElement>('[data-stop-bar]');
   const bar: StopBar | null = barEl ? mountStopBar(barEl, { onSelect: (i) => go(i, undefined, true) }) : null;
 
@@ -149,6 +150,14 @@ export function mountStops(hero: HTMLElement, host: StopsHost, options: { reduce
     stops.forEach((s, k) => s.el.toggleAttribute('data-current', k === i));
     bar?.setCurrent(i);
     if (header) header.toggleAttribute('data-hidden', i === 0);
+    // The header's section links light the one this stop belongs to, like the bar.
+    const section = i === 0 ? '' : ['skills', 'contact'].includes(stops[i].id) ? `#${stops[i].id}` : '#projects';
+    headerLinks.forEach((a) => {
+      const on = a.getAttribute('href') === section;
+      a.toggleAttribute('data-current', on);
+      if (on) a.setAttribute('aria-current', 'location');
+      else a.removeAttribute('aria-current');
+    });
     html.dataset.stop = stops[i].id;
     const hash = i === 0 ? location.pathname + location.search : `#${stops[i].id}`;
     history.replaceState(null, '', hash);

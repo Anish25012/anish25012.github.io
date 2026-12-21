@@ -61,7 +61,7 @@ const words = ['one', 'two', 'three', 'four', 'five', 'six'];
         )}
       </Fragment>
 
-      <BookSpread>
+      <BookSpread running={project.name} folio={1}>
         <Fragment slot="painting">
           {Painting ? <Painting scene="intro" /> : <div class="place__seal" aria-hidden="true">{project.name.slice(0, 1)}</div>}
         </Fragment>
@@ -84,7 +84,7 @@ const words = ['one', 'two', 'three', 'four', 'five', 'six'];
       </BookSpread>
 
       {steps.map((step, i) => (
-        <BookSpread heading={step.title}>
+        <BookSpread heading={step.title} running={project.name} folio={i + 2}>
           <Fragment slot="painting">
             {Painting ? <Painting scene={step.key} /> : (
               <div class="place__picture" data-key={step.key} aria-hidden="true">
@@ -93,11 +93,16 @@ const words = ['one', 'two', 'three', 'four', 'five', 'six'];
             )}
           </Fragment>
           <p>{step.body}</p>
+          {step.points && step.points.length > 0 && (
+            <ul class="place__points" aria-label="In short">
+              {step.points.map((point) => <li>{point}</li>)}
+            </ul>
+          )}
         </BookSpread>
       ))}
 
       {Demo && (
-        <BookSpread heading="See it run" demo>
+        <BookSpread heading="See it run" demo running={project.name} folio={steps.length + 2}>
           <div slot="painting" class="place__demo"><Demo project={project} /></div>
           <p>A short loop of {project.name} at work, played with made-up sample data.</p>
         </BookSpread>
@@ -126,7 +131,8 @@ const words = ['one', 'two', 'three', 'four', 'five', 'six'];
 
   .place__name {
     margin: 0;
-    font: 700 clamp(1.8rem, 3.2cqw, 2.8rem)/1.1 var(--mincho);
+    font: 700 clamp(1.7rem, 4.6cqw, 3.8rem)/1.1 var(--mincho);
+    letter-spacing: -0.025em;
   }
 
   .place__summary {
@@ -149,10 +155,57 @@ const words = ['one', 'two', 'three', 'four', 'five', 'six'];
     gap: 0.25rem 1.25rem;
   }
 
+  /* In step with the page's text size (which grows with the book). */
+  .place__tags :global(.tag) {
+    font-size: 0.62em;
+  }
+
+  .place__links :global(.link) {
+    font-size: 0.74em;
+  }
+
   .place__hint {
     margin: 0.25rem 0 0;
     color: var(--site-muted);
     font-size: 0.92em;
+  }
+
+  /* The step's facts in brief, under a hairline: small capitals between vermilion diamonds. */
+  .place__points {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.45em 1.3em;
+    margin: 1.5em 0 0;
+    padding: 1.1em 0 0;
+    border-top: 1px solid var(--site-line);
+    list-style: none;
+    color: var(--site-muted);
+    font-size: 0.74em;
+    font-weight: 600;
+    letter-spacing: 0.05em;
+    line-height: 1.35;
+  }
+
+  .place__points li {
+    display: flex;
+    align-items: center;
+    gap: 0.55em;
+  }
+
+  .place__points li::before {
+    content: '';
+    flex: none;
+    width: 0.42em;
+    height: 0.42em;
+    transform: rotate(45deg);
+    background: var(--site-accent);
+    opacity: 0.8;
+  }
+
+  @media (max-width: 700px) {
+    .place__points {
+      display: none;
+    }
   }
 
   .place__picture {

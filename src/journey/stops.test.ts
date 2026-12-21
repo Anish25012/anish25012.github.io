@@ -33,7 +33,7 @@ beforeEach(() => {
     window.setTimeout(() => callback(performance.now()), 16));
   vi.stubGlobal('matchMedia', () => ({ matches: false }));
   document.body.innerHTML = `
-    <header class="site-header"></header>
+    <header class="site-header"><nav class="site-header__nav"><a href="#projects">Projects</a><a href="#skills">Skills</a><a href="#contact">Contact</a></nav></header>
     <section data-hero><h1>Hero</h1></section>
     <main>
       <div id="projects">${stop('a', 1)}${stop('b', 2)}</div>
@@ -85,6 +85,22 @@ it('starts at the hero with the site header hidden', () => {
   expect(element('[data-hero]').hasAttribute('data-current')).toBe(true);
   expect(element('.site-header').hasAttribute('data-hidden')).toBe(true);
   expect(travel).not.toHaveBeenCalled();
+});
+
+it('lights the header link for the section of the current stop', () => {
+  const { stops } = mount();
+  const current = () => [...document.querySelectorAll('.site-header__nav a')]
+    .filter((a) => a.getAttribute('aria-current') === 'location').map((a) => a.textContent);
+  expect(current()).toEqual([]);
+  stops.go(2, 'instant');
+  expect(current()).toEqual(['Projects']);
+  stops.go(3, 'instant');
+  expect(current()).toEqual(['Skills']);
+  stops.go(4, 'instant');
+  expect(current()).toEqual(['Contact']);
+  expect(element('.site-header__nav a[href="#contact"]').hasAttribute('data-current')).toBe(true);
+  stops.go(0, 'instant');
+  expect(current()).toEqual([]);
 });
 
 it('marks the destination immediately, shows it at 62% of the flight and hides it on departure', () => {

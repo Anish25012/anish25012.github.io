@@ -38,6 +38,9 @@ export function mountHeader(dayNight: DayNight, hero: HTMLElement | null, doc: D
 
   if (header && hero) {
     new IntersectionObserver(([entry]) => {
+      // In the 3D journey the stops show and hide the header (the hero is a fixed layer,
+      // so it always "intersects", even when the page opened straight at a later stop).
+      if (doc.documentElement.hasAttribute('data-stops')) return;
       if (entry.isIntersecting) header.dataset.hidden = '';
       else delete header.dataset.hidden;
     }, { threshold: 0.15 }).observe(hero);
