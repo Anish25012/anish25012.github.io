@@ -47,32 +47,39 @@ function drawGlyphs(root: HTMLElement, box: InkLayout['box'], scale: number, ori
   ctx.fillStyle = '#000';
   const name = { canvas, glyphs: [] as GlyphBox[] };
 
-  // The name, piece by piece where the page put each piece (the page spaces the gap
-  // between the words a little differently from one run of canvas text).
+  // The name in brush letters (Yuji Boku), each centred on the serif letter the page
+  // shows and on its baseline, so as the ink dries each settles into its own letter.
   const title = root.querySelector<HTMLElement>('[data-ink-name]')!;
-  ctx.font = `400 ${getComputedStyle(title).fontSize} "Yuji Boku"`;
+  const size = getComputedStyle(title).fontSize;
+  ctx.font = `700 ${size} "Zen Old Mincho"`;
+  const serifAscent = ctx.measureText('A').fontBoundingBoxAscent;
+  ctx.font = `400 ${size} "Yuji Boku"`;
   ctx.textBaseline = 'alphabetic';
+  ctx.textAlign = 'center';
+  const range = document.createRange();
   for (const part of title.querySelectorAll<HTMLElement>('[data-sound]')) {
-    const text = part.textContent ?? '';
-    if (!text.trim()) continue;
-    const r = part.getBoundingClientRect();
-    const m = ctx.measureText(text);
-    const x = r.left - origin.left;
-    const top = r.top - origin.top;
-    const baseline = top + m.fontBoundingBoxAscent;
-    ctx.fillText(text, x, baseline);
+    const node = part.firstChild;
+    const text = node?.textContent ?? '';
     for (let i = 0; i < text.length; i++) {
-      const x0 = x + ctx.measureText(text.slice(0, i)).width;
-      const x1 = x + ctx.measureText(text.slice(0, i + 1)).width;
-      name.glyphs.push({ x0, y0: top, x1, y1: baseline + m.fontBoundingBoxDescent });
+      if (!text[i].trim()) continue;
+      range.setStart(node!, i);
+      range.setEnd(node!, i + 1);
+      const r = range.getBoundingClientRect();
+      const cx = r.left + r.width / 2 - origin.left;
+      const top = r.top - origin.top;
+      const baseline = top + serifAscent;
+      const m = ctx.measureText(text[i]);
+      ctx.fillText(text[i], cx, baseline);
+      name.glyphs.push({ x0: cx - m.width / 2, y0: top, x1: cx + m.width / 2, y1: r.bottom - origin.top });
     }
   }
+  ctx.textAlign = 'start';
   return { ctx, name };
 }
 
 interface GlyphBox { x0: number; y0: number; x1: number; y1: number }
 
-/** The katakana, cell by cell as the page lays them out (turned or shifted as there). */
+/** The katakana in brush letters, each centred on the cell the page shows. */
 function drawKana(root: HTMLElement, ctx: CanvasRenderingContext2D, origin: DOMRect): GlyphBox[] {
   const kana = root.querySelector<HTMLElement>('[data-kana]')!;
   const glyphs: GlyphBox[] = [];
@@ -85,11 +92,7 @@ function drawKana(root: HTMLElement, ctx: CanvasRenderingContext2D, origin: DOMR
     const cy = r.top + r.height / 2 - origin.top;
     const m = ctx.measureText(cell.textContent ?? '');
     const lift = (m.fontBoundingBoxAscent + m.fontBoundingBoxDescent) / 2 - m.fontBoundingBoxAscent;
-    ctx.save();
-    ctx.translate(cx, cy);
-    if (cell.classList.contains('is-long')) ctx.rotate(Math.PI / 2);
-    ctx.fillText(cell.textContent ?? '', 0, -lift);
-    ctx.restore();
+    ctx.fillText(cell.textContent ?? '', cx, cy - lift);
     glyphs.push({ x0: r.left - origin.left, y0: r.top - origin.top, x1: r.right - origin.left, y1: r.bottom - origin.top });
   }
   return glyphs;
@@ -257,7 +260,10 @@ export function mountInk(root: HTMLElement, seam: () => number): Ink {
   let id = 0;
   let current: { id: number; kind: InkKind; startAt: number; asked: number; parts: Animation[]; dry: boolean } | null = null;
 
-  const real = () => [...root.querySelectorAll<HTMLElement>('.hero__title, .hero__glow, .hero__kana')];
+  const real = () => [...root.querySelectorAll<HTMLElement>('[data-ink-set]')];
+  const sheen = root.querySelector<HTMLElement>('[data-ink-sheen]');
+  /** The last show's page animations, still playing out after it settled. */
+  let lingering: Animation[] = [];
   const seal = root.querySelector<HTMLElement>('[data-hero-seal]');
   const intro = root.querySelector<HTMLElement>('.hero__intro');
   const hint = document.querySelector<HTMLElement>('[data-scroll-hint]');
@@ -281,10 +287,23 @@ export function mountInk(root: HTMLElement, seam: () => number): Ink {
   };
 
   /** The real text fades in over the canvas's identical, dry glyphs. */
+  /**
+   * The ink settles into the type: the brush letters fade as the serif letters come into
+   * focus over them, then a gold-leaf sheen runs across the name.
+   */
   function handOver() {
     if (!current || current.dry) return;
     current.dry = true;
-    for (const el of real()) current.parts.push(el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 350, easing: 'ease-in-out', fill: 'both' }));
+    const settle: KeyframeAnimationOptions = { duration: 650, easing: 'cubic-bezier(0.3, 0, 0.2, 1)', fill: 'both' };
+    for (const el of real()) {
+      current.parts.push(el.animate([{ opacity: 0, filter: 'blur(0.08em)' }, { opacity: 1, filter: 'blur(0)' }], settle));
+    }
+    current.parts.push(nameCanvas!.animate([{ opacity: 1 }, { opacity: 0 }], settle));
+    if (sheen) {
+      current.parts.push(sheen.animate([{ backgroundPosition: '130% 0' }, { backgroundPosition: '-30% 0' }], {
+        duration: 1300, delay: 350, easing: 'cubic-bezier(0.45, 0, 0.3, 1)', fill: 'both',
+      }));
+    }
   }
 
   /** All done: the canvases go, and the page's parts are left to their CSS. */
@@ -293,9 +312,16 @@ export function mountInk(root: HTMLElement, seam: () => number): Ink {
     handOver();
     const parts = current.parts;
     current = null;
+    // The real text is shown by its CSS once done; the canvas goes at once. The page's
+    // parts still running (the sheen, the tagline) play out, then let go.
+    nameCanvas!.getAnimations().forEach((a) => a.cancel());
     html.dataset.ink = 'done';
-    for (const a of parts) a.finish();
-    for (const a of parts) a.cancel();
+    lingering = parts;
+    void Promise.all(parts.map((a) => a.finished.catch(() => undefined))).then(() => {
+      if (lingering !== parts) return;
+      lingering = [];
+      for (const a of parts) a.cancel();
+    });
   }
 
   /** The seal, the tagline and the hint, timed from the start by the compositor. */
@@ -329,6 +355,8 @@ export function mountInk(root: HTMLElement, seam: () => number): Ink {
     }
     const mine = ++id;
     current?.parts.forEach((a) => a.cancel());
+    lingering.forEach((a) => a.cancel());
+    lingering = [];
     html.dataset.ink = kind;
     current = null;
     const layout = measure(root);
@@ -358,6 +386,10 @@ export function mountInk(root: HTMLElement, seam: () => number): Ink {
 
   function finish() {
     id++;
+    for (const a of lingering) a.finish();
+    for (const a of lingering) a.cancel();
+    lingering = [];
+    nameCanvas!.getAnimations().forEach((a) => a.cancel());
     if (html.dataset.ink === 'done') return;
     const was = current;
     current = null;

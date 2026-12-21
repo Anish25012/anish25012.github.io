@@ -169,39 +169,48 @@ main {
   /* Shrink to the name's width, so the night copy (aligned left) lines up with it even
      when the text block is centred on phones. */
   display: inline-block;
-  margin: 0.1em 0 0.3em -0.02em;
+  margin: 0.35em 0 0.3em -0.02em;
   font-size: clamp(3rem, 9vw, 8.5rem);
 }
 
-/* The name in brush ink (Yuji Boku). By day plain black ink with a pale halo of light
-   around it, so it reads over the dawn's mid-tones. The canvas draws exactly this
-   (src/hero/ink/), so its hand-over to this text can't be seen. */
+.hero {
+  --ink-day: #17100c;
+  --ink-night: #f7ecd9;
+  /* The gold glow around the letters, day and night. */
+  --gold-glow: 0 0 0.05em rgb(255 222 160 / 90%), 0 0 0.22em rgb(255 196 104 / 55%), 0 0 0.7em rgb(255 174 74 / 30%);
+  /* By day a warm, light halo inside the glow, so the ink reads over the pier and hills. */
+  --day-glow: 0 0 0.05em rgb(255 236 200 / 95%), 0 0 0.16em rgb(255 232 196 / 75%), 0 0 0.32em rgb(255 206 130 / 50%), 0 0 0.8em rgb(255 180 84 / 30%);
+  /* At night a softer gold, held off the cream letters by a thin dark edge, so they stay crisp. */
+  --night-glow: 0 0.01em 0.03em rgb(28 12 6 / 90%), 0 0 0.09em rgb(36 16 8 / 65%), 0 0 0.28em rgb(255 186 90 / 40%), 0 0 0.8em rgb(255 168 66 / 30%);
+}
+
+/* The name, settled: Zen Old Mincho, evenly spaced. By day deep ink in a gold glow, so it
+   stands out against the bright sky. */
+.hero__set {
+  position: relative;
+}
+
 .hero__title {
   position: relative;
   z-index: 1;
   margin: 0;
-  font: 400 1em / 1.1 "Yuji Boku", var(--mincho);
-  letter-spacing: 0;
+  font: 700 1em / 1.1 var(--mincho);
+  letter-spacing: 0.02em;
   white-space: nowrap;
   color: var(--ink-day);
-  text-shadow: 0 0 0.1em rgb(255 247 232 / 50%), 0 0 0.4em rgb(255 240 214 / 32%);
-}
-
-.hero {
-  --ink-day: #16100d;
-  --ink-night: #24150f;
+  text-shadow: var(--day-glow);
 }
 
 /* The night copy: a window that starts at the seam and runs right, its inner layer moved
    back by the same amount so the copy stays aligned with the name. main.ts sets --hero-w
-   and --name-x in pixels. Transforms only. */
+   and --name-x in pixels. Transforms only. It holds the katakana row too. */
 .hero__glow {
   --edge-w: calc(var(--hero-w, 100vw) * 0.12);
   --seam-x: calc(var(--seam) * var(--hero-w, 100vw) - var(--name-x, 0px));
   --offset: calc(var(--seam-x) - var(--edge-w) / 2);
   position: absolute;
-  z-index: 2;
-  inset: -0.5em auto -0.5em 0;
+  z-index: 3;
+  inset: -1.2em auto -0.5em 0;
   width: calc(var(--hero-w, 100vw) * 2);
   overflow: hidden;
   pointer-events: none;
@@ -211,21 +220,41 @@ main {
 }
 
 .hero__glow-inner {
-  padding-block: 0.5em;
+  padding: 1.2em 0 0.5em;
   text-align: left;
   transform: translateX(calc(-1 * var(--offset)));
 }
 
-/* At night the ink catches the lantern light: dark strokes, lit warm along their edges. */
+.hero__lockup {
+  position: relative;
+  width: max-content;
+}
+
+/* At night: warm cream letters lit by the lanterns, a crisp white highlight along their
+   tops, a warm edge below, and the same gold glow. */
 .hero__title--glow {
-  /* A block, not inline-block: an inline box would sit on a line and shift down. */
   width: max-content;
   color: var(--ink-night);
   text-shadow:
-    0 -0.012em 0 rgb(255 205 130 / 95%),
-    0 0 0.06em rgb(255 178 92 / 75%),
-    0 0 0.3em rgb(255 140 56 / 45%),
-    0 0 0.9em rgb(255 118 40 / 24%);
+    0 -0.014em 0 rgb(255 255 255 / 95%),
+    0 0.016em 0 rgb(255 176 92 / 85%),
+    var(--night-glow);
+}
+
+/* The gold-leaf sheen: a band of light clipped to the letters, run across once as the ink
+   dries (sequence.ts). At rest it sits off the end, so nothing shows. */
+.hero__sheen {
+  position: absolute;
+  z-index: 4;
+  top: 0;
+  left: 0;
+  width: max-content;
+  color: transparent;
+  text-shadow: none;
+  pointer-events: none;
+  background: linear-gradient(105deg, transparent 40%, rgb(255 226 150 / 0%) 43%, rgb(255 222 140 / 85%) 47%, #fffbea 50%, rgb(240 190 90 / 85%) 53%, transparent 58%) 130% 0 / 260% 100% no-repeat;
+  -webkit-background-clip: text;
+  background-clip: text;
 }
 
 /* A sound of the katakana, hovered or tapped: its letters glow softly. */
@@ -234,91 +263,82 @@ main {
 }
 
 .hero__title .is-lit {
-  color: #3a210f;
-  text-shadow: 0 0 0.06em rgb(255 214 140 / 95%), 0 0 0.25em rgb(255 190 90 / 75%), 0 0 0.7em rgb(255 170 70 / 45%);
+  text-shadow: 0 0 0.06em rgb(255 224 150 / 100%), 0 0 0.25em rgb(255 196 96 / 85%), 0 0 0.75em rgb(255 172 70 / 55%);
 }
 
-/* The katakana and the seal, in a column right of the name, like a signature. */
+.hero__title--glow .is-lit {
+  color: #fffaf0;
+}
+
+/* The katakana and the seal: a row above the name, at its right end, in the sky. Under
+   the night copy (which keeps the seal's place empty, so the seal shows through). */
 .hero__sig {
   position: absolute;
-  z-index: 3;
-  top: -0.06em;
-  left: calc(100% + 0.3em);
+  z-index: 2;
+  right: 0;
+  bottom: calc(100% - 0.06em);
   display: flex;
-  flex-direction: column;
   align-items: center;
-  gap: 0.14em;
+  gap: 0.12em;
 }
 
+/* Zen Old Mincho, like the name: bold enough to read, evenly spaced. */
 .hero__kana {
   display: flex;
-  flex-direction: column;
   align-items: center;
-  font: 400 0.23em / 1 "Yuji Boku", var(--mincho);
+  gap: 0.05em;
+  font: 700 0.27em / 1.2 var(--mincho);
   color: var(--ink-day);
-  text-shadow: 0 0 0.12em rgb(255 247 232 / 55%);
+  text-shadow: var(--day-glow);
 }
 
-/* (Right of the name, it is on the night side unless the whole scene is day.) */
-.hero:not([data-mode="day"]) .hero__kana {
+.hero__lockup .hero__kana {
   color: var(--ink-night);
-  text-shadow: 0 -0.03em 0 rgb(255 205 130 / 95%), 0 0 0.12em rgb(255 170 80 / 70%), 0 0 0.5em rgb(255 130 50 / 40%);
+  text-shadow: 0 -0.03em 0 rgb(255 255 255 / 90%), var(--night-glow);
 }
 
 .hero__kana-sound {
   position: relative;
   display: flex;
-  flex-direction: column;
-  align-items: center;
+  gap: 0.05em;
   /* A bigger target than the glyphs, for fingers. */
-  padding-inline: 0.35em;
+  padding: 0.25em 0.06em;
   cursor: default;
 }
 
 .hero__kana-char {
   display: block;
-  width: 1em;
-  height: 0.94em;
-  line-height: 0.94em;
   text-align: center;
 }
 
-.hero__kana-char.is-dot {
-  height: 0.6em;
-  line-height: 0.6em;
-}
-
-/* Vertical writing: the long-vowel mark stands upright, small kana sit high and right. */
-.hero__kana-char.is-long {
-  transform: rotate(90deg);
-}
-
-.hero__kana-char.is-small {
-  transform: translate(0.13em, -0.17em);
-}
-
+/* The sound in small letters, above its kana. */
 .hero__kana-say {
   position: absolute;
-  top: 50%;
-  left: calc(100% - 0.1em);
-  font: 600 0.62em / 1 var(--sans, "DM Sans Variable", sans-serif);
+  bottom: calc(100% - 0.2em);
+  left: 50%;
+  font: 600 0.5em / 1 var(--sans, "DM Sans Variable", sans-serif);
   letter-spacing: 0.04em;
   white-space: nowrap;
   color: var(--ivory);
-  text-shadow: 0 1px 6px rgb(32 10 21 / 70%);
+  text-shadow: 0 1px 6px rgb(32 10 21 / 75%);
   opacity: 0;
-  transform: translate(-0.3em, -50%);
+  transform: translate(-50%, 0.3em);
   pointer-events: none;
   transition: opacity 200ms ease, transform 200ms ease;
 }
 
 .hero__kana-sound.is-lit .hero__kana-say {
   opacity: 1;
-  transform: translate(0, -50%);
+  transform: translate(-50%, 0);
+}
+
+/* (Only one label shows: the day layer's, above the night copy's.) */
+.hero__lockup .hero__kana-say {
+  display: none;
 }
 
 .hero__kana-sound.is-lit .hero__kana-char {
-  text-shadow: 0 0 0.1em rgb(255 214 140 / 95%), 0 0 0.35em rgb(255 180 80 / 70%);
+  text-shadow: 0 0 0.08em rgb(255 224 150 / 100%), 0 0 0.3em rgb(255 190 90 / 80%);
 }
 
 .hero__seal {
@@ -326,13 +346,20 @@ main {
   z-index: 1;
   display: grid;
   place-items: center;
+  flex: none;
   width: 1.25em;
   height: 1.25em;
-  font: 700 clamp(1.1rem, 1.9vw, 1.8rem) / 1 var(--mincho);
+  font: 700 0.24em / 1 var(--mincho);
   color: #fff3ea;
+  text-shadow: none;
   background: var(--vermilion);
   border-radius: 0.12em;
-  box-shadow: inset 0 0 0 0.06em rgb(255 243 234 / 33%);
+  box-shadow: inset 0 0 0 0.06em rgb(255 243 234 / 33%), 0 0.06em 0.3em rgb(40 10 0 / 35%);
+}
+
+/* The night copy keeps the seal's place, but the seal itself is the day layer's. */
+.hero__seal--space {
+  visibility: hidden;
 }
 
 .hero__seal::after {
@@ -376,11 +403,11 @@ html[data-ink="playing"] :is(.hero__ink-name, .hero__ink-fx) {
 
 /* Until the ink has dried, the real text waits under the canvas. The safety animation
    shows it anyway if the script never runs. */
-html:is([data-ink="full"], [data-ink="quick"], [data-ink="playing"]) :is(.hero__title, .hero__glow, .hero__kana, .hero__seal, .hero__intro) {
+html:is([data-ink="full"], [data-ink="quick"], [data-ink="playing"]) :is(.hero__set, .hero__seal, .hero__intro) {
   opacity: 0;
 }
 
-html:is([data-ink="full"], [data-ink="quick"]) :is(.hero__title, .hero__glow, .hero__kana, .hero__seal, .hero__intro) {
+html:is([data-ink="full"], [data-ink="quick"]) :is(.hero__set, .hero__seal, .hero__intro) {
   animation: ink-safety 600ms ease-out 7s both;
 }
 
@@ -606,16 +633,24 @@ html:is([data-ink="full"], [data-ink="quick"], [data-ink="playing"]):not([data-w
   .hero__name {
     font-size: clamp(2.6rem, 13vw, 6rem);
     /* (A right margin the width of the katakana, so the two are centred together.) */
-    margin: 0.5em 0.5em 0.4em 0;
+    margin: 0.3em 0 0.4em;
   }
 
-  /* Phones: the katakana a little larger relative to the name, to read and to tap. */
+  /* Phones: the katakana row sits in the flow above the name, centred and larger. */
   .hero__sig {
-    left: calc(100% + 0.18em);
+    position: relative;
+    right: auto;
+    bottom: auto;
+    justify-content: center;
+    margin-bottom: 0.05em;
   }
 
   .hero__kana {
-    font-size: 0.26em;
+    font-size: 0.36em;
+  }
+
+  .hero__seal {
+    font-size: 0.32em;
   }
 
   .hero__intro {

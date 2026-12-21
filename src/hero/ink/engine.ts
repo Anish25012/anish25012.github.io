@@ -63,6 +63,8 @@ export type EngineEvent = { type: 'dry' } | { type: 'idle'; frames: number; wors
 
 export const DAY: InkLook = { ink: '#16100d', wet: '#2e2420', rim: null, gold: '#d9ae4a' };
 export const NIGHT: InkLook = { ink: '#24150f', wet: '#3d2b22', rim: '#ffcd82', gold: '#ffbe5c' };
+/** The name's ink at night: warm cream, as the settled letters (hero.css), lantern-lit. */
+export const NAME_NIGHT: InkLook = { ink: '#f7ecd9', wet: '#fffaf0', rim: '#ffcf8a', gold: '#ffd27a' };
 
 const clamp01 = (x: number) => Math.min(1, Math.max(0, x));
 /** A fixed pseudo-random 0..1 from a number, so the same strokes always fleck the same way. */
@@ -165,8 +167,8 @@ export function createEngine(setup: EngineSetup, canvases: EngineCanvases, makeC
     const nameAcc = makeCanvas(w, h);
     const nameAccCtx = nameAcc.getContext('2d') as Ctx2D;
     const states = [
-      { progress: 0.5, wet: 1, sheen: 0.5, light: 1, split: splitFor() },
-      { progress: 1, wet: 0.4, sheen: 0.3, light: 0, split: null },
+      { progress: 0.5, wet: 1, sheen: null, light: 1, split: splitFor() },
+      { progress: 1, wet: 0.4, sheen: null, light: 0, split: null },
       { progress: 1, wet: 0, sheen: null, light: 1, split: splitFor() },
     ];
     for (const state of states) {
@@ -191,7 +193,7 @@ export function createEngine(setup: EngineSetup, canvases: EngineCanvases, makeC
     x: (seam * layout.width - box.left) * dpr,
     soft: layout.width * 0.12 * dpr,
     day: DAY,
-    night: NIGHT,
+    night: NAME_NIGHT,
   });
   // The effects use one look: the night's (lantern light on the ink) if any of the scene is night.
   const fxLook = () => (seam >= 1 ? DAY : NIGHT);
@@ -219,8 +221,8 @@ export function createEngine(setup: EngineSetup, canvases: EngineCanvases, makeC
   function drawName(now: number) {
     const done = finishedAt !== null;
     const wet = done ? 0 : 1 - span(now, T.dry);
-    const sheenK = done ? 1 : span(now, T.sheen);
-    const sheen = sheenK > 0 && sheenK < 1 ? -0.2 + 1.4 * easeInOut(sheenK) : null;
+    // (The gold sheen runs on the settled text instead: sequence.ts.)
+    const sheen = null;
     const split = splitFor();
     const light = fxLight();
     let nameP = 1;
