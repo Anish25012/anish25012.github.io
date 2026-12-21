@@ -94,7 +94,7 @@ export function mountHero(root: HTMLElement, onModeChange?: (mode: DayNight['mod
   // it's known at once and the scene's downloads start straight away), otherwise from
   // the hero's own context once the stills are up. Resolves to null where the device
   // shows the stills (no WebGL2, a software renderer) or loading has already failed:
-  // then nothing is downloaded and no context is kept.
+  // then nothing is downloaded and no renderer is started.
   const plan = (override ? Promise.resolve(null) : probeGpu()).then(async (probed) => {
     if (failed) return null;
     let info: DeviceInfo | null = probed ? { ...readDeviceInfo(window, null), ...probed } : null;
@@ -106,7 +106,9 @@ export function mountHero(root: HTMLElement, onModeChange?: (mode: DayNight['mod
     tier = chooseTier(info ?? readDeviceInfo(window, null), override);
     root.dataset.tier = tier;
     if (tier === 'fallback') {
-      try { gl?.getExtension('WEBGL_lose_context')?.loseContext(); } catch { /* nothing to free */ }
+      // This context belongs to the page canvas. Keep it valid behind the stills.
+      if (gl) canvas.width = canvas.height = 1;
+      gl = null;
       return null;
     }
     return TIER_SETTINGS[tier];

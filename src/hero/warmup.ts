@@ -1,6 +1,14 @@
 import { BufferAttribute, BufferGeometry, Camera, Mesh, Scene, type Material, type Object3D, type WebGLRenderer, type WebGLRenderTarget } from 'three';
 import type { EffectComposer } from 'postprocessing';
 
+// Three's compileAsync starts with compile, then requests the extension to
+// poll for completion. Without it the request warns and only adds a timer.
+export function compileScene(renderer: WebGLRenderer, scene: Object3D, camera: Camera): Promise<unknown> {
+  if (renderer.extensions.has('KHR_parallel_shader_compile')) return renderer.compileAsync(scene, camera);
+  renderer.compile(scene, camera);
+  return Promise.resolve(scene);
+}
+
 /**
  * Compiles every shader a frame through `composer` will use, without blocking the page.
  *
@@ -26,7 +34,7 @@ export function compileFrame(renderer: WebGLRenderer, composer: EffectComposer, 
   const compile = (s: Object3D, c: Camera, target: WebGLRenderTarget | null) => {
     // compileAsync compiles synchronously (with the current target) and then waits.
     renderer.setRenderTarget(target);
-    waits.push(renderer.compileAsync(s, c));
+    waits.push(compileScene(renderer, s, c));
   };
   try {
     compile(scene, camera, composer.inputBuffer);
