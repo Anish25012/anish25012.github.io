@@ -341,6 +341,16 @@ export function mountInk(root: HTMLElement, seam: () => number): Ink {
         { opacity: 1, clipPath: keep(to - left) },
       ], timing));
     }
+    // The serif's wide gold glow spreads past its letters, so the wipe's edge would cut it
+    // in a straight line (it read as the edge of a box). Hold it off while the edge runs,
+    // so only the letters change, then let it bloom as the shine leaves (--glow, hero.css).
+    const wipe = T.reveal[1] - T.reveal[0];
+    const bloom = 450;
+    current.parts.push(root.animate([
+      { '--glow': 0 },
+      { '--glow': 0, offset: wipe / (wipe + bloom), easing: 'cubic-bezier(0.3, 0, 0.3, 1)' },
+      { '--glow': 1 },
+    ], { duration: wipe + bloom, delay, fill: 'both' }));
     const left = nameCanvas!.getBoundingClientRect().left;
     current.parts.push(nameCanvas!.animate([{ clipPath: drop(from - left) }, { clipPath: drop(to - left) }], timing));
     if (sheen) {

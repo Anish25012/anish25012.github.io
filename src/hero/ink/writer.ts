@@ -374,7 +374,8 @@ export function createWriter(
     ctx.globalAlpha = 1;
   }
 
-  function lantern(ctx: Ctx2D, rim: string, light: number) {
+  /** `haze`: how much of the light spills behind the letters (none once the gold has set). */
+  function lantern(ctx: Ctx2D, rim: string, light: number, haze: number) {
     edge ??= scratch();
     glow ??= scratch(Math.ceil(width / 8), Math.ceil(height / 8));
     edge.globalCompositeOperation = 'copy';
@@ -383,12 +384,15 @@ export function createWriter(
     edge.fillStyle = rim;
     edge.fillRect(0, 0, width, height);
 
-    // Shrink and expand the lit silhouette to spread light behind the letters.
-    glow.globalCompositeOperation = 'copy';
-    glow.drawImage(edge.canvas, 0, 0, glow.canvas.width, glow.canvas.height);
-    ctx.globalCompositeOperation = 'destination-over';
-    ctx.globalAlpha = light * 0.2;
-    ctx.drawImage(glow.canvas, 0, 0, width, height);
+    // Shrink and expand the lit silhouette to spread light behind the letters. It goes
+    // as the gold sets: the reveal's wipe would otherwise show its edge on the scene.
+    if (haze > 0) {
+      glow.globalCompositeOperation = 'copy';
+      glow.drawImage(edge.canvas, 0, 0, glow.canvas.width, glow.canvas.height);
+      ctx.globalCompositeOperation = 'destination-over';
+      ctx.globalAlpha = light * 0.2 * haze;
+      ctx.drawImage(glow.canvas, 0, 0, width, height);
+    }
 
     // Subtract a copy shifted down to retain just the top lip of each stroke.
     edge.globalCompositeOperation = 'destination-out';
@@ -399,13 +403,17 @@ export function createWriter(
     ctx.globalAlpha = 1;
   }
 
-  /** Wet gold bleeds a little into the paper around it: a soft halo under the strokes. */
+  /**
+   * Wet gold bleeds a little into the paper around it: a soft halo under the strokes. It
+   * dries away entirely, so by the reveal nothing of the canvas lies outside the letters.
+   */
   function bleed(ctx: Ctx2D, wet: number, look: InkLook) {
+    if (wet <= 0) return;
     glow ??= scratch(Math.ceil(width / 8), Math.ceil(height / 8));
     glow.globalCompositeOperation = 'copy';
     glow.drawImage(tinted(look.wet).canvas, 0, 0, glow.canvas.width, glow.canvas.height);
     ctx.globalCompositeOperation = 'destination-over';
-    ctx.globalAlpha = 0.1 + 0.3 * wet;
+    ctx.globalAlpha = 0.4 * wet;
     ctx.drawImage(glow.canvas, 0, 0, width, height);
     ctx.globalAlpha = 1;
   }
@@ -455,7 +463,7 @@ export function createWriter(
     // The wet gold over it all, drying away.
     if (wet > 0) gloss(ctx, previous, wet, look);
     if (state.sheen !== null) sheen(ctx, state.sheen, look);
-    if (state.light > 0 && look.rim) lantern(ctx, look.rim, state.light);
+    if (state.light > 0 && look.rim) lantern(ctx, look.rim, state.light, wet);
     // Under the gold: its soft bleed and a shadow that holds it off the scene.
     if (full) bleed(ctx, wet, look);
     ctx.globalCompositeOperation = 'destination-over';

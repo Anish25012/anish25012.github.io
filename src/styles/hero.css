@@ -179,9 +179,17 @@ main {
   /* The gold glow around the letters, day and night. */
   --gold-glow: 0 0 0.05em rgb(255 222 160 / 90%), 0 0 0.22em rgb(255 196 104 / 55%), 0 0 0.7em rgb(255 174 74 / 30%);
   /* By day a warm, light halo inside the glow, so the ink reads over the pier and hills. */
-  --day-glow: 0 0 0.05em rgb(255 236 200 / 95%), 0 0 0.16em rgb(255 232 196 / 75%), 0 0 0.32em rgb(255 206 130 / 50%), 0 0 0.8em rgb(255 180 84 / 30%);
+  --day-glow: 0 0 0.05em rgb(255 236 200 / 95%), 0 0 0.16em rgb(255 232 196 / calc(75% * var(--glow))), 0 0 0.32em rgb(255 206 130 / calc(50% * var(--glow))), 0 0 0.8em rgb(255 180 84 / calc(30% * var(--glow)));
   /* At night a softer gold, held off the cream letters by a thin dark edge, so they stay crisp. */
-  --night-glow: 0 0.01em 0.03em rgb(28 12 6 / 90%), 0 0 0.09em rgb(36 16 8 / 65%), 0 0 0.28em rgb(255 186 90 / 40%), 0 0 0.8em rgb(255 168 66 / 30%);
+  --night-glow: 0 0.01em 0.03em rgb(28 12 6 / 90%), 0 0 0.09em rgb(36 16 8 / 65%), 0 0 0.28em rgb(255 186 90 / calc(40% * var(--glow))), 0 0 0.8em rgb(255 168 66 / calc(30% * var(--glow)));
+}
+
+/* How strongly the wide parts of the name's glow show, 0..1. The ink show holds it at 0
+   while its wipe runs, then blooms it in (sequence.ts); the tight edges always show. */
+@property --glow {
+  syntax: "<number>";
+  inherits: true;
+  initial-value: 1;
 }
 
 /* The name, settled: Zen Old Mincho, evenly spaced. By day deep ink in a gold glow, so it
