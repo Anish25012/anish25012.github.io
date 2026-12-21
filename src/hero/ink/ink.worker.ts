@@ -8,12 +8,13 @@ import type { Ctx2D } from './types';
  */
 export type ToWorker =
   | { type: 'init'; name: OffscreenCanvas; fx: OffscreenCanvas }
-  | { type: 'play'; id: number; setup: EngineSetup; startAt: number }
+  | { type: 'play'; id: number; setup: EngineSetup }
   | { type: 'finish'; id: number; at: number }
   | { type: 'seam'; value: number }
   | { type: 'stop' };
 
-export type FromWorker = EngineEvent & { id: number };
+/** 'start': the show's clock starts now (absolute ms); the page times its own parts by it. */
+export type FromWorker = (EngineEvent | { type: 'start'; startAt: number }) & { id: number };
 
 /** The bits of the worker's global scope used here (the project's types are the page's). */
 interface WorkerScope {
@@ -61,7 +62,6 @@ scope.onmessage = (event: MessageEvent<ToWorker>) => {
     const { setup } = message;
     const { layout } = setup;
     playing = message.id;
-    startAt = message.startAt;
     nameCanvas.width = Math.round(layout.box.width * layout.dpr);
     nameCanvas.height = Math.round(layout.box.height * layout.dpr);
     fxCanvas.width = Math.round(layout.width * layout.fxScale);
@@ -73,7 +73,17 @@ scope.onmessage = (event: MessageEvent<ToWorker>) => {
       (w, h) => new OffscreenCanvas(w, h),
       (e) => scope.postMessage({ ...e, id } satisfies FromWorker),
     );
-    tick();
+    // The engine has drawn everything once (its warm-up); the GPU compiles for that when
+    // the frame is shown, so the clock starts two frames on, after that stall.
+    pending = nextFrame(() => {
+      pending = nextFrame(() => {
+        pending = 0;
+        if (!engine || playing !== id) return;
+        startAt = performance.timeOrigin + performance.now();
+        scope.postMessage({ type: 'start', id, startAt });
+        tick();
+      });
+    });
   } else if (message.type === 'finish' && engine && message.id === playing) {
     engine.finish(performance.timeOrigin + performance.now() - startAt);
   } else if (message.type === 'seam') {

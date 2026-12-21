@@ -59,7 +59,7 @@ export interface EngineCanvases {
 }
 
 /** Messages from the engine to the page. */
-export type EngineEvent = { type: 'dry' } | { type: 'idle' };
+export type EngineEvent = { type: 'dry' } | { type: 'idle'; frames: number; worst: number; worstAt: number; drawMs: number };
 
 export const DAY: InkLook = { ink: '#16100d', wet: '#2e2420', rim: null, gold: '#d9ae4a' };
 export const NIGHT: InkLook = { ink: '#24150f', wet: '#3d2b22', rim: '#ffcd82', gold: '#ffbe5c' };
@@ -126,6 +126,63 @@ export function createEngine(setup: EngineSetup, canvases: EngineCanvases, makeC
   let lastName = 0;
   let lastKana = 0;
   let petalClock = 0;
+  // For ?debug: frames drawn, the longest gap between them, and the slowest draw (ms).
+  let frames = 0;
+  let worst = 0;
+  let worstAt = 0;
+  let drawMs = 0;
+  let previousFrame = -1;
+
+  /**
+   * Every kind of drawing the show will do, done once now, out of sight, then cleared:
+   * the GPU compiles a pipeline the first time it meets each (a 100-200 ms stall each,
+   * measured), so this moves those stalls before the show: its clock starts two frames
+   * after this (ink.worker.ts), not mid-sweep or as the gold sheen starts.
+   */
+  function warm() {
+    const away = { x: -layout.width, y: -layout.height };
+    fx.petals(away, { x: 1, y: 0 }, -100, 1);
+    fx.flecks(away, { x: 1, y: 0 }, -100, 1);
+    // Each pass draws into a scratch canvas, copied at once into an accumulator: a later
+    // clear would otherwise drop the queued drawing before the GPU ever ran it (each
+    // fx.draw starts with one). The result goes on screen at 0.003 alpha, unseen, and the
+    // show's first frame replaces it.
+    const fxW = Math.round(layout.width * layout.fxScale);
+    const fxH = Math.round(layout.height * layout.fxScale);
+    const pass = makeCanvas(fxW, fxH);
+    const passCtx = pass.getContext('2d') as Ctx2D;
+    const fxAcc = makeCanvas(fxW, fxH);
+    const fxAccCtx = fxAcc.getContext('2d') as Ctx2D;
+    for (const t of full ? [100, 450, 700, 900, 1500] : [200, 600]) {
+      for (const [look, light] of [[NIGHT, 1], [DAY, 0]] as const) {
+        passCtx.setTransform(layout.fxScale, 0, 0, layout.fxScale, 0, 0);
+        fx.draw(passCtx, t, look, light);
+        fxAccCtx.drawImage(pass, 0, 0);
+      }
+    }
+    const w = Math.round(box.width * dpr);
+    const h = Math.round(box.height * dpr);
+    const nameAcc = makeCanvas(w, h);
+    const nameAccCtx = nameAcc.getContext('2d') as Ctx2D;
+    const states = [
+      { progress: 0.5, wet: 1, sheen: 0.5, light: 1, split: splitFor() },
+      { progress: 1, wet: 0.4, sheen: 0.3, light: 0, split: null },
+      { progress: 1, wet: 0, sheen: null, light: 1, split: splitFor() },
+    ];
+    for (const state of states) {
+      nameWriter.draw(scratch[0].ctx, state, DAY);
+      kanaWriter.draw(scratch[1].ctx, state, DAY);
+      nameAccCtx.drawImage(scratch[0].canvas, 0, 0);
+      nameAccCtx.drawImage(scratch[1].canvas, 0, 0);
+    }
+    for (const [ctx, source] of [[canvases.fx, fxAcc], [canvases.name, nameAcc]] as const) {
+      ctx.setTransform(1, 0, 0, 1, 0, 0);
+      ctx.globalAlpha = 0.003;
+      ctx.drawImage(source, 0, 0);
+      ctx.globalAlpha = 1;
+    }
+  }
+
 
   /** From the name canvas's pixels to the hero's CSS px (where the effects draw). */
   const toHero = (x: number, y: number): Pt => ({ x: box.left + x / dpr, y: box.top + y / dpr });
@@ -203,10 +260,20 @@ export function createEngine(setup: EngineSetup, canvases: EngineCanvases, makeC
     }
   }
 
+  // (Last in setup: it uses the helpers above.)
+  warm();
+
   return {
     frame(now) {
       if (now < last) return true;
       last = now;
+      const began = performance.now();
+      if (previousFrame >= 0 && now - previousFrame > worst) {
+        worst = now - previousFrame;
+        worstAt = previousFrame;
+      }
+      previousFrame = now;
+      frames++;
       if (full && finishedAt === null) {
         // Petals in the giant sweep's wake.
         const tip = fx.sweepTip(now);
@@ -218,6 +285,7 @@ export function createEngine(setup: EngineSetup, canvases: EngineCanvases, makeC
       drawName(now);
       canvases.fx.setTransform(layout.fxScale, 0, 0, layout.fxScale, 0, 0);
       fx.draw(canvases.fx, now, fxLook(), fxLight());
+      drawMs = Math.max(drawMs, performance.now() - began);
       if (!dried && (finishedAt !== null || now >= T.handOver)) {
         dried = true;
         emit({ type: 'dry' });
@@ -228,7 +296,7 @@ export function createEngine(setup: EngineSetup, canvases: EngineCanvases, makeC
         fx.fadeAll(now, full ? 900 : 500);
       }
       const busy = fx.busy(now);
-      if (!busy) emit({ type: 'idle' });
+      if (!busy) emit({ type: 'idle', frames, worst: Math.round(worst), worstAt: Math.round(worstAt), drawMs: Math.round(drawMs * 10) / 10 });
       return busy;
     },
     finish(now) {

@@ -166,7 +166,8 @@ function measure(root: HTMLElement): InkLayout {
 
 /** The drawing side: a worker with the canvases handed to it, or this thread if it can't. */
 interface Painter {
-  play(id: number, setup: EngineSetup, startAt: number): void;
+  /** Starts the show; the painter says when its clock starts, with a 'start' event. */
+  play(id: number, setup: EngineSetup): void;
   finish(id: number): void;
   seam(value: number): void;
   stop(): void;
@@ -187,10 +188,10 @@ function workerPainter(nameEl: HTMLCanvasElement, fxEl: HTMLCanvasElement, emit:
   send({ type: 'init', name, fx }, [name, fx]);
   worker.onmessage = (event: MessageEvent<FromWorker>) => emit(event.data);
   return {
-    play(id, setup, startAt) {
+    play(id, setup) {
       const images = [setup.name.image, setup.kana.image] as ImageBitmap[];
       const buffers = [setup.name.mask.alpha, setup.kana.mask.alpha].map((a) => (a as Uint8ClampedArray).buffer as ArrayBuffer);
-      send({ type: 'play', id, setup, startAt }, [...images, ...buffers]);
+      send({ type: 'play', id, setup }, [...images, ...buffers]);
     },
     finish: (id) => send({ type: 'finish', id, at: performance.timeOrigin + performance.now() }),
     seam: (value) => send({ type: 'seam', value }),
@@ -209,9 +210,8 @@ async function mainPainter(nameEl: HTMLCanvasElement, fxEl: HTMLCanvasElement, e
     engine = null;
   };
   return {
-    play(id, setup, at) {
+    play(id, setup) {
       stop();
-      startAt = at;
       const { layout } = setup;
       nameEl.width = Math.round(layout.box.width * layout.dpr);
       nameEl.height = Math.round(layout.box.height * layout.dpr);
@@ -226,7 +226,15 @@ async function mainPainter(nameEl: HTMLCanvasElement, fxEl: HTMLCanvasElement, e
       const tick = () => {
         if (engine?.frame(clock())) frame = requestAnimationFrame(tick);
       };
-      tick();
+      // As in the worker: start the clock two frames after the engine's warm-up.
+      frame = requestAnimationFrame(() => {
+        frame = requestAnimationFrame(() => {
+          if (!engine) return;
+          startAt = performance.timeOrigin + performance.now();
+          emit({ type: 'start', id, startAt });
+          tick();
+        });
+      });
     },
     finish: () => engine?.finish(clock()),
     seam: (value) => engine?.setSeam(value),
@@ -245,6 +253,7 @@ export function mountInk(root: HTMLElement, seam: () => number): Ink {
   }
 
   const quality = chooseQuality();
+  const debug = new URLSearchParams(location.search).has('debug');
   let painter: Painter | Promise<Painter> | null = null;
   let id = 0;
   let current: { id: number; kind: InkKind; startAt: number; parts: Animation[]; dry: boolean } | null = null;
@@ -256,8 +265,14 @@ export function mountInk(root: HTMLElement, seam: () => number): Ink {
 
   function onEvent(e: FromWorker) {
     if (!current || e.id !== current.id) return;
-    if (e.type === 'dry') handOver();
-    else if (e.type === 'idle') settle();
+    if (e.type === 'start') {
+      current.startAt = e.startAt;
+      current.parts = scheduleParts(current.kind, e.startAt);
+    } else if (e.type === 'dry') handOver();
+    else if (e.type === 'idle') {
+      if (debug) console.info(`ink: ${current.kind}, ${e.frames} frames, worst gap ${e.worst} ms at ${e.worstAt} ms, slowest draw ${e.drawMs} ms (${quality})`);
+      settle();
+    }
   }
 
   const getPainter = async (): Promise<Painter> => {
@@ -321,10 +336,9 @@ export function mountInk(root: HTMLElement, seam: () => number): Ink {
     const p = await getPainter();
     if (mine !== id) return;
     placeName(layout);
-    const startAt = performance.timeOrigin + performance.now();
-    current = { id: mine, kind, startAt, parts: scheduleParts(kind, startAt), dry: false };
+    current = { id: mine, kind, startAt: 0, parts: [], dry: false };
     html.dataset.ink = 'playing';
-    p.play(mine, { kind, quality, seed: 20261221 + mine, layout, name: glyphs.name, kana: glyphs.kana, seam: seam() }, startAt);
+    p.play(mine, { kind, quality, seed: 20261221 + mine, layout, name: glyphs.name, kana: glyphs.kana, seam: seam() });
     if (kind === 'full') {
       try { localStorage.setItem(SEEN_KEY, '1'); } catch { /* storage blocked */ }
     }
