@@ -180,7 +180,7 @@ Anish asked for: (1) subset the Japanese font; (2) fix the earlier open items (s
 - Kept from claude/ink-type: serif name, cream/gold night, deep ink + gold by day, CSS sheen, centred tightened katakana row with the seal, the 湖畔の灯 day label, the stop bar timing.
 - Unavoidable differences from b9e8dd1: the brush ink is cream at night (asked), and the brush writes the katakana as the new row, not the old column.
 - Checked: before/after films aligned to the show's start (film2.mjs, scratchpad), astro check 0, vitest 291, e2e 44/44, skip, reduced motion, hover/tap, cut, bar timing, contrast unchanged.
-- Approved; merged into main and pushed with Anish's approval. Live check below.
+- Merged into main (524af90) and pushed with Anish's approval; Deploy passed. Checked live in fresh profiles: the full show plays as before and wipes into the serif name (filmed day and night), bar hidden during the show then fades in, skip, reduced motion, katakana hover/tap, the cut slices the name, quick replay on return; no page errors.
 
 ### Approved and merged (2026-12-21): the finished name settles into type (branch claude/ink-type)
 - Anish: the brush font made the finished name look childlike, brown ink vanished at night, the katakana was thin and ran into the lanterns. Asked: ink settles into Zen Old Mincho, keep the gold glow; cream + white highlights + gold at night, deep ink + gold by day, gold-leaf sheen; katakana bigger, spaced, clean font, in the sky, seal uncovered; keep hover/tap; show day and night screenshots before pushing.
