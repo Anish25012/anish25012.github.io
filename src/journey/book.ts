@@ -164,7 +164,7 @@ export function mountBook(el: HTMLElement, options: BookOptions = {}): Book {
     if (!enabled || signal.aborted) return;
     amount = clamp(value);
     const open = motion.matches ? Number(amount > 0) : amount;
-    el.style.setProperty('--book-open', String(open));
+    if (el.style.getPropertyValue('--book-open') !== String(open)) el.style.setProperty('--book-open', String(open));
     el.toggleAttribute('data-open', open === 1);
   }
 

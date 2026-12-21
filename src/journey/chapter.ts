@@ -5,8 +5,8 @@ function clamp(value: number): number {
 export function setChapter(el: HTMLElement, state: { in: number; out: number }): void {
   const entrance = clamp(state.in);
   const exit = clamp(state.out);
-  el.style.setProperty('--chapter-in', String(entrance));
-  el.style.setProperty('--chapter-out', String(exit));
+  if (el.style.getPropertyValue('--chapter-in') !== String(entrance)) el.style.setProperty('--chapter-in', String(entrance));
+  if (el.style.getPropertyValue('--chapter-out') !== String(exit)) el.style.setProperty('--chapter-out', String(exit));
   el.toggleAttribute('data-shown', entrance > 0.01 && exit < 0.99);
 }
 

@@ -139,17 +139,17 @@ html[data-stops] :is(#skills, #contact)::before {
   content: none;
 }
 
-/* Painted once, all but invisibly, while the hero is idle (see Stops.warm). */
-html[data-warming][data-stage="hero"] [data-stop]:not([data-hero]) {
+/* A stop painted once, all but invisibly, before you fly to it (see warmStop in stops.ts). */
+html[data-stops] [data-stop][data-warm]:not([data-shown]):not([data-hero]) {
   opacity: 0.02 !important;
   transition: none !important;
 }
 
 /* (The books warm up open, their pages, boards and controls all drawn once.) */
-html[data-warming][data-stage="hero"] .book {
+html[data-stops] [data-stop][data-warm] .book {
   --book-open: 1 !important;
 }
-html[data-warming="closed"][data-stage="hero"] .book {
+html[data-stops] [data-stop][data-warm="closed"] .book {
   --book-open: 0.5 !important;
 }
 
@@ -194,6 +194,32 @@ html[data-stops] .chapter::before {
    whole page, hidden books included. Its text and controls stay, so Tab still reaches
    it (and flies there). */
 html[data-stops] [data-stop][data-away] :is(*, *::before, *::after) {
+  animation: none !important;
+}
+
+/* Until a stop has been warmed (or flown to), its pictures aren't laid out or drawn at
+   all: otherwise every book is drawn at load, while the hero is opening, and the first
+   flight stutters. Each is drawn while you rest at the stop before it. */
+html[data-stops] [data-stop]:not([data-ready]):not([data-hero]) :is(.book__painting, .book__cover, .ema__art) > * {
+  display: none;
+}
+
+/* The book's and the plaques' arrival values change every frame as they open; the
+   paintings inside use none of them. Fixing them at each painting's top stops the change
+   from restyling every one of its thousands of elements on every frame. */
+html[data-stops] :is(.book__painting, .book__cover, .ema__art) > * {
+  --book-open: 1;
+  --open: 1;
+  --rise: 1;
+  --swing: 1;
+  --reveal: 1;
+  --arrive: 1;
+  --chapter-in: 1;
+  --chapter-out: 0;
+}
+
+/* The paintings hold still (the finished picture) until you have reached their stop. */
+html[data-stops] [data-stop]:not([data-here]) :is(.book__painting, .book__cover, .ema__art) :is(*, *::before, *::after) {
   animation: none !important;
 }
 

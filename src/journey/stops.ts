@@ -74,6 +74,8 @@ const LANTERN_MS = 900;
 const APPEAR_AT = 0.62;
 /** Leaving: the content fades over this long (CSS). */
 const LEAVE_MS = 380;
+/** The paintings start moving this long after the stop appears (its fade-in is 520 ms). */
+const HERE_MS = 600;
 
 const clamp = (v: number, a: number, b: number) => Math.min(b, Math.max(a, v));
 const smooth = (v: number) => { const k = clamp(v, 0, 1); return k * k * (3 - 2 * k); };
@@ -122,6 +124,13 @@ export function mountStops(hero: HTMLElement, host: StopsHost, options: { reduce
     if (i === 0) return;
     s.el.dataset.shown = '';
     s.arrivedAt = now;
+    // Its paintings come alive once it has finished appearing (stops.css): still until then.
+    const arrived = now;
+    window.setTimeout(() => {
+      if (s.arrivedAt !== arrived || !s.el.hasAttribute('data-shown')) return;
+      s.el.dataset.here = '';
+      warmStop(i + 1);
+    }, HERE_MS);
     s.book?.go(0);
     if (calm()) {
       s.book?.setOpen(1);
@@ -133,10 +142,30 @@ export function mountStops(hero: HTMLElement, host: StopsHost, options: { reduce
     }));
   }
 
+  /**
+   * Draws a stop once, all but invisibly, so its book is painted before you fly there:
+   * first closed (its cover), then open (its pages). Stops that are showing, or being
+   * flown to, are left alone.
+   */
+  function warmStop(i: number) {
+    const s = stops[i];
+    if (!s || i === 0 || i === index || s.el.hasAttribute('data-shown') || s.el.hasAttribute('data-warm')) return;
+    s.el.dataset.ready = '';
+    s.el.dataset.warm = 'closed';
+    let frames = 8;
+    const tick = () => {
+      if (--frames === 4) s.el.dataset.warm = '';
+      if (frames > 0 && index !== i) requestAnimationFrame(tick);
+      else delete s.el.dataset.warm;
+    };
+    requestAnimationFrame(tick);
+  }
+
   function leave(i: number) {
     const s = stops[i];
     if (i === 0) return;
     delete s.el.dataset.shown;
+    delete s.el.dataset.here;
     const left = s.arrivedAt;
     // (Its own timer: a new move during the flight mustn't cancel this stop's clean-up.)
     window.setTimeout(() => {
@@ -153,6 +182,7 @@ export function mountStops(hero: HTMLElement, host: StopsHost, options: { reduce
     stops.forEach((s, k) => s.el.toggleAttribute('data-current', k === i));
     // Painted from the start of the flight, so it is ready by the time it appears.
     delete stops[i].el.dataset.away;
+    stops[i].el.dataset.ready = '';
     bar?.setCurrent(i);
     if (header) header.toggleAttribute('data-hidden', i === 0);
     // The header's section links light the one this stop belongs to, like the bar.
@@ -365,16 +395,10 @@ export function mountStops(hero: HTMLElement, host: StopsHost, options: { reduce
     },
 
     warm() {
-      if (index !== 0 || html.hasAttribute('data-warming')) return;
-      // The books are drawn first closed (their covers), then open (their pages).
-      html.dataset.warming = 'closed';
-      let frames = 8;
-      const tick = () => {
-        if (--frames === 4) html.dataset.warming = '';
-        if (frames > 0 && index === 0) requestAnimationFrame(tick);
-        else delete html.dataset.warming;
-      };
-      requestAnimationFrame(tick);
+      // Only the first stop from the hero: warming every book at once kept the GPU busy
+      // for seconds, and a scroll in that time stuttered. Each later stop warms while
+      // you are at the one before it (see appear).
+      if (index === 0) warmStop(1);
     },
 
     textRects() {
