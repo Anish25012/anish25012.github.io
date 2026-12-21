@@ -1,5 +1,13 @@
 # Handoff
 
+## Start here (2026-12-21): moving to the laptop
+- State: everything is committed on `main` and merged; the site at https://anish25012.github.io runs the gold ink painting and the link previews. No work is in progress and nothing waits for Anish's review on this repo. (The local `claude/*` branches are all merged into `main`, so they need not travel; the desktop shortcut `Portfolio - Shortcut.lnk` is never committed.)
+- This handoff travels on `sync/wip`. On the laptop: `py -3 "C:\Users\anish\.ai-team\ai_team.py" sync start` (or fetch and check out `sync/wip`), then `npm ci`, `npx astro build`, `npx astro preview --port 4322`.
+- Checks: `npx astro check`, `npx tsc --noEmit`, `npx vitest run` (303 tests), `E2E_URL=http://localhost:4322 npx playwright test` (44 tests, with the preview running).
+- The frame-capture and measuring scripts used for the ink work (film, edgestep, func, cut, bar) lived in the desktop session's temp scratchpad and are not in the repo; rewrite them if needed.
+- Still open elsewhere: the link-preview pull requests on Anish25012/stealth #29 and Anish25012/Aurora #1 wait for Anish's review (do not merge them).
+- Rules: never push to `main` or deploy without Anish's OK; this repo is public, so `sync push` needs Anish's yes each time (`--public-yes`).
+
 ## Link previews (2026-12-21): live
 - `public/og.jpg` (1200x627, the split hero without its buttons) and the Open Graph / Twitter tags in `src/pages/index.astro`. Merged, pushed and checked on the live site.
 - The same for the project pages is in open pull requests for Anish to review (do not merge them): Anish25012/stealth #29 and Anish25012/Aurora #1.
