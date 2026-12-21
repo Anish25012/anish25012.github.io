@@ -26,8 +26,26 @@ function probe<T>(read: () => T): T | undefined {
   }
 }
 
-function readRenderer(gl: WebGL2RenderingContext): string {
-  const debug = probe(() => gl.getExtension('WEBGL_debug_renderer_info'));
+// Firefox exposes the GPU through RENDERER. No capability flag distinguishes
+// that from a masked name, and requesting the debug extension itself warns.
+function firefox(nav: Navigator | undefined): boolean {
+  return /Firefox\//i.test(probe(() => nav?.userAgent) ?? '');
+}
+
+export function releaseProbe(gl: WebGL2RenderingContext, nav: Navigator | undefined): void {
+  // Chromium needs the context slot back immediately. Firefox warns on explicit
+  // loss, so leave only a tiny buffer until collection or worker termination.
+  if (!firefox(nav)) {
+    probe(() => gl.getExtension('WEBGL_lose_context')?.loseContext());
+  } else {
+    const canvas = gl.canvas;
+    if (canvas.width !== 1) canvas.width = 1;
+    if (canvas.height !== 1) canvas.height = 1;
+  }
+}
+
+export function readRenderer(gl: WebGL2RenderingContext, nav: Navigator | undefined): string {
+  const debug = !firefox(nav) && probe(() => gl.getExtension('WEBGL_debug_renderer_info'));
   if (debug) {
     const name = probe(() => gl.getParameter(debug.UNMASKED_RENDERER_WEBGL));
     if (typeof name === 'string' && name) return name;
@@ -45,7 +63,6 @@ function smallTouchScreen(win: Window): boolean {
   return shortEdge > 0 && shortEdge <= 1024;
 }
 
-/** Probe once at start-up and release the temporary context for the hero. */
 /** The hero's WebGL context attributes: the scene's renderer is handed this same context. */
 export const HERO_GL_ATTRIBUTES: WebGLContextAttributes = {
   alpha: false,
@@ -66,8 +83,8 @@ export const HERO_GL_ATTRIBUTES: WebGLContextAttributes = {
 export function readDeviceInfo(win: Window = globalThis.window, context?: WebGL2RenderingContext | null): DeviceInfo {
   const nav: NavigatorWithHints | undefined = probe(() => win.navigator);
   const gl = context !== undefined ? context : probe(() => win.document.createElement('canvas').getContext('webgl2'));
-  const renderer = gl ? readRenderer(gl) : '';
-  if (gl && context === undefined) probe(() => gl.getExtension('WEBGL_lose_context')?.loseContext());
+  const renderer = gl ? readRenderer(gl, nav) : '';
+  if (gl && context === undefined) releaseProbe(gl, nav);
 
   return {
     webgl2: !!gl,

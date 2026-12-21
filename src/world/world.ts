@@ -47,7 +47,8 @@ import { createPaperCrane } from './crane';
 import { createSamplePapers, PAPER_COUNT } from './papers';
 import { createSoundRibbon } from './ribbon';
 import { createLanternRow, createStreamers, STREAMER_COUNT } from './streamers';
-import { compileFrame } from '../hero/warmup';
+import { bindCutout } from './cutout';
+import { compileFrame, compileScene } from '../hero/warmup';
 
 /**
  * The sakura world the hero slices open onto: a grove you travel through as the
@@ -281,15 +282,15 @@ async function renderCutouts(
   scene.background = null;
   // The tree's shaders for this camera and target, compiled in the background first
   // (the hero is showing meanwhile): drawn straight away, they blocked it for ~0.4 s.
-  renderer.setRenderTarget(targets[0]);
-  const compiled = renderer.compileAsync(scene, camera);
+  bindCutout(renderer, targets[0]);
+  const compiled = compileScene(renderer, scene, camera);
   renderer.setRenderTarget(previous.target);
   await compiled;
   renderer.setClearColor(0x000000, 0);
   ['day', 'night'].forEach((mode, i) => {
     shared.uSeam.value = seamFor(mode as 'day' | 'night');
     shared.uResolution.value.set(targets[i].width, targets[i].height);
-    renderer.setRenderTarget(targets[i]);
+    bindCutout(renderer, targets[i]);
     renderer.clear();
     renderer.render(scene, camera);
   });

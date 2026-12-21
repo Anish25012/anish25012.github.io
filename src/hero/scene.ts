@@ -24,6 +24,7 @@ import {
   WebGLRenderer,
 } from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
+import { prepareHdr } from './hdr';
 import { HDRLoader } from 'three/examples/jsm/loaders/HDRLoader.js';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
 import { versioned } from '../site/assets';
@@ -175,8 +176,8 @@ export async function createHeroScene(
       skyInfo,
       loadTexture(textures, `${BASE}/sky/day.jpg`),
       loadTexture(textures, `${BASE}/sky/night.jpg`),
-      hdr.loadAsync(`${BASE}/sky/day_env.hdr`),
-      hdr.loadAsync(`${BASE}/sky/night_env.hdr`),
+      hdr.loadAsync(`${BASE}/sky/day_env.hdr`).then(prepareHdr),
+      hdr.loadAsync(`${BASE}/sky/night_env.hdr`).then(prepareHdr),
       loadGround(textures, 'rocky_terrain_02'),
       loadGround(textures, 'aerial_grass_rock'),
       gltf.loadAsync(`${BASE}/models/jacaranda_tree.glb`),

@@ -162,6 +162,19 @@ describe('FrameGovernor', () => {
 });
 
 describe('readDeviceInfo', () => {
+  it('uses RENDERER and shrinks the Firefox probe without requesting either extension', () => {
+    const canvas = { width: 300, height: 150 };
+    const gl = { canvas, RENDERER: 1, getParameter: vi.fn(() => 'GPU'), getExtension: vi.fn() };
+    const win = {
+      navigator: { userAgent: 'Gecko/20100101 Firefox/143.0' },
+      document: { createElement: () => ({ getContext: () => gl }) },
+    } as unknown as Window;
+    expect(readDeviceInfo(win).renderer).toBe('GPU');
+    expect(gl.getParameter).toHaveBeenCalledWith(gl.RENDERER);
+    expect(gl.getExtension).not.toHaveBeenCalled();
+    expect(canvas).toEqual({ width: 1, height: 1 });
+  });
+
   it('handles jsdom without WebGL', () => {
     expect(readDeviceInfo()).toMatchObject({ webgl2: false, renderer: '' });
   });
