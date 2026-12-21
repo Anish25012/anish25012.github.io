@@ -31,6 +31,14 @@ Anish's checkpoint-4 feedback: the cut and journey are great; the project format
 - Codex hit its usage limit at 22:47 (resets 23:49). Book and stop bar were complete enough to merge; the paintings task had made only `StealthCover.astro`. Queued to resume at ~23:52 (background `briefs/resume.sh`): `paintings2` (StealthPainting + paintings.css) in `../portfolio-wt/paintings`, `book2` (book.test.ts + lab) in `../portfolio-wt/book`.
 - Next: review and merge paintings (drop lab pages), check the Stealth spreads with real paintings, rebuild dist for the phone preview, report checkpoint 5 to Anish.
 
+### Checkpoint 5 ready (2026-12-21, 00:40) - waiting for Anish's review
+- Codex resumed at 23:52 and finished both jobs; reviewed and merged (lab pages `lab-paintings.astro` / `lab-book.astro` left in `../portfolio-wt/*`, not merged):
+  - `src/components/paintings/StealthPainting.astro` (scenes intro, local, request, replies, escalate, repeat; keys match `projects.ts` steps), `StealthCover.astro`, `paintings.css` (night palette under `html[data-theme='night']`). No text in the art except "UK GDPR", "Reply by", "164A", "60", "90", all from the fact sheet.
+  - `src/journey/book.test.ts`: 10 tests. Total 268 passing, check 0 errors.
+- Claude fixes after merging: `.book__painting` / `.book__text` get `will-change: opacity` (book.css), otherwise the page fade re-rasterised the painting each frame (80-140 ms GPU stall on arrival); `stops.warm()` now draws the books closed (`data-warming="closed"`, `--book-open: .5`) then open; phone: `.place__hint` hidden, first spread picture row 31%.
+- Verified: no long animation frames hero→Stealth (3 runs) or on the crane flight from #stealth; walkthrough night 2560 frames median 6.1 ms, p95 6.2 ms; phone 390×844 all spreads; reduced motion; no-3D fallback; tab order.
+- Next, ONLY after Anish approves checkpoint 5: Aurora's and Java's books (paintings + covers, Codex), the Aurora→Java ribbon, Java→skills papers and skills→contact ribbons/lanterns transitions (Claude), the e2e suite rewrite, then deleting unused files (byobu, StopDots/stopdots, storyboard, kakemono, journey.ts, old worktrees) if he agrees.
+
 ## Sixth round: stops along the path, checkpoint 4 (2026-12-20 night). Branch `claude/world`; nothing pushed
 Anish's checkpoint-3 feedback: the cut was too long and scrolling to unroll a scroll was tiring. Rebuilt around how a recruiter uses the site: impressive moments between projects, instantly readable at each project, never stuck. Stealth is the checkpoint; **show Anish before doing Aurora and Java. Do not merge to main or push.**
 
