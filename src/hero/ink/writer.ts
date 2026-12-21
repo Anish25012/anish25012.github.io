@@ -9,7 +9,9 @@ export interface WriterOptions {
 
 export interface WriterState {
   progress: number;
+  /** 1 while the gold is wet and glossy, 0 once it has dried to a matte finish. */
   wet: number;
+  /** The shine's centre, 0..1 across the canvas, or null when there is none. */
   sheen: number | null;
   light: number;
   split?: { x: number; soft: number; day: InkLook; night: InkLook } | null;
@@ -102,7 +104,58 @@ function measure(stroke: BrushStroke, timing: StrokeTiming) {
       }
     }
   }
-  return { tip, stamp };
+  /** How far along this stroke the brush is, 0..1 (pressing at 0, lifting at 1). */
+  const along = (progress: number) => clamp((progress - timing.start) / (timing.end - timing.start || 1));
+  return { tip, stamp, along };
+}
+
+/**
+ * Where liquid gold collects: a swell where the brush presses down at a stroke's start,
+ * a bead where it lifts at the end, and a few flecks thrown off the end. Fixed by the seed.
+ */
+export interface Pool {
+  x: number;
+  y: number;
+  r: number;
+  /** The stroke progress (0..1 over the whole writing) at which it appears. */
+  at: number;
+}
+
+export function poolsFor(strokes: BrushStroke[], timeline: StrokeTiming[], seed: number): Pool[] {
+  const random = seeded(seed ^ 0x5eed);
+  const pools: Pool[] = [];
+  strokes.forEach(({ points }, i) => {
+    if (!points.length) return;
+    const { start, end } = timeline[i];
+    const first = points[0], last = points[points.length - 1];
+    if (points.length === 1) {
+      pools.push({ x: first.x, y: first.y, r: first.r * 1.25, at: start });
+      return;
+    }
+    // The press: a little wider than the stroke where it begins.
+    const press = Math.max(first.r, points[Math.min(2, points.length - 1)].r);
+    pools.push({ x: first.x, y: first.y, r: press * 1.18, at: start });
+    // The lift: the gold runs on a touch past the end and beads there.
+    const back = points[Math.max(0, points.length - 4)];
+    const len = Math.hypot(last.x - back.x, last.y - back.y) || 1;
+    const dx = (last.x - back.x) / len, dy = (last.y - back.y) / len;
+    pools.push({ x: last.x + dx * last.r * 0.25, y: last.y + dy * last.r * 0.25, r: last.r * 1.12, at: end });
+    // Now and then a fleck or two flies off the lift.
+    if (random() < 0.3) {
+      const count = 1 + Math.floor(random() * 1.5);
+      for (let k = 0; k < count; k++) {
+        const angle = Math.atan2(dy, dx) + (random() - 0.5) * 1.1;
+        const distance = last.r * (1.9 + random() * 1.8);
+        pools.push({
+          x: last.x + Math.cos(angle) * distance,
+          y: last.y + Math.sin(angle) * distance,
+          r: Math.max(1, last.r * (0.28 + random() * 0.2)),
+          at: end,
+        });
+      }
+    }
+  });
+  return pools;
 }
 
 function disc(ctx: Ctx2D, x: number, y: number, radius: number) {
@@ -133,7 +186,12 @@ function bristles(ctx: Ctx2D, strokes: BrushStroke[], seed: number) {
   ctx.globalAlpha = 1;
 }
 
-/** Keep the reveal between frames. All scratch surfaces come from the host. */
+/**
+ * Paints the name in liquid gold, stroke by stroke: a wet bead of gold leads the brush, the
+ * gold swells where it presses and beads where it lifts, bleeds softly while wet and throws
+ * a few flecks; as `wet` falls it dries to a matte, grained finish. Keeps the reveal
+ * between frames. All scratch surfaces come from the host.
+ */
 export function createWriter(
   glyphs: { image: CanvasImageSource; width: number; height: number; strokes: BrushStroke[] },
   options: WriterOptions,
@@ -142,17 +200,26 @@ export function createWriter(
   const { makeCanvas, seed, quality } = options;
   const timeline = strokeTimeline(strokes);
   const paths = strokes.map((stroke, i) => measure(stroke, timeline[i]));
+  const pools = poolsFor(strokes, timeline, seed);
+  const full = quality === 'full';
+  // Thickness of the light and shade along the strokes' edges, in canvas px.
+  const lip = Math.max(1, Math.round(height / 150));
 
   function scratch(w = width, h = height): Ctx2D {
     // The canvas union loses the overload for the literal '2d' context.
     return makeCanvas(w, h).getContext('2d') as Ctx2D;
   }
   const mask = scratch();
+  const puddles = scratch();
+  const shape = scratch();
+  const tint = scratch();
   let previous = 0;
   let tracks: Ctx2D | undefined;
   let edge: Ctx2D | undefined;
   let glow: Ctx2D | undefined;
   let night: Ctx2D | undefined;
+  let gleam: Ctx2D | undefined;
+  let grain: CanvasPattern | null | undefined;
 
   function stamp(ctx: Ctx2D, from: number, to: number) {
     ctx.beginPath();
@@ -160,69 +227,149 @@ export function createWriter(
     ctx.fill();
   }
 
+  function pool(from: number, to: number) {
+    puddles.beginPath();
+    for (const p of pools) if (p.at > from && p.at <= to) disc(puddles, p.x, p.y, p.r);
+    puddles.fill();
+  }
+
   function reveal(progress: number) {
     if (previous === progress) return;
-    if (progress === 1) {
-      mask.fillRect(0, 0, width, height);
-    } else {
-      if (progress < previous) {
-        mask.clearRect(0, 0, width, height);
-        previous = 0;
-      }
-      if (progress > 0) stamp(mask, previous, progress);
+    if (progress < previous) {
+      mask.clearRect(0, 0, width, height);
+      puddles.clearRect(0, 0, width, height);
+      previous = 0;
     }
+    if (progress === 1) mask.fillRect(0, 0, width, height);
+    else if (progress > 0) stamp(mask, previous, progress);
+    // A pool at the very start belongs to the first touch of the brush.
+    pool(previous === 0 ? -1 : previous, progress);
     previous = progress;
   }
 
-  function gloss(ctx: Ctx2D, progress: number, wet: number, look: InkLook) {
-    ctx.fillStyle = look.wet;
-    const bands = quality === 'full' ? 4 : 2;
-    // A short trail measured in writing time fades even during a lift.
-    for (let i = bands - 1; i >= 0; i--) {
-      ctx.globalAlpha = wet * 0.72 * (1 - i / bands);
-      stamp(ctx, progress - (i + 1) * 0.1 / bands, progress - i * 0.1 / bands);
+  /** The gold's silhouette so far: the revealed glyphs and the pools around them. */
+  function silhouette() {
+    shape.globalCompositeOperation = 'copy';
+    shape.drawImage(image, 0, 0);
+    if (previous < 1) {
+      shape.globalCompositeOperation = 'destination-in';
+      shape.drawImage(mask.canvas, 0, 0);
     }
-    if (quality === 'full') {
+    shape.globalCompositeOperation = 'source-over';
+    shape.drawImage(puddles.canvas, 0, 0);
+  }
+
+  /** The silhouette in one colour, shifted, with (if `cut`) a copy shifted by `cut` taken out: an edge. */
+  function tinted(colour: string, cut = 0): Ctx2D {
+    tint.globalCompositeOperation = 'copy';
+    tint.drawImage(shape.canvas, 0, 0);
+    tint.globalCompositeOperation = 'source-in';
+    tint.fillStyle = colour;
+    tint.fillRect(0, 0, width, height);
+    if (cut) {
+      tint.globalCompositeOperation = 'destination-out';
+      tint.drawImage(shape.canvas, 0, cut);
+    }
+    tint.globalCompositeOperation = 'source-over';
+    return tint;
+  }
+
+  /**
+   * Wet gold: bright and glassy. Drawn on its own layer, then faded by a drying front that
+   * runs left to right, as the strokes were laid down: the first letters set first.
+   */
+  function gloss(ctx: Ctx2D, progress: number, wet: number, look: InkLook) {
+    gleam ??= scratch();
+    const g = gleam;
+    g.globalCompositeOperation = 'copy';
+    g.drawImage(shape.canvas, 0, 0);
+    g.globalCompositeOperation = 'source-in';
+    g.fillStyle = look.wet;
+    g.fillRect(0, 0, width, height);
+    g.globalCompositeOperation = 'source-atop';
+    // A glassy light along the top edges of the liquid.
+    g.globalAlpha = 0.9;
+    g.drawImage(tinted(look.shine ?? look.wet, lip * 2).canvas, 0, 0);
+    wetTrail(g, progress, look);
+    g.globalAlpha = 1;
+    if (wet < 1) {
+      // Wetness at x: 1.6 wet - 0.6 (1 - x / width), so the left dries first.
+      const front = g.createLinearGradient(0, 0, width, 0);
+      front.addColorStop(0, `rgba(0,0,0,${clamp(1.6 * wet - 0.6)})`);
+      front.addColorStop(1, `rgba(0,0,0,${clamp(1.6 * wet)})`);
+      g.globalCompositeOperation = 'destination-in';
+      g.fillStyle = front;
+      g.fillRect(0, 0, width, height);
+    }
+    g.globalCompositeOperation = 'source-over';
+    ctx.globalAlpha = 0.92;
+    ctx.drawImage(g.canvas, 0, 0);
+    ctx.globalAlpha = 1;
+  }
+
+  /** The freshest gold, just behind the brush, is brightest of all: the ink trail, and the bristles' tracks. */
+  function wetTrail(ctx: Ctx2D, progress: number, look: InkLook) {
+    if (progress < 1) {
+      ctx.fillStyle = look.shine ?? look.wet;
+      const bands = full ? 4 : 2;
+      for (let i = bands - 1; i >= 0; i--) {
+        ctx.globalAlpha = 0.7 * (1 - i / bands);
+        stamp(ctx, progress - (i + 1) * 0.07 / bands, progress - i * 0.07 / bands);
+      }
+    }
+    if (full) {
       if (!tracks) {
         tracks = scratch();
         bristles(tracks, strokes, seed);
       }
-      ctx.globalAlpha = wet;
+      ctx.globalAlpha = 0.8;
       ctx.drawImage(tracks.canvas, 0, 0);
     }
     ctx.globalAlpha = 1;
   }
 
-  function sheen(ctx: Ctx2D, position: number, gold: string) {
-    const x = position * width, half = width * 0.06;
-    const gradient = ctx.createLinearGradient(x - half, 0, x + half, 0);
-    gradient.addColorStop(0, 'transparent');
-    gradient.addColorStop(0.42, gold);
-    gradient.addColorStop(0.58, gold);
-    gradient.addColorStop(1, 'transparent');
-    ctx.globalAlpha = 0.64;
-    ctx.fillStyle = gradient;
-    ctx.fillRect(x - half, 0, half * 2, height);
-    ctx.globalAlpha = 1;
-    const core = ctx.createLinearGradient(x - half / 5, 0, x + half / 5, 0);
-    core.addColorStop(0, 'transparent');
-    core.addColorStop(0.5, '#fff6d6');
-    core.addColorStop(1, 'transparent');
-    ctx.globalAlpha = 0.45;
-    ctx.fillStyle = core;
-    ctx.fillRect(x - half / 5, 0, half * 0.4, height);
+  /** Dry gold: a fine grain, like gold paint set on paper. */
+  function matte(ctx: Ctx2D, dry: number) {
+    if (dry <= 0) return;
+    if (grain === undefined) {
+      const size = 64;
+      const noise = scratch(size, size);
+      const random = seeded(seed ^ 0x9a1);
+      for (let i = 0; i < size * size * 0.22; i++) {
+        noise.fillStyle = random() < 0.5 ? '#000' : '#fff';
+        noise.globalAlpha = 0.25 + random() * 0.5;
+        noise.fillRect(Math.floor(random() * size), Math.floor(random() * size), 1, 1);
+      }
+      noise.globalAlpha = 1;
+      grain = noise.createPattern(noise.canvas, 'repeat');
+    }
+    if (!grain) return;
+    ctx.globalAlpha = dry * 0.3;
+    ctx.fillStyle = grain;
+    ctx.fillRect(0, 0, width, height);
     ctx.globalAlpha = 1;
   }
 
-  function lantern(ctx: Ctx2D, rim: string, light: number, progress: number) {
+  /** The bright band of light that sweeps across the dried gold (the reveal's shine). */
+  function sheen(ctx: Ctx2D, position: number, look: InkLook) {
+    const x = position * width, half = Math.max(height * 0.35, width * 0.05);
+    const band = ctx.createLinearGradient(x - half, 0, x + half, 0);
+    band.addColorStop(0, 'transparent');
+    band.addColorStop(0.3, look.gold);
+    band.addColorStop(0.5, look.shine ?? '#fff6d6');
+    band.addColorStop(0.7, look.gold);
+    band.addColorStop(1, 'transparent');
+    ctx.globalAlpha = 0.95;
+    ctx.fillStyle = band;
+    ctx.fillRect(x - half, 0, half * 2, height);
+    ctx.globalAlpha = 1;
+  }
+
+  function lantern(ctx: Ctx2D, rim: string, light: number) {
     edge ??= scratch();
     glow ??= scratch(Math.ceil(width / 8), Math.ceil(height / 8));
     edge.globalCompositeOperation = 'copy';
-    edge.drawImage(image, 0, 0);
-    if (progress < 1) {
-      edge.globalCompositeOperation = 'destination-in';
-      edge.drawImage(mask.canvas, 0, 0);
-    }
+    edge.drawImage(shape.canvas, 0, 0);
     edge.globalCompositeOperation = 'source-in';
     edge.fillStyle = rim;
     edge.fillRect(0, 0, width, height);
@@ -238,25 +385,76 @@ export function createWriter(
     edge.globalCompositeOperation = 'destination-out';
     edge.drawImage(edge.canvas, 0, Math.max(1, height / 150));
     ctx.globalCompositeOperation = 'source-atop';
-    ctx.globalAlpha = light * 0.85;
+    ctx.globalAlpha = light * 0.6;
     ctx.drawImage(edge.canvas, 0, 0);
     ctx.globalAlpha = 1;
   }
 
-  function paint(ctx: Ctx2D, state: WriterState, look: InkLook) {
+  /** Wet gold bleeds a little into the paper around it: a soft halo under the strokes. */
+  function bleed(ctx: Ctx2D, wet: number, look: InkLook) {
+    glow ??= scratch(Math.ceil(width / 8), Math.ceil(height / 8));
+    glow.globalCompositeOperation = 'copy';
+    glow.drawImage(tinted(look.wet).canvas, 0, 0, glow.canvas.width, glow.canvas.height);
+    ctx.globalCompositeOperation = 'destination-over';
+    ctx.globalAlpha = 0.1 + 0.3 * wet;
+    ctx.drawImage(glow.canvas, 0, 0, width, height);
+    ctx.globalAlpha = 1;
+  }
+
+  /** The bead of liquid gold at the brush's tip: it swells as the brush presses, shrinks as it lifts. */
+  function bead(ctx: Ctx2D, at: { x: number; y: number; r: number }, along: number, look: InkLook) {
+    const r = at.r * (1.4 - 0.5 * along);
+    const shine = look.shine ?? '#fff6d6';
     ctx.globalCompositeOperation = 'source-over';
-    ctx.drawImage(image, 0, 0);
-    if (previous < 1) {
-      ctx.globalCompositeOperation = 'destination-in';
-      ctx.drawImage(mask.canvas, 0, 0);
-    }
+    const halo = ctx.createRadialGradient(at.x, at.y, r * 0.5, at.x, at.y, r * 3.2);
+    halo.addColorStop(0, look.gold);
+    halo.addColorStop(1, 'transparent');
+    ctx.globalAlpha = 0.45;
+    ctx.fillStyle = halo;
+    ctx.fillRect(at.x - r * 3.2, at.y - r * 3.2, r * 6.4, r * 6.4);
+    ctx.globalAlpha = 1;
+    ctx.fillStyle = look.deep ?? look.ink;
+    ctx.beginPath();
+    disc(ctx, at.x, at.y + r * 0.18, r);
+    ctx.fill();
+    ctx.fillStyle = look.wet;
+    ctx.beginPath();
+    disc(ctx, at.x, at.y, r);
+    ctx.fill();
+    ctx.fillStyle = shine;
+    ctx.beginPath();
+    disc(ctx, at.x - r * 0.32, at.y - r * 0.36, r * 0.34);
+    ctx.fill();
+  }
+
+  function paint(ctx: Ctx2D, state: WriterState, look: InkLook, brush: { x: number; y: number; r: number; along: number } | null) {
+    const wet = clamp(state.wet);
+    // The gold, matte.
+    ctx.globalCompositeOperation = 'source-over';
+    ctx.drawImage(shape.canvas, 0, 0);
     ctx.globalCompositeOperation = 'source-in';
     ctx.fillStyle = look.ink;
     ctx.fillRect(0, 0, width, height);
-    if (state.wet > 0 || state.sheen !== null) ctx.globalCompositeOperation = 'source-atop';
-    if (state.wet > 0) gloss(ctx, previous, state.wet, look);
-    if (state.sheen !== null) sheen(ctx, state.sheen, look.gold);
-    if (state.light > 0 && look.rim) lantern(ctx, look.rim, state.light, previous);
+    ctx.globalCompositeOperation = 'source-atop';
+    if (full) matte(ctx, 1);
+    // A soft light along the top edges of the set gold, and shade along the bottom.
+    ctx.globalAlpha = 0.3;
+    ctx.drawImage(tinted(look.shine ?? look.wet, lip).canvas, 0, 0);
+    ctx.globalAlpha = 0.55;
+    ctx.drawImage(tinted(look.deep ?? look.ink, -lip).canvas, 0, 0);
+    ctx.globalAlpha = 1;
+    // The wet gold over it all, drying away.
+    if (wet > 0) gloss(ctx, previous, wet, look);
+    if (state.sheen !== null) sheen(ctx, state.sheen, look);
+    if (state.light > 0 && look.rim) lantern(ctx, look.rim, state.light);
+    // Under the gold: its soft bleed and a shadow that holds it off the scene.
+    if (full) bleed(ctx, wet, look);
+    ctx.globalCompositeOperation = 'destination-over';
+    ctx.globalAlpha = 0.6;
+    ctx.drawImage(tinted(look.deep ?? look.ink).canvas, 0, lip * 1.5);
+    ctx.globalAlpha = 1;
+    if (brush && wet > 0) bead(ctx, brush, brush.along, look);
+    ctx.globalCompositeOperation = 'source-over';
   }
 
   function draw(ctx: Ctx2D, state: WriterState, look: InkLook) {
@@ -269,12 +467,14 @@ export function createWriter(
     ctx.globalAlpha = 1;
     ctx.clearRect(0, 0, width, height);
     if (previous > 0) {
+      silhouette();
+      const brush = previous < 1 ? active(previous) : null;
       const split = state.split;
-      paint(ctx, state, split?.day ?? look);
+      paint(ctx, state, split?.day ?? look, brush);
       if (split) {
         night ??= scratch();
         night.clearRect(0, 0, width, height);
-        paint(night, state, split.night);
+        paint(night, state, split.night, brush);
         const half = Math.max(0.5, split.soft / 2);
         const fade = ctx.createLinearGradient(split.x - half, 0, split.x + half, 0);
         fade.addColorStop(0, 'transparent');
@@ -291,6 +491,15 @@ export function createWriter(
       }
     }
     ctx.restore();
+  }
+
+  /** The brush on the paper now, with how far along its stroke it is; null during a lift. */
+  function active(progress: number) {
+    for (const path of paths) {
+      const point = path.tip(progress);
+      if (point) return { x: point.x, y: point.y, r: point.r, along: path.along(progress) };
+    }
+    return null;
   }
 
   function tip(progress: number) {
