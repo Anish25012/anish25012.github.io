@@ -169,6 +169,11 @@ Anish asked for: (1) subset the Japanese font; (2) fix the earlier open items (s
 - Contact: email, LinkedIn and GitHub are set.
 - He approved taking over the existing `anish25012.github.io` repo. Its Google Search Console file is now `public/google0488e589882fc8fe.html`. `/stealth/` (project page + privacy policy) is served by the stealth repo's own Pages, not this one, and the Stealth walkthrough links to it.
 
+### Live (2026-12-21): the sakura world
+- With Anish's approval, `claude/world` was fast-forwarded into `main` (b624bc0) and pushed; the Deploy workflow (check, tests, build, deploy) passed.
+- Checked live: homepage 200 and serving this build (desktop full tier, phone lite tier, live 3D and the journey start, no console errors, no tel: link or phone number); verification file 200 and byte-identical; `/stealth/` and `/stealth/privacy.html` 200 (served by the stealth repo); both CVs 200, application/pdf, identical to `public/cv/`.
+- Every push to `main` redeploys. Still ask Anish before each push.
+
 ### Live (2026-12-20)
 - Pushed to `Anish25012/anish25012.github.io`, Pages source switched to GitHub Actions; the Deploy workflow passed. https://anish25012.github.io/ serves the portfolio (full 3D tier, no errors), and the verification file (byte-identical), `/stealth/`, `/stealth/privacy.html`, both CVs and the favicon all return 200.
 - Tagline option 1 confirmed. "First Class Honours" stays in the CVs (Anish's choice; it is a degree result, not a project grade).
