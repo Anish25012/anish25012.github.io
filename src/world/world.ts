@@ -44,6 +44,9 @@ import { STATIONS, type Station, viewAt, type WorldView } from './path';
 import { createWayLantern } from './waylantern';
 import { createEmaRack, createTorii } from './torii';
 import { createPaperCrane } from './crane';
+import { createSamplePapers, PAPER_COUNT } from './papers';
+import { createSoundRibbon } from './ribbon';
+import { createLanternRow, createStreamers, STREAMER_COUNT } from './streamers';
 
 /**
  * The sakura world the hero slices open onto: a grove you travel through as the
@@ -54,6 +57,8 @@ import { createPaperCrane } from './crane';
  * Trees near the camera are real (instanced) meshes; the rest are flat cut-outs
  * rendered from the same tree at start-up, lit for day and for night.
  */
+export type TransitionKind = 'crane' | 'ribbon' | 'papers' | 'streamers';
+
 export interface World {
   readonly camera: PerspectiveCamera;
   render(deltaSeconds: number, seconds: number): void;
@@ -87,11 +92,18 @@ export interface World {
   /** Compile every material's shaders now (called while the hero still shows). */
   precompile(): void;
   /**
-   * A transition's companion between two stops: 'crane' = Stealth's removal letter, which
-   * lifts off the book at `fromStation`, folds into a paper crane and leads the camera
-   * down the path. Then drive it with setTransition(0..1); null ends it (a quick fade).
+   * A transition's companion between two stops, starting from the stop at `fromStation`:
+   * - 'crane' (Stealth → Aurora): the removal letter lifts off the book, folds into a
+   *   paper crane and leads the camera down the path;
+   * - 'ribbon' (Aurora → Java): a ribbon of sound waves streams out of the book and down
+   *   the path beneath the camera, the petals pulsing to its beat;
+   * - 'papers' (Java → skills): marked sample papers blow out like petals and settle on
+   *   the ema rack;
+   * - 'streamers' (skills → contact): the plaques' paper ribbons stream to the torii,
+   *   and the lanterns beside the path light one by one.
+   * Then drive it with setTransition(0..1); null ends it (a quick fade).
    */
-  beginTransition(kind: 'crane', fromStation: number): void;
+  beginTransition(kind: TransitionKind, fromStation: number): void;
   setTransition(progress: number | null): void;
   /** Screen areas (CSS pixels, viewport coordinates) holding text: petals and fireflies keep out. */
   setTextRects(rects: { left: number; top: number; right: number; bottom: number }[]): void;
@@ -547,22 +559,118 @@ export async function createWorld(res: HeroResources, settings: TierSettings, op
   const crane = createPaperCrane();
   crane.setOpacity(0);
   scene.add(crane.group);
-  let companion: { start: Vector3; k: number; fade: number; ending: boolean } | null = null;
+  type Companion = { kind: TransitionKind; start: Vector3; k: number; fade: number; ending: boolean };
+  let companion = null as Companion | null;
+
+  // The other transitions' companions (ribbon.ts, papers.ts, streamers.ts).
+  const ribbon = createSoundRibbon();
+  scene.add(ribbon.mesh);
+  const papers = createSamplePapers();
+  scene.add(papers.group);
+  const streamers = createStreamers();
+  scene.add(streamers.mesh);
+  // Paper lanterns on posts along the last stretch to the torii, alternating sides; they
+  // light one by one on the way to the contact stop and stay lit while you're there.
+  const approach = createLanternRow(Array.from({ length: 8 }, (_, i) =>
+    new Vector3(i % 2 ? 2.7 : -2.7, 0, STATIONS[4].camera.z - 6 - i * 4.2)));
+  scene.add(approach.group);
+  const approachLit = new Array<number>(approach.count).fill(0);
+  const work = { lead: new Vector3(), spot: new Vector3(), rackRight: new Vector3(), toriiRight: new Vector3() };
+  const paperJitter = Array.from({ length: PAPER_COUNT }, (_, i) =>
+    new Vector3(Math.sin(i * 12.9) * 0.5, Math.cos(i * 7.3) * 0.35, Math.sin(i * 3.1) * 0.3));
   const fly = { forward: new Vector3(), right: new Vector3(), lead: new Vector3(), aim: new Vector3() };
   const faceQ = new Quaternion();
   const flyQ = new Quaternion();
   const up = new Vector3(0, 1, 0);
   const ramp = (x: number) => { const k = MathUtils.clamp(x, 0, 1); return k * k * (3 - 2 * k); };
 
-  function placeCrane(delta: number, seconds: number) {
+  function hideCompanions() {
+    crane.setOpacity(0);
+    ribbon.update({ head: 0, tail: 0, seconds: 0, night: 0, opacity: 0 });
+    papers.setOpacity(0);
+    streamers.update({ heads: [], seconds: 0, night: 0, opacity: 0 });
+    petals.setBeat(0);
+  }
+
+  function rackPoint(out: Vector3) {
+    const hang = rack.group.getObjectByName('hang-area');
+    if (hang) hang.getWorldPosition(out);
+    else out.copy(rack.group.position).setY(1.8);
+    return out;
+  }
+
+  function placeCompanion(delta: number, seconds: number) {
     const c = companion;
     if (!c) return;
     if (c.ending) c.fade -= delta / 0.3;
     if (c.k >= 1 || c.fade <= 0) {
       companion = null;
-      crane.setOpacity(0);
+      hideCompanions();
       return;
     }
+    if (c.kind === 'crane') placeCrane(c, seconds);
+    else if (c.kind === 'ribbon') placeRibbon(c, seconds);
+    else if (c.kind === 'papers') placePapers(c, seconds);
+    else placeStreamers(c, seconds);
+  }
+
+  function placeRibbon(c: Companion, seconds: number) {
+    const k = c.k;
+    // Its head runs ahead of the camera down the path; its tail follows and clears it.
+    const head = 0.06 + 0.98 * ramp((k - 0.02) / 0.7);
+    const tail = 1.05 * ramp((k - 0.5) / 0.5);
+    ribbon.update({ head, tail, seconds, night: 1 - sunlight.value, opacity: Math.min(1, c.fade) });
+    // The petals pulse to its beat (about 128 to the minute) while it plays.
+    const beat = Math.exp(-((seconds * 2.13) % 1) * 6);
+    petals.setBeat(beat * Math.sin(Math.PI * k) * Math.min(1, c.fade));
+  }
+
+  function placePapers(c: Companion, seconds: number) {
+    const k = c.k;
+    camera.getWorldDirection(fly.forward);
+    fly.right.crossVectors(fly.forward, up).normalize();
+    rackPoint(rackHang);
+    work.rackRight.set(1, 0, 0).applyQuaternion(rack.group.quaternion);
+    const settle = ramp((k - 0.66) / 0.3);
+    papers.sheets.forEach((sheet, i) => {
+      const r = i / (PAPER_COUNT - 1);
+      const phase = i * 2.39;
+      // Blown out of the book one after another, then tumbling ahead like petals...
+      const out = ramp((k - 0.025 * i) / 0.3);
+      work.lead.copy(camera.position)
+        .addScaledVector(fly.forward, 3 + r * 4.2)
+        .addScaledVector(fly.right, (((i * 7) % PAPER_COUNT) / PAPER_COUNT - 0.5) * 2.8 + 0.45 * Math.sin(seconds * 1.1 + phase))
+        .addScaledVector(up, 0.05 + 0.3 * Math.sin(seconds * 1.7 + phase) + (i % 3) * 0.28);
+      sheet.position.copy(c.start).addScaledVector(paperJitter[i], 0.6).lerp(work.lead, out);
+      // ...and settling in a row along the ema rack.
+      work.spot.copy(rackHang)
+        .addScaledVector(work.rackRight, (r - 0.5) * 2.7)
+        .addScaledVector(up, ((i % 3) - 1) * 0.32 + 0.15);
+      sheet.position.lerp(work.spot, settle);
+      const spin = 1 - settle;
+      sheet.rotation.set(
+        Math.sin(seconds * 2.1 + phase) * 1.1 * spin,
+        MathUtils.lerp(seconds * (1.2 + r) + phase, rack.group.rotation.y, settle),
+        Math.cos(seconds * 1.6 + phase) * 0.8 * spin,
+      );
+      sheet.scale.setScalar(MathUtils.lerp(1, 0.7, settle) * (0.35 + 0.65 * out));
+    });
+    papers.setNight(1 - sunlight.value);
+    papers.setOpacity(Math.min(1, k / 0.06) * (1 - ramp((k - 0.9) / 0.1)) * Math.min(1, c.fade));
+  }
+
+  function placeStreamers(c: Companion, seconds: number) {
+    const k = c.k;
+    const heads = Array.from({ length: STREAMER_COUNT }, (_, i) => 1.02 * ramp((k - 0.035 * i) / 0.72));
+    streamers.update({
+      heads,
+      seconds,
+      night: 1 - sunlight.value,
+      opacity: Math.min(1, k / 0.05) * (1 - ramp((k - 0.88) / 0.12)) * Math.min(1, c.fade),
+    });
+  }
+
+  function placeCrane(c: Companion, seconds: number) {
     const k = c.k;
     camera.getWorldDirection(fly.forward);
     fly.right.crossVectors(fly.forward, up).normalize();
@@ -763,6 +871,10 @@ export async function createWorld(res: HeroResources, settings: TierSettings, op
       places.forEach((p) => p.lantern.setOpen(1));
       crane.setOpacity(1);
       crane.pose(1, 0);
+      ribbon.update({ head: 1, tail: 0, seconds: 0, night: 1, opacity: 1 });
+      papers.setOpacity(1);
+      streamers.update({ heads: new Array<number>(STREAMER_COUNT).fill(0.6), seconds: 0, night: 1, opacity: 1 });
+      for (let i = 0; i < approach.count; i++) approach.setLit(i, 1);
       renderer.compile(scene, camera);
       for (let t = 0; t < STATIONS.length; t++) {
         const pose = viewAt({ t, lateral: 0 });
@@ -773,14 +885,41 @@ export async function createWorld(res: HeroResources, settings: TierSettings, op
       camera.position.copy(eased.position);
       camera.lookAt(eased.target);
       places.forEach((p) => p.lantern.setOpen(p.open));
-      crane.setOpacity(0);
+      approachLit.forEach((lit, i) => approach.setLit(i, lit));
+      hideCompanions();
     },
     beginTransition(kind, fromStation) {
-      if (kind !== 'crane') return;
-      // It lifts off the book: on the line from the camera to the book's stand.
-      const stand = places[fromStation - 1]?.stand ?? eased.target;
-      const start = camera.position.clone().add(stand.clone().sub(camera.position).normalize().multiplyScalar(3.4));
-      companion = { start, k: 0, fade: 1, ending: false };
+      hideCompanions();
+      // It starts at the stop's book (or rack): on the line from the camera to it.
+      const stand = fromStation === 4 ? rackPoint(new Vector3()) : places[fromStation - 1]?.stand ?? eased.target;
+      const start = camera.position.clone().add(stand.clone().sub(camera.position).normalize().multiplyScalar(kind === 'papers' ? 3.2 : 3.4));
+      companion = { kind, start, k: 0, fade: 1, ending: false };
+      if (kind === 'ribbon') {
+        // Along the path just below and to the right of the camera, from the book to
+        // beyond the next stop.
+        const points: Vector3[] = [];
+        for (let i = 0; i <= 48; i++) {
+          const s = i / 48;
+          const pose = viewAt({ t: fromStation - 0.1 + s * 1.35, lateral: 0 });
+          const ahead = pose.target.clone().sub(pose.position).setY(0).normalize();
+          const right = new Vector3(-ahead.z, 0, ahead.x);
+          const p = pose.position.clone().addScaledVector(right, 1.2 + 0.5 * Math.sin(s * 9)).addScaledVector(up, -0.25 + 0.3 * Math.sin(s * 5.5));
+          points.push(p.lerp(stand, 1 - ramp(s / 0.14)));
+        }
+        ribbon.setPath(points);
+      } else if (kind === 'streamers') {
+        rackPoint(rackHang);
+        work.rackRight.set(1, 0, 0).applyQuaternion(rack.group.quaternion);
+        work.toriiRight.set(1, 0, 0).applyQuaternion(torii.group.quaternion);
+        const scale = torii.span / 5;
+        streamers.setCurves(Array.from({ length: STREAMER_COUNT }, (_, i) => {
+          const o = i - (STREAMER_COUNT - 1) / 2;
+          const from = rackHang.clone().addScaledVector(work.rackRight, o * 0.42).addScaledVector(up, 0.1);
+          const to = torii.group.position.clone().addScaledVector(work.toriiRight, o * 0.8).addScaledVector(up, 4.3 * scale);
+          const over = from.clone().lerp(to, 0.5).addScaledVector(up, 1.4 + (i % 3) * 0.45).addScaledVector(work.toriiRight, o * 0.5);
+          return { from, over, to };
+        }));
+      }
     },
     setTransition(progress) {
       if (!companion) return;
@@ -825,7 +964,22 @@ export async function createWorld(res: HeroResources, settings: TierSettings, op
       look.copy(eased.target).setY(eased.target.y + k * 1.6);
       camera.lookAt(look);
 
-      placeCrane(delta, seconds);
+      placeCompanion(delta, seconds);
+      // The approach lanterns: lit one by one by the streamers; otherwise lit while
+      // near the contact stop (one after another), and out again further back.
+      const streaming = companion?.kind === 'streamers' ? companion.k : -1;
+      for (let i = 0; i < approach.count; i++) {
+        if (streaming >= 0) {
+          approachLit[i] = Math.max(approachLit[i], ramp((streaming - 0.1 - i * 0.085) / 0.12));
+        } else {
+          const target = view.t > 4.55 ? 1 : 0;
+          const rate = target > approachLit[i] ? 1.6 - i * 0.13 : 2;
+          approachLit[i] += (target - approachLit[i]) * Math.min(1, delta * rate);
+        }
+        approach.setLit(i, approachLit[i]);
+      }
+      approach.setNight(1 - sunlight.value);
+      approach.update(seconds);
       for (const p of places) {
         p.lantern.setOpen(p.open);
         p.lantern.setNight(1 - sunlight.value);
@@ -856,6 +1010,10 @@ export async function createWorld(res: HeroResources, settings: TierSettings, op
       rack.dispose();
       torii.dispose();
       crane.dispose();
+      ribbon.dispose();
+      papers.dispose();
+      streamers.dispose();
+      approach.dispose();
       petals.dispose();
       fireflies.dispose();
       cutout.targets.forEach((t) => t.dispose());

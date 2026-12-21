@@ -5,7 +5,7 @@ import { on } from '../site/events';
 import { visibleTheme } from '../site/theme';
 import { createCut, type Cut } from './cut';
 import { mountStops, type Stops, type Travel } from '../journey/stops';
-import type { World } from './world';
+import type { TransitionKind, World } from './world';
 
 /**
  * One fixed canvas behind the whole page. At the first stop it draws the lakeside hero;
@@ -111,7 +111,7 @@ export function runStage(options: StageOptions): void {
   /** The cut's reveal, for the camera's push in through the gap. */
   let intro: { start: number; delay: number; ms: number } | null = null;
   let flightSpeed = 0;
-  /** A transition's companion in the world (the Stealth → Aurora paper crane), 0..1 over `ms`. */
+  /** A transition's companion in the world (see TRANSITIONS), 0..1 over `ms`. */
   let companion: { start: number; ms: number } | null = null;
   const endCompanion = () => { if (companion) world?.setTransition(null); companion = null; };
   let pending: number[] = [];
@@ -152,8 +152,17 @@ export function runStage(options: StageOptions): void {
   /** How long a flight between two stations takes: about a second, a little more for longer jumps. */
   const flightMs = (a: number, b: number) => Math.min(1500, 1050 + 160 * Math.max(0, Math.abs(b - a) - 1));
 
-  /** Stealth → Aurora: the letter folds into a crane, and the camera follows it down the path. */
-  const CRANE = { lift: 380, fly: 1300, ms: 1900 };
+  /**
+   * The transitions forward from one stop to the next (keyed by the station arrived at):
+   * the companion starts `lift` ms before the camera moves, the flight takes `fly` ms and
+   * the companion plays out over `ms`. Short, and any new move ends them at once.
+   */
+  const TRANSITIONS: Partial<Record<number, { kind: TransitionKind; lift: number; fly: number; ms: number }>> = {
+    2: { kind: 'crane', lift: 380, fly: 1300, ms: 1900 }, // Stealth → Aurora
+    3: { kind: 'ribbon', lift: 200, fly: 1450, ms: 2000 }, // Aurora → Java
+    4: { kind: 'papers', lift: 300, fly: 1400, ms: 2000 }, // Java → skills
+    5: { kind: 'streamers', lift: 250, fly: 1400, ms: 2100 }, // skills → contact
+  };
 
   function travel(from: number, to: number, how: Travel): number {
     clearLater();
@@ -214,12 +223,13 @@ export function runStage(options: StageOptions): void {
     }
     // Between stops in the grove (a move during the cut cuts it short and flies on).
     if (state === 'opening') finishOpen();
-    if (world && state === 'world' && !flight && Math.abs(viewT - 1) < 0.01 && target === 2) {
+    const step = TRANSITIONS[target];
+    if (world && step && state === 'world' && !flight && Math.abs(viewT - (target - 1)) < 0.01) {
       const now = performance.now();
-      world.beginTransition('crane', 1);
-      companion = { start: now, ms: CRANE.ms };
-      flight = { from: viewT, to: target, start: now, delay: CRANE.lift, ms: CRANE.fly };
-      return CRANE.lift + CRANE.fly;
+      world.beginTransition(step.kind, target - 1);
+      companion = { start: now, ms: step.ms };
+      flight = { from: viewT, to: target, start: now, delay: step.lift, ms: step.fly };
+      return step.lift + step.fly;
     }
     flight = { from: viewT, to: target, start: performance.now(), delay: 0, ms: flightMs(viewT, target) };
     return flight.ms;

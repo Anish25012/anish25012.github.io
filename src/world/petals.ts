@@ -37,6 +37,8 @@ export interface WorldPetals {
   /** Shakes the tree under the pointer, if any. Trees are [base position, canopy radius]. */
   burstAt(camera: PerspectiveCamera, x: number, y: number, trees: Vector3[], seconds: number): boolean;
   storm(seconds: number): void;
+  /** 0..1: a pulse that swells every petal for a moment (the Aurora → Java beat). */
+  setBeat(amount: number): void;
   dispose(): void;
 }
 
@@ -58,6 +60,7 @@ uniform vec3 uSwirlAxis;
 uniform float uSwirl;
 uniform float uStorm;
 uniform float uBase;
+uniform float uBeat;
 
 attribute float aRadius;
 attribute vec3 aStart;
@@ -105,7 +108,9 @@ void main() {
   float angle = aPhase + aTumbleSpeed * t * (1.0 + uStorm) + 0.2 * flutter;
   float c = cos(angle);
   float s = sin(angle);
-  vec3 offset = rotateAxis(position * extra, aTumbleAxis, c, s);
+  // To the beat: every petal swells and lifts for a moment.
+  centre.y += 0.06 * uBeat;
+  vec3 offset = rotateAxis(position * extra * (1.0 + 0.85 * uBeat), aTumbleAxis, c, s);
   vNormal = rotateAxis(normal, aTumbleAxis, c, s);
   vRadius = aRadius;
   vVariation = aVariation;
@@ -190,6 +195,7 @@ export function createWorldPetals(options: { uniforms: SharedUniforms; mask: Tex
     uSwirl: { value: 0 },
     uStorm: { value: 0 },
     uBase: { value: count },
+    uBeat: { value: 0 },
   };
   const material = new ShaderMaterial({
     uniforms,
@@ -237,6 +243,9 @@ export function createWorldPetals(options: { uniforms: SharedUniforms; mask: Tex
   return {
     object,
     burst,
+    setBeat(amount) {
+      uniforms.uBeat.value = Math.max(0, Math.min(1, amount));
+    },
     setCount(n) {
       uniforms.uBase.value = Math.max(0, Math.min(count, Math.floor(n)));
     },
