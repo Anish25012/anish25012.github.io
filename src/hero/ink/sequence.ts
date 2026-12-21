@@ -296,17 +296,33 @@ export function mountInk(root: HTMLElement, seam: () => number): Ink {
   };
 
   /**
-   * The show's last beat: the dry brush ink turns to type in one quick crossfade (the
-   * timeline's handOver, HAND_OVER ms), then a gold-leaf sheen runs across the serif name.
+   * The show's last beat: the dry brush ink soaks into the type, one hard edge wiping left
+   * to right across the name and the katakana (HAND_OVER ms): left of it the serif lockup,
+   * right of it the brush canvas, never both. Then a gold-leaf sheen runs the same way.
    */
   function handOver() {
     if (!current || current.dry) return;
     current.dry = true;
-    const quick: KeyframeAnimationOptions = { duration: HAND_OVER, easing: 'ease-in-out', fill: 'both' };
+    const quick: KeyframeAnimationOptions = { duration: HAND_OVER, easing: 'cubic-bezier(0.45, 0, 0.55, 1)', fill: 'both' };
+    const title = root.querySelector<HTMLElement>('[data-ink-name]')!;
+    const kana = root.querySelector<HTMLElement>('[data-kana]')!;
+    const boxes = [title, kana].map((el) => el.getBoundingClientRect());
+    const pad = parseFloat(getComputedStyle(title).fontSize) * 0.2;
+    const from = Math.min(...boxes.map((b) => b.left)) - pad;
+    const to = Math.max(...boxes.map((b) => b.right)) + pad;
+    // Polygons reaching far past the element, cut at screen x (in the element's own px).
+    const F = 10000;
+    const keep = (x: number) => `polygon(${-F}px ${-F}px, ${x}px ${-F}px, ${x}px ${F}px, ${-F}px ${F}px)`;
+    const drop = (x: number) => `polygon(${x}px ${-F}px, ${F}px ${-F}px, ${F}px ${F}px, ${x}px ${F}px)`;
     for (const el of real()) {
-      current.parts.push(el.animate([{ opacity: 0, filter: 'blur(0.03em)' }, { opacity: 1, filter: 'blur(0)' }], quick));
+      const left = el.getBoundingClientRect().left;
+      current.parts.push(el.animate([
+        { opacity: 1, clipPath: keep(from - left) },
+        { opacity: 1, clipPath: keep(to - left) },
+      ], quick));
     }
-    current.parts.push(nameCanvas!.animate([{ opacity: 1 }, { opacity: 0 }], quick));
+    const left = nameCanvas!.getBoundingClientRect().left;
+    current.parts.push(nameCanvas!.animate([{ clipPath: drop(from - left) }, { clipPath: drop(to - left) }], quick));
     if (sheen) {
       current.parts.push(sheen.animate([{ backgroundPosition: '130% 0' }, { backgroundPosition: '-30% 0' }], {
         duration: 1100, delay: HAND_OVER, easing: 'cubic-bezier(0.45, 0, 0.3, 1)', fill: 'both',

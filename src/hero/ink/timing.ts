@@ -2,8 +2,8 @@
  * The ink animation's timeline, in ms after its start. The engine draws the canvas side
  * by it (in the worker); sequence.ts times the page's side (the hand-over to the real
  * text, the seal, the tagline) by it, from the same start. At handOver the dry brush ink
- * crossfades into the serif name (HAND_OVER ms, sequence.ts); the canvas stays up until
- * its effects have faded after settle, so the crossfade always completes.
+ * wipes into the serif name, left to right (HAND_OVER ms, sequence.ts); the canvas stays
+ * up until its effects have faded after settle, so the wipe always completes.
  */
 export const FULL = {
   drop: 0,
@@ -30,7 +30,7 @@ export const QUICK = {
   settle: 900,
 };
 
-/** The quick ink-to-type crossfade at handOver, in ms. */
-export const HAND_OVER = 300;
+/** The quick ink-to-type wipe at handOver, in ms. */
+export const HAND_OVER = 420;
 
 export type InkKind = 'full' | 'quick';
