@@ -211,6 +211,7 @@ Anish asked for: (1) subset the Japanese font; (2) fix the earlier open items (s
 
 ### Known problem in the AI-team coordinator (not portfolio work; do not fix here)
 - 2026-12-21: `run --prefer qwen` printed "Starting qwen" and then returned the stored earlier result (identical to the last entry in the coordinator's PROGRESS.md for this project) instead of Qwen's reply to the new brief. Fix it, and check with a fresh brief, before Qwen reviews anything else. Also recorded with `ai_team.py note`.
+- Later on 2026-12-21: a fresh check brief (a code word plus 17 + 25) came back correctly from Qwen ("KINGFISHER-4471 42"), and a code review that followed was a genuine new reply. The stored-result problem did not recur; the queue is empty (the count job has run).
 - Related: a run started while a game was open paused with "no eligible provider" (exit 75) rather than saying a game was running; `status` shows Qwen "not installed" when the shell's PATH lacks Ollama (the coordinator uses shutil.which), even with the server running. A count-to-10000 test job is still queued and will run once no game is open.
 - Do not push until Anish has seen it locally (`npm run build`, `npx astro preview --port 4322`).
 
