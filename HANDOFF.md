@@ -169,6 +169,19 @@ Anish asked for: (1) subset the Japanese font; (2) fix the earlier open items (s
 - Contact: email, LinkedIn and GitHub are set.
 - He approved taking over the existing `anish25012.github.io` repo. Its Google Search Console file is now `public/google0488e589882fc8fe.html`. `/stealth/` (project page + privacy policy) is served by the stealth repo's own Pages, not this one, and the Stealth walkthrough links to it.
 
+### In progress (2026-12-21): live-site lag and the missing cut (branch claude/live-fix)
+- Report: on the live site the first scroll is laggy and the samurai cut doesn't play; it lands at Stealth.
+- Cause found (reproduced on live and on a local build alike, so not a live-only code path; over a real connection the 3D appears ~4-5 s after the stills, so a first scroll often comes before the world is ready):
+  1. src/world/stage.ts travel(): with no hero snapshot yet (taken 1.2 s after the stage starts) the cut is skipped ("straight into the grove").
+  2. The first move never waits for the sakura world; it is built and warmed mid-flight (51 shader links, 447 ms stall, many ~200 ms frames).
+  3. world.precompile() draws all six stations in one frame (300+ ms stall under the hero).
+  4. FrameGovernor gets frames capped at 100 ms (its >250 ms exclusion never fires) and samples during loading.
+- Codex's independent read-only review agreed (and flagged unhashed public/ files; the fonts changed in place in the last deploy).
+- Plan: Claude: gate the first move on world + snapshot ready (queue an early scroll, small loading cue), warm-up spread over frames, governor paused during loading and the cut. Codex (worktree ../portfolio-wt/assetver, branch codex/asset-versions): ?v=<content hash> on every /hero/ and /fonts/ URL.
+- Models are already meshopt + quantised + WebP; not shrinking them (visible loss).
+- Measuring scripts: scratchpad live/rec.mjs <url> <label> [waitMs] [Mbit] [latency].
+- Do not push until Anish approves.
+
 ### Live (2026-12-21): the sakura world
 - With Anish's approval, `claude/world` was fast-forwarded into `main` (b624bc0) and pushed; the Deploy workflow (check, tests, build, deploy) passed.
 - Checked live: homepage 200 and serving this build (desktop full tier, phone lite tier, live 3D and the journey start, no console errors, no tel: link or phone number); verification file 200 and byte-identical; `/stealth/` and `/stealth/privacy.html` 200 (served by the stealth repo); both CVs 200, application/pdf, identical to `public/cv/`.
