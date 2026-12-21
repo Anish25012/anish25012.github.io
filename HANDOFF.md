@@ -169,18 +169,23 @@ Anish asked for: (1) subset the Japanese font; (2) fix the earlier open items (s
 - Contact: email, LinkedIn and GitHub are set.
 - He approved taking over the existing `anish25012.github.io` repo. Its Google Search Console file is now `public/google0488e589882fc8fe.html`. `/stealth/` (project page + privacy policy) is served by the stealth repo's own Pages, not this one, and the Stealth walkthrough links to it.
 
-### In progress (2026-12-21): live-site lag and the missing cut (branch claude/live-fix)
-- Report: on the live site the first scroll is laggy and the samurai cut doesn't play; it lands at Stealth.
-- Cause found (reproduced on live and on a local build alike, so not a live-only code path; over a real connection the 3D appears ~4-5 s after the stills, so a first scroll often comes before the world is ready):
-  1. src/world/stage.ts travel(): with no hero snapshot yet (taken 1.2 s after the stage starts) the cut is skipped ("straight into the grove").
-  2. The first move never waits for the sakura world; it is built and warmed mid-flight (51 shader links, 447 ms stall, many ~200 ms frames).
-  3. world.precompile() draws all six stations in one frame (300+ ms stall under the hero).
-  4. FrameGovernor gets frames capped at 100 ms (its >250 ms exclusion never fires) and samples during loading.
-- Codex's independent read-only review agreed (and flagged unhashed public/ files; the fonts changed in place in the last deploy).
-- Plan: Claude: gate the first move on world + snapshot ready (queue an early scroll, small loading cue), warm-up spread over frames, governor paused during loading and the cut. Codex (worktree ../portfolio-wt/assetver, branch codex/asset-versions): ?v=<content hash> on every /hero/ and /fonts/ URL.
-- Models are already meshopt + quantised + WebP; not shrinking them (visible loss).
-- Measuring scripts: scratchpad live/rec.mjs <url> <label> [waitMs] [Mbit] [latency].
-- Do not push until Anish approves.
+### Ready to push, awaiting Anish (2026-12-21): live-site lag and the missing cut (branch claude/live-fix)
+- Report: on the live site the first scroll was laggy and the samurai cut didn't play; it landed at Stealth.
+- Causes (same on live and a local build under the same network; over a real connection the 3D appears ~4-5 s after the stills, so first scrolls often came before the world was ready):
+  1. No hero snapshot in the first 1.2 s of the stage: stage.ts skipped the cut ("straight into the grove").
+  2. The first move never waited for the sakura world: it was built and warmed mid-flight (1.5-3.2 s of blocking shader compiles).
+  3. world.precompile() drew all six stations in one frame (~1.7 s freeze on the hero on a busy PC).
+  4. FrameGovernor sampled the loading stalls (frames capped at 100 ms so its >250 ms exclusion never applied) and downgraded to lite right as the cut started; the switch compiled every shader on the main thread (~2 s), so even after waiting 5 s the cut drew only 36-50 frames in 3.5 s.
+  5. public/ files are unhashed with max-age=600 (the fonts changed in place last deploy).
+- Fixes (commits 87b44fa, 6f63435, 4a737f5):
+  - stops.ts holds the first move off the hero until StopsHost.ready() (world loaded + warmed, snapshot taken); hint shows "One moment, the garden is loading"; scrolling back up cancels; 15 s give-up. Tests in stops.test.ts.
+  - stage.ts: snapshot on the first hero frame and again before a held move; warm-up one station per frame (world.precompileStation); governor reset during loading/warm-up/cut, raw frame times, downgrade only at rest with hero.compile()/world.compile() in the background while the picture holds.
+  - Codex (worktree ../portfolio-wt/assetver, branch codex/asset-versions, merged): ?v=<sha256 prefix> on every /hero/ and /fonts/ URL (scripts/asset-versions.mjs integration, src/site/assets.ts, LoadingManager URL modifier in scene.ts).
+- Numbers (A/B, live vs fixed build, 20 Mbit/40 ms, empty cache, same busy PC, 2 runs each):
+  - Scroll 0.4 s after the 3D appears: live: cut skipped both times, 1.5-3.2 s of shader blocking; fixed: cut plays (held 2.5-3.4 s), 54-104 ms.
+  - Scroll after 5 s: live: 1.8-2.0 s of shader blocking inside the cut; fixed: 0 ms. Worst hero freeze while waiting 1.66-1.68 s -> 0.55-0.59 s.
+- Checks: astro check 0 errors, vitest 258, e2e 44/44 against the build; every /hero/ and /fonts/ request has ?v= and returns 200.
+- Still open: each per-station warm-up frame can take ~0.3-0.6 s on a busy GPU (texture uploads on first draw); the models are already meshopt + quantised + WebP (not shrunk further). Codex worktree ../portfolio-wt/assetver and branch codex/asset-versions can be removed once Anish agrees. Not pushed: ask Anish first.
 
 ### Live (2026-12-21): the sakura world
 - With Anish's approval, `claude/world` was fast-forwarded into `main` (b624bc0) and pushed; the Deploy workflow (check, tests, build, deploy) passed.
