@@ -169,6 +169,12 @@ Anish asked for: (1) subset the Japanese font; (2) fix the earlier open items (s
 - Contact: email, LinkedIn and GitHub are set.
 - He approved taking over the existing `anish25012.github.io` repo. Its Google Search Console file is now `public/google0488e589882fc8fe.html`. `/stealth/` (project page + privacy policy) is served by the stealth repo's own Pages, not this one, and the Stealth walkthrough links to it.
 
+### In progress (2026-12-21): gold ink painting (branch claude/gold-ink, not pushed)
+- Anish's brief: a visible liquid-gold brush paints "Anish Joshi" stroke by stroke (wet bead leading each stroke, pooling where the brush presses, slight bleed, a few gold flecks), the katakana painted the same way, about 1.5-2 s for the name; the wet gold then visibly dries to a matte finish; then a bright shine sweeps left to right and the serif name appears right behind the light. Total show under ~4.5 s: take time from the drop, bloom and sweep. Skip still jumps to the finished name. Keep the drop/bloom, seal, tagline, bar timing, hover and cut. Record day and night, show close-ups of writing, drying and shine before pushing.
+- No earlier draft had this look (checked: 3abc2d7 was a CSS wash with fading letters; the brush writer 40f2bff is the only painter). Draft worktree deleted with Anish's OK.
+- Plan: writer.ts paints gold (matte base, wet gloss, top highlight, under-shade, bleed halo, grain when dry, pooling discs and gold flecks drawn into a 'pool' layer, a wet bead at the tip); engine.ts uses gold looks, drops the dark name flecks, and draws the shine at the wipe edge; fx.ts drop gets a speed factor; timing.ts new FULL/QUICK with a 'reveal' window; sequence.ts schedules the wipe and the serif sheen on the absolute clock, synced to the canvas shine (layout.reveal gives the edge's range).
+- Next steps: implement, film close-ups, check (astro check, vitest, e2e, func.mjs, cut.mjs, bar.mjs), ask Codex for tests of the new pure helpers, show Anish, ask before pushing.
+
 ### Live (2026-12-21): the old ink show restored, new finished look kept (branch claude/ink-restore, merged)
 - Anish preferred the ink show from b9e8dd1 (before claude/ink-type). Restored, compared file by file against b9e8dd1:
   - timing.ts: identical to b9e8dd1 (seal 3000/700, settle 3300/900), plus HAND_OVER = 300 ms.
