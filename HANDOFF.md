@@ -169,7 +169,11 @@ Anish asked for: (1) subset the Japanese font; (2) fix the earlier open items (s
 - Contact: email, LinkedIn and GitHub are set.
 - He approved taking over the existing `anish25012.github.io` repo. Its Google Search Console file is now `public/google0488e589882fc8fe.html`. `/stealth/` (project page + privacy policy) is served by the stealth repo's own Pages, not this one, and the Stealth walkthrough links to it.
 
-### Approved by Anish, merging to main (2026-12-21): the ink animation for the name (branch claude/ink)
+### Live (2026-12-21): the ink animation for the name
+- With Anish's approval, claude/ink was fast-forwarded into main (b9e8dd1) and pushed; Deploy run 50860240863 passed. Checked live in fresh profiles (empty cache): the full show plays (worst gap 186-188 ms, at ~3.4 s as the 3D scene arrives; drop starts 0.8-0.9 s after play), skipping by key works, reduced motion fades, katakana hover/tap lights the right letters, the cut slices the finished name and the quick version replays on return; no page errors.
+- Noticed live: the stop bar (Stealth · Aurora · ...) appears when the stage starts, which can be during the show's last second. Not changed.
+
+### (History) Approved by Anish (2026-12-21): the ink animation for the name (branch claude/ink)
 - Anish approved: lettering B, Yuji Boku (OFL; source TTF in assets-src/fonts/, not committed; `node scripts/subset-fonts.mjs` cuts public/fonts/yuji-boku-name.woff2 from the strings in src/hero/ink/name.ts); katakana アニーシュ・ジョーシー (Hindi anīsh joshī).
 - What's built (commits 9b24e8c..00e0a48, merged Codex branches codex/ink-writer and codex/ink-fx):
   - Hero.astro: the name is a real h1 (aria-label "Anish Joshi") split into sound spans; a night copy clipped at the seam; the katakana column (role=img, label "Anish Joshi, in Japanese katakana") with the 灯 seal at its foot; two canvases. index.astro sets html[data-ink] before first paint (full | quick | fade) and preloads the font.
