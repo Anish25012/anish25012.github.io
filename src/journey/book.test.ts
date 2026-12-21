@@ -1,0 +1,224 @@
+// @vitest-environment jsdom
+import { afterEach, expect, it, vi } from 'vitest';
+import { mountBook, type Book } from './book';
+
+let book: Book;
+
+afterEach(() => {
+  book?.destroy();
+  document.body.replaceChildren();
+  document.documentElement.removeAttribute('data-stops');
+  vi.useRealTimers();
+  vi.unstubAllGlobals();
+});
+
+function setup(stops = true, reduced = false) {
+  vi.useFakeTimers({ toFake: ['requestAnimationFrame', 'cancelAnimationFrame', 'performance'] });
+  vi.stubGlobal('matchMedia', (query: string) => ({
+    matches: reduced && query === '(prefers-reduced-motion: reduce)',
+  }));
+  document.documentElement.toggleAttribute('data-stops', stops);
+  const el = document.createElement('div');
+  el.innerHTML = `
+    <div class="book__pages">
+      ${[1, 2, 3].map(n => `
+        <section data-book-spread data-story-panel>
+          <div class="book__painting" id="art-${n}"><span data-story-panel>Lake ${n}</span></div>
+          <div class="book__copy" data-story-panel>
+            <a id="link-${n}" href="#art-${n}">View painting</a>
+            <input>
+          </div>
+        </section>`).join('')}
+    </div>
+    <span data-book-corner="prev"></span><span data-book-corner="next"></span>
+    <button data-book-prev>Previous</button><button data-book-next>Next</button>
+    <span data-book-count></span>`;
+  document.body.append(el);
+  const pages = el.querySelector<HTMLElement>('.book__pages')!;
+  const spreads = [...pages.querySelectorAll<HTMLElement>('[data-book-spread]')];
+  const prev = el.querySelector<HTMLButtonElement>('[data-book-prev]')!;
+  const next = el.querySelector<HTMLButtonElement>('[data-book-next]')!;
+  const corner = (side: 'prev' | 'next') => el.querySelector<HTMLElement>(`[data-book-corner="${side}"]`)!;
+  const onChange = vi.fn();
+  book = mountBook(el, { onChange });
+
+  function expectPage(index: number) {
+    expect(book.index).toBe(index);
+    expect(spreads.filter(s => s.hasAttribute('data-active'))).toEqual([spreads[index]]);
+    expect(spreads.filter(s => s.hasAttribute('inert'))).toEqual(stops ? spreads.filter((_, i) => i !== index) : []);
+    expect(el.querySelector('[data-book-count]')!.textContent).toBe(`Page ${index + 1} of 3`);
+    expect(prev.disabled).toBe(index === 0);
+    expect(next.disabled).toBe(index === 2);
+  }
+
+  return { el, pages, spreads, prev, next, corner, onChange, expectPage };
+}
+
+it('clamps jumps, reports successful steps and notifies only on a change of spread', () => {
+  const { expectPage, onChange } = setup();
+  expect(book.count).toBe(3);
+  expectPage(0);
+  expect(book.prev()).toBe(false);
+  expect(book.next()).toBe(true);
+  expectPage(1);
+  expect(book.go(10)).toBeUndefined();
+  expectPage(2);
+  expect(book.next()).toBe(false);
+  book.go(2);
+  expect(book.prev()).toBe(true);
+  expectPage(1);
+  book.go(-1);
+  expectPage(0);
+  expect(onChange.mock.calls).toEqual([[1, 3], [2, 3], [1, 3], [0, 3]]);
+});
+
+function arrow(target: Element, key: string) {
+  const event = new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true });
+  target.dispatchEvent(event);
+  return event.defaultPrevented;
+}
+
+it('handles arrows inside the book, leaves inputs alone and moves focus off a disabled button', () => {
+  const { spreads, prev, next, expectPage } = setup();
+  expect(arrow(document.body, 'ArrowRight')).toBe(false);
+  expect(arrow(spreads[0].querySelector('input')!, 'ArrowRight')).toBe(false);
+  expectPage(0);
+  const link = spreads[0].querySelector('a')!;
+  link.focus();
+  expect(arrow(link, 'ArrowRight')).toBe(true);
+  expectPage(1);
+  expect(document.activeElement).toBe(next);
+  next.click();
+  expectPage(2);
+  expect(document.activeElement).toBe(prev);
+  prev.click();
+  expectPage(1);
+  expect(arrow(prev, 'ArrowLeft')).toBe(true);
+  expectPage(0);
+});
+
+it('turns from either corner and leaves page links alone', () => {
+  const { spreads, corner, expectPage } = setup();
+  corner('next').click();
+  expectPage(1);
+  spreads[1].querySelector('a')!.click();
+  expectPage(1);
+  corner('prev').click();
+  expectPage(0);
+});
+
+function swipe(target: HTMLElement, dx: number, dy: number) {
+  const start = new Event('touchstart', { bubbles: true });
+  const end = new Event('touchend', { bubbles: true });
+  Object.defineProperty(start, 'touches', { value: [{ clientX: 150, clientY: 200 }] });
+  Object.defineProperty(end, 'changedTouches', { value: [{ clientX: 150 + dx, clientY: 200 + dy }] });
+  target.dispatchEvent(start);
+  target.dispatchEvent(end);
+}
+
+it('turns on horizontal touch swipes in either direction but allows vertical scrolling', () => {
+  const { spreads, expectPage } = setup();
+  swipe(spreads[0], -85, 8);
+  expectPage(1);
+  swipe(spreads[1], -60, 125);
+  expectPage(1);
+  swipe(spreads[1], 85, -8);
+  expectPage(0);
+});
+
+it('keeps the turning faces decorative and strips duplicate identifiers and state at every depth', () => {
+  const { pages, spreads } = setup();
+  spreads[0].querySelector('a')!.setAttribute('data-active', '');
+  book.next();
+  const faces = pages.querySelectorAll('[data-book-clone]');
+  expect(faces).toHaveLength(2);
+  expect(faces[0].textContent).toContain('View painting');
+  expect(faces[1].textContent).toContain('Lake 2');
+  for (const face of faces) {
+    expect(face.getAttribute('aria-hidden')).toBe('true');
+    expect(face.hasAttribute('inert')).toBe(true);
+    const forbidden = '[id], [data-active], [data-story-panel]';
+    expect(face.matches(forbidden)).toBe(false);
+    expect(face.querySelector(forbidden)).toBeNull();
+  }
+  expect(spreads[0].querySelector('#link-1[data-active]')).not.toBeNull();
+  vi.advanceTimersByTime(700);
+  expect(pages.querySelector('[data-book-clone], [data-departing], [data-arriving]')).toBeNull();
+});
+
+function drag(corner: HTMLElement, dx: number) {
+  const send = (type: string, clientX: number) => corner.dispatchEvent(new PointerEvent(type, {
+    bubbles: true, pointerId: 1, isPrimary: true, clientX,
+  }));
+  send('pointerdown', 400);
+  send('pointermove', 400 + dx);
+  return () => send('pointerup', 400 + dx);
+}
+
+it('commits a drag past the spine once and snaps back after a shorter drag', () => {
+  const { pages, corner, expectPage } = setup();
+  pages.getBoundingClientRect = () => new DOMRect(0, 0, 400, 300);
+  const next = corner('next');
+  const release = drag(next, -250);
+  expect(pages.querySelector('.book__leaf')).not.toBeNull();
+  release();
+  next.dispatchEvent(new MouseEvent('click', { bubbles: true, detail: 1 }));
+  expectPage(1);
+  vi.advanceTimersByTime(700);
+  const releaseShort = drag(next, -100);
+  expect(pages.querySelector('.book__leaf')).not.toBeNull();
+  releaseShort();
+  vi.advanceTimersByTime(700);
+  expect(pages.querySelector('.book__leaf')).toBeNull();
+  expectPage(1);
+});
+
+it('clamps the opening amount and marks only a fully open book as open', () => {
+  const { el } = setup();
+  for (const [value, expected] of [[-1, '0'], [0.4, '0.4'], [1, '1'], [2, '1']] as const) {
+    book.setOpen(value);
+    expect(el.style.getPropertyValue('--book-open')).toBe(expected);
+    expect(el.hasAttribute('data-open')).toBe(expected === '1');
+  }
+});
+
+it('skips partial opening and folding leaves for reduced motion', () => {
+  const { el, expectPage } = setup(true, true);
+  book.setOpen(0.4);
+  expect(el.style.getPropertyValue('--book-open')).toBe('1');
+  book.next();
+  expectPage(1);
+  expect(el.querySelector('[data-book-clone]')).toBeNull();
+  vi.advanceTimersByTime(300);
+  expect(el.querySelector('[data-departing]')).toBeNull();
+});
+
+it('keeps all spreads readable in document flow and ignores the opening amount', () => {
+  const { el, spreads, expectPage } = setup(false);
+  expectPage(0);
+  book.setOpen(0.4);
+  book.setOpen(1);
+  expect(el.style.getPropertyValue('--book-open')).toBe('');
+  expect(el.hasAttribute('data-open')).toBe(false);
+  expect(arrow(spreads[0], 'ArrowRight')).toBe(false);
+  spreads[1].scrollIntoView = vi.fn();
+  book.next();
+  expectPage(1);
+  expect(spreads[1].scrollIntoView).toHaveBeenCalledOnce();
+  expect(el.querySelector('[data-book-clone]')).toBeNull();
+});
+
+it('cancels a pending turn and disconnects input on destroy', () => {
+  const { el, next, spreads, corner, onChange } = setup();
+  book.next();
+  book.destroy();
+  expect(arrow(next, 'ArrowRight')).toBe(false);
+  next.click();
+  corner('prev').click();
+  swipe(spreads[1], -90, 0);
+  expect(book.index).toBe(1);
+  expect(onChange).toHaveBeenCalledOnce();
+  expect(el.querySelector('[data-book-clone], [data-book-spread][data-active], [inert]')).toBeNull();
+  expect(el.hasAttribute('data-open')).toBe(false);
+  expect(el.style.getPropertyValue('--book-open')).toBe('');
+});

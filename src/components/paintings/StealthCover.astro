@@ -1,0 +1,115 @@
+---
+import './paintings.css';
+
+const id = 'binding-' + crypto.randomUUID();
+const paint = (name: string) => 'url(#' + id + name + ')';
+const rim = 'M-54 -12Q-58 -31 -42 -38C-32 -40 -30 -56 -13 -54Q-7 -53 4 -57C19 -61 24 -50 35 -47Q51 -44 51 -26Q50 -20 57 -8C63 5 52 13 53 24Q54 38 40 43C26 45 27 58 11 55Q2 54 -9 58Q-22 62 -32 49C-38 42 -57 42 -54 24Q-53 15 -58 7Q-62 1 -54 -12Z';
+---
+
+<div class="cover cover--stealth">
+  <svg viewBox="0 0 420 560" preserveAspectRatio="none" aria-hidden="true">
+    <defs>
+      <linearGradient id={id + 'leaf'} x2=".7" y2="1">
+        <stop stop-color="#ae7637" />
+        <stop offset=".22" stop-color="#ffe4a0" />
+        <stop offset=".47" stop-color="#b78140" />
+        <stop offset=".7" stop-color="#fbd489" />
+        <stop offset="1" stop-color="#976630" />
+      </linearGradient>
+      <linearGradient id={id + 'wax'} x2=".34" y2="1">
+        <stop stop-color="#ff8a51" />
+        <stop offset=".19" stop-color="#cb3223" />
+        <stop offset=".62" stop-color="#991421" />
+        <stop offset=".88" stop-color="#660d19" />
+        <stop offset="1" stop-color="#c23825" />
+      </linearGradient>
+      <g id={id + 'flower'} stroke-width=".85">
+        {Array.from({ length: 5 }, (_, i) => (
+          <g transform={'rotate(' + i * 72 + ')'}>
+            <path d="M0 -2Q-10 -10 -2 -15L0 -12L2 -15Q10 -10 0 -2Z" />
+            <path d="M0 -3V-9M-2 -6L-3 -9" stroke-width=".5" />
+          </g>
+        ))}
+        <circle r="2" fill="currentColor" />
+      </g>
+      <g id={id + 'corner'}>
+        <path d="M0 86V34Q34 34 34 0H86M0 24Q24 24 24 0H0Z" />
+        <path d="M5 74V39Q37 37 39 5H74M0 29Q29 29 29 0" stroke-width=".5" />
+        <use href={'#' + id + 'flower'} transform="translate(9 9) scale(.53)" />
+        <path fill="currentColor" stroke="none" d="M0 89L-2 83L0 77L2 83ZM89 0L83 2L77 0L83 -2Z" />
+      </g>
+      <linearGradient id={id + 'fade'} x2="0" y2="1">
+        <stop offset=".76" stop-color="white" />
+        <stop offset="1" stop-color="white" stop-opacity="0" />
+      </linearGradient>
+      <mask id={id + 'field'} maskUnits="userSpaceOnUse" x="42" y="250" width="352" height="222">
+        <path d="M42 250H394V472H42Z" fill={paint('fade')} />
+      </mask>
+      <path id={id + 'shield'} d="M0 -27Q10 -20 23 -20C24 4 18 16 0 28Q-25 13 -23 -20Q-10 -20 0 -27Z" />
+    </defs>
+    <g stroke={paint('leaf')} fill="none">
+      <rect x="32" y="17" width="372" height="526" stroke-width="1.8" />
+      <rect x="36" y="21" width="364" height="518" stroke-width=".6" />
+      <rect x="42" y="27" width="352" height="506" />
+    </g>
+    <g stroke="currentColor" fill="none">
+      {['42 27', '394 27', '394 533', '42 533'].map((xy, i) => (
+        <use href={'#' + id + 'corner'} transform={'translate(' + xy + ') rotate(' + i * 90 + ')'} />
+      ))}
+      <path d="M144 81H202M234 81H292M147 239H204M232 239H289" stroke-width=".6" />
+      <use href={'#' + id + 'flower'} transform="translate(218 81) scale(.82)" />
+      <path fill="currentColor" d="M211 239L218 236L225 239L218 242Z" />
+    </g>
+
+    <g mask={paint('field')}>
+      <circle cx="218" cy="367" r="95" fill="none" stroke={paint('leaf')} />
+      <circle cx="218" cy="367" r="91" fill="none" stroke="currentColor" stroke-width=".4" />
+      {Array.from({ length: 85 }, (_, i) => (
+        <path transform={'translate(' + (52 + (i * 97) % 337) + ' ' + (266 + (i * i * 17) % 125) + ') rotate(23)'}
+          fill={paint('leaf')} d={i % 7 ? 'M0 0h1v1H0Z' : 'M0 0l3 1v2H0Z'} />
+      ))}
+      <g fill="var(--binding)" stroke="currentColor" stroke-linejoin="round">
+        {[
+          'M-10 354L40 332L80 353L116 340L136 345L173 319L244 366L295 339L341 350L404 298L446 331',
+          'M-10 397L39 345L53 350L80 334L107 340L161 378L226 407L277 364L293 370L358 323L382 330L432 300',
+          'M0 363L68 381L97 372L124 385L175 394L251 430L282 407L314 399L359 370L370 372L438 348',
+        ].map((ridge, i) => (
+          <g opacity={.52 + i * .2}>
+            <path d={ridge + 'V500H-10Z'} />
+            {Array.from({ length: 8 }, (_, k) => (
+              <path d={ridge} transform={'translate(' + (k * (i - 1) * 1.8) + ' ' + (3 + k * k * .69) + ')'}
+                fill="none" stroke-width={k % 4 ? '.45' : '1'} opacity={1 - k / 9} />
+            ))}
+          </g>
+        ))}
+      </g>
+      <path fill={paint('leaf')} d="M36 311H108Q114 314 108 317H92Q86 320 92 322H150Q156 324 150 326H32ZM410 360H354Q348 362 354 365H375Q380 368 375 369H319L315 372H410Z" />
+      <path stroke="currentColor" fill="none" stroke-width=".7" d="M40 307H135M112 317H167M289 367H345M74 414H160M101 419H188M274 432H397" />
+    </g>
+
+    <g transform="translate(218 373)">
+      <g stroke="#992828" fill="none" stroke-width="4">
+        <path d="M-15 34C-30 120 -68 78 -53 64C-31 45 -5 89 -31 128M13 31C32 113 58 83 49 68C41 54 0 68 24 114" />
+        <path d="M-15 34C-30 120 -68 78 -53 64C-31 45 -5 89 -31 128M13 31C32 113 58 83 49 68C41 54 0 68 24 114" stroke="#ffb769" stroke-width="1.3" stroke-dasharray="1 2" />
+      </g>
+      <path d={rim} fill="#430b12" transform="translate(0 4)" />
+      <path d={rim} fill={paint('wax')} stroke="#e55630" stroke-width=".8" />
+      <circle cy="1" r="47" fill="#650c14" stroke="#ef6537" stroke-width="2" />
+      <circle r="44" fill={paint('wax')} stroke="#520917" stroke-width="2" />
+      <circle r="39" fill="none" stroke="#640b13" stroke-width="2" />
+      <circle cy="1.4" r="39" fill="none" stroke="#f26039" />
+      <use href={'#' + id + 'shield'} fill="none" stroke="#5f0711" stroke-width="5" />
+      <use href={'#' + id + 'shield'} y="2" fill="none" stroke="#ff7543" stroke-width="2" />
+      <use href={'#' + id + 'flower'} stroke="#ff9562" fill="#790b15" />
+      <path d="M-40 -34Q-26 -53 -13 -49M-51 -6Q-48 -22 -44 -23M20 49L28 44" stroke="#ff9f68" stroke-width="2" fill="none" />
+      <g class="st-sheen">
+        <path d="M-41 -14A44 44 0 0 1 26 -35L-26 34Q-45 18 -41 -14" fill="#ffddb2" opacity=".13" />
+        <path d="M-45 -17Q-39 -38 -14 -45Q-34 -36 -45 -17" fill="#ffedbb" />
+      </g>
+    </g>
+  </svg>
+  <div class="st-heading" aria-hidden="true">
+    <span>Chapter one</span>
+    Stealth
+  </div>
+</div>
