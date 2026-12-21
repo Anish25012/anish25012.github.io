@@ -275,7 +275,8 @@ main {
 .hero__sig {
   position: absolute;
   z-index: 2;
-  right: 0;
+  left: 50%;
+  translate: -50% 0;
   bottom: calc(100% - 0.06em);
   display: flex;
   align-items: center;
@@ -286,7 +287,7 @@ main {
 .hero__kana {
   display: flex;
   align-items: center;
-  gap: 0.05em;
+  gap: 0.04em;
   font: 700 0.27em / 1.2 var(--mincho);
   color: var(--ink-day);
   text-shadow: var(--day-glow);
@@ -300,15 +301,20 @@ main {
 .hero__kana-sound {
   position: relative;
   display: flex;
-  gap: 0.05em;
+  gap: 0.01em;
   /* A bigger target than the glyphs, for fingers. */
-  padding: 0.25em 0.06em;
+  padding: 0.25em 0.02em;
   cursor: default;
 }
 
 .hero__kana-char {
   display: block;
   text-align: center;
+}
+
+/* The full-width middle dot is mostly empty space: trim it to a narrow pause. */
+.hero__kana-sound:has(> .hero__kana-char:only-child) {
+  margin-inline: -0.28em;
 }
 
 /* The sound in small letters, above its kana. */
@@ -421,6 +427,26 @@ html:is([data-ink="full"], [data-ink="quick"], [data-ink="playing"]):not([data-w
   to { opacity: 1; }
 }
 
+/* The stop bar waits until the first show has finished (sequence.ts sets data-ink-shown),
+   then fades in once; the same 7 s safety net. */
+html:is([data-ink="full"], [data-ink="quick"], [data-ink="playing"]):not([data-ink-shown]) .stop-bar {
+  opacity: 0;
+  visibility: hidden;
+  animation: ink-safety-bar 600ms ease-out 7s both;
+}
+
+html[data-ink-shown] .stop-bar {
+  animation: stop-bar-in 700ms ease-out 200ms backwards;
+}
+
+@keyframes ink-safety-bar {
+  to { opacity: 1; visibility: visible; }
+}
+
+@keyframes stop-bar-in {
+  from { opacity: 0; }
+}
+
 .hero__intro {
   max-width: 34em;
   margin-top: 0.6rem;
@@ -444,6 +470,19 @@ html:is([data-ink="full"], [data-ink="quick"], [data-ink="playing"]):not([data-w
   font-size: 0.9375rem;
   letter-spacing: 0.48em;
   opacity: 0.65;
+}
+
+/* By day the label sits over the pale blossom: deep ink in a soft light halo. */
+.hero:not([data-mode="night"]) .hero__decoration {
+  color: #20130c;
+  font-weight: 700;
+  opacity: 1;
+  text-shadow:
+    0 0 0.08em rgb(255 250 242),
+    0 0 0.18em rgb(255 248 238),
+    0 0 0.4em rgb(255 246 234 / 95%),
+    0 0 0.9em rgb(255 242 226 / 85%),
+    0 0 1.6em rgb(255 238 220 / 60%);
 }
 
 .hero__decoration::after {
@@ -639,8 +678,9 @@ html:is([data-ink="full"], [data-ink="quick"], [data-ink="playing"]):not([data-w
   /* Phones: the katakana row sits in the flow above the name, centred and larger. */
   .hero__sig {
     position: relative;
-    right: auto;
+    left: auto;
     bottom: auto;
+    translate: none;
     justify-content: center;
     margin-bottom: 0.05em;
   }

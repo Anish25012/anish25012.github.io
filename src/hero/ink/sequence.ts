@@ -250,6 +250,17 @@ export function mountInk(root: HTMLElement, seam: () => number): Ink {
   const calm = window.matchMedia('(prefers-reduced-motion: reduce)');
   const inert: Ink = { finish() {}, hide() {}, replay() {}, setSeam() {} };
   const first = html.dataset.ink;
+  // Once the first show has finished, data-ink-shown stays: the stop bar (hero.css) waits
+  // for it, then fades in once; later replays (the seal, coming back) leave it alone.
+  const markShown = () => {
+    if (html.dataset.ink !== 'done') return false;
+    html.dataset.inkShown = '';
+    return true;
+  };
+  if (!markShown()) {
+    const watch = new MutationObserver(() => markShown() && watch.disconnect());
+    watch.observe(html, { attributes: true, attributeFilter: ['data-ink'] });
+  }
   if (!nameCanvas || !fxCanvas || first === 'fade' || first === undefined) {
     return inert;
   }
