@@ -391,3 +391,61 @@ describe('links, location and focus', () => {
     expect(travel).toHaveBeenCalledExactlyOnceWith(0, 2, 'flight');
   });
 });
+
+describe('the first move waits for the world', () => {
+  function mountWaiting() {
+    vi.mocked(mountBook).mockReset().mockReturnValueOnce(screen()).mockReturnValueOnce(screen());
+    let ready = false;
+    let callback: (() => void) | null = null;
+    const whenReady = vi.fn((fn: () => void) => { callback = fn; });
+    const travel = vi.fn(() => 1000);
+    mountStops(element('[data-hero]'), { travel, ready: () => ready, whenReady }, {
+      reducedMotion: () => false,
+      night: () => false,
+    });
+    const html = document.documentElement;
+    return {
+      travel, whenReady, html,
+      becomeReady: () => { ready = true; callback?.(); },
+    };
+  }
+  const press = (key: string) => document.body.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true }));
+
+  it('holds a move off the hero until the world is ready, then plays it', () => {
+    const { travel, whenReady, html, becomeReady } = mountWaiting();
+    press('PageDown');
+    expect(travel).not.toHaveBeenCalled();
+    expect(html.hasAttribute('data-waiting')).toBe(true);
+    expect(html.dataset.stop).toBe('top');
+    press('PageDown');
+    expect(whenReady).toHaveBeenCalledTimes(1);
+    becomeReady();
+    expect(travel).toHaveBeenCalledExactlyOnceWith(0, 1, 'flight');
+    expect(html.hasAttribute('data-waiting')).toBe(false);
+  });
+
+  it('plays the latest move asked for while waiting', () => {
+    const { travel, becomeReady } = mountWaiting();
+    press('PageDown');
+    press('End');
+    becomeReady();
+    expect(travel).toHaveBeenCalledExactlyOnceWith(0, 4, 'flight');
+  });
+
+  it('cancels a held move on the way back to the top', () => {
+    const { travel, html, becomeReady } = mountWaiting();
+    press('PageDown');
+    press('PageUp');
+    expect(html.hasAttribute('data-waiting')).toBe(false);
+    becomeReady();
+    expect(travel).not.toHaveBeenCalled();
+  });
+
+  it('never holds a move when the stage is ready', () => {
+    const { travel, whenReady, becomeReady } = mountWaiting();
+    becomeReady();
+    press('PageDown');
+    expect(whenReady).not.toHaveBeenCalled();
+    expect(travel).toHaveBeenCalledExactlyOnceWith(0, 1, 'flight');
+  });
+});

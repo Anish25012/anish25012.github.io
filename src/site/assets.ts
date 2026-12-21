@@ -1,9 +1,11 @@
 type Versions = Readonly<Record<string, string>>;
 
 // Vite supplies the same per-file hashes used to rewrite static HTML and CSS.
-declare const __ASSET_VERSIONS__: Versions;
+declare const __ASSET_VERSIONS__: Versions | undefined;
+// (Absent outside an Astro build, e.g. in unit tests: then URLs stay as they are.)
+const BUILT: Versions = typeof __ASSET_VERSIONS__ === 'undefined' ? {} : __ASSET_VERSIONS__;
 
-export function versioned(url: string, versions: Versions = __ASSET_VERSIONS__): string {
+export function versioned(url: string, versions: Versions = BUILT): string {
   const [path] = url.split(/[?#]/, 1);
   if (!Object.hasOwn(versions, path)) return url;
 

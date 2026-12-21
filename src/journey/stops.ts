@@ -27,6 +27,13 @@ export type Travel = 'flight' | 'calm' | 'instant';
 export interface StopsHost {
   /** Move from stop `from` to stop `to` (0 = the hero). Returns the ms until the camera arrives. */
   travel(from: number, to: number, how: Travel): number;
+  /**
+   * Whether the first move off the hero can play now (the world loaded and warmed, the
+   * hero's picture taken for the cut). When it can't, the move waits: `whenReady` calls
+   * back once it can. Without these, moves are never held.
+   */
+  ready?(): boolean;
+  whenReady?(callback: () => void): void;
 }
 
 export interface StopsWorld {
@@ -205,8 +212,16 @@ export function mountStops(hero: HTMLElement, host: StopsHost, options: { reduce
     history.replaceState(null, '', hash);
   }
 
+  /** A move off the hero waiting for the world (see go). */
+  let held: { to: number; how?: Travel; focus: boolean } | null = null;
+
   function go(target: number, how?: Travel, focus = false) {
     const to = clamp(Math.round(target), 0, stops.length - 1);
+    if (to === 0 && held) {
+      // Back up while a move waited: the visitor stays on the hero after all.
+      held = null;
+      delete html.dataset.waiting;
+    }
     if (to === index && !flying) {
       if (focus) stops[to].focusEl?.focus({ preventScroll: true });
       return;
@@ -214,6 +229,22 @@ export function mountStops(hero: HTMLElement, host: StopsHost, options: { reduce
     if (to === index) return;
     const from = index;
     const mode: Travel = how ?? (calm() ? 'calm' : 'flight');
+    // Off the hero before the world is ready: hold the move (the hint says so) and play
+    // it, cut and all, once it is. A move asked for meanwhile replaces it.
+    if (from === 0 && mode !== 'instant' && host.ready && host.whenReady && !host.ready()) {
+      const first = !held;
+      held = { to, how, focus };
+      html.dataset.waiting = '';
+      if (first) {
+        host.whenReady(() => {
+          const move = held;
+          held = null;
+          delete html.dataset.waiting;
+          if (move && index === 0) go(move.to, move.how, move.focus);
+        });
+      }
+      return;
+    }
     timers.forEach(clearTimeout);
     timers = [];
     leave(from);

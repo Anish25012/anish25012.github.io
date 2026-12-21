@@ -15,6 +15,11 @@ import type { TransitionKind, World } from './world';
  * Only one of the two scenes draws per frame.
  *
  * Nothing waits on the cinematic: a new move during it cuts it short and flies on.
+ * The cinematic itself waits for the world, though: the first move off the hero is held
+ * (stops.ts) until the world has loaded and warmed up under the hero and the hero's
+ * picture has been taken, so the cut and the first flight never share a frame with
+ * loading. Over a real connection the world can still be on its way seconds after the
+ * hero appears.
  */
 
 type State = 'hero' | 'opening' | 'world' | 'closing';
@@ -23,6 +28,8 @@ type State = 'hero' | 'opening' | 'world' | 'closing';
 const CLOSE_MS = 900;
 /** Reduced motion: a move is a fade to the page colour and back over this long (ms). */
 const FADE_MS = 560;
+/** A held first move goes ahead anyway after this long (ms), world or not. */
+const WAIT_MAX = 15000;
 
 export interface StageOptions {
   root: HTMLElement;
@@ -58,11 +65,19 @@ export function runStage(options: StageOptions): void {
   /** The world's first draw compiles its post passes and fills its render targets: do it
    *  once, hidden under the hero, so that work never stalls the cinematic. */
   let warmWorld = false;
+  /** The warm-up under the hero, one stop per frame: the next stop to draw, or null. */
+  let warmStep: number | null = null;
+  /** The world is loaded and warmed (or failed to load: then the stage goes on without it). */
+  let worldReady = false;
   let frame = 0;
   let last = performance.now();
   let sceneTime = 0;
   let firstFrame = true;
   let pageVisible = true;
+  /** Switching to the lighter version: its shaders compile in the background meanwhile. */
+  let switching = false;
+  /** The governor asked for the lighter version: it switches at the next rest. */
+  let downgrade = false;
 
   // ---- sizes -------------------------------------------------------------------
 
@@ -88,8 +103,30 @@ export function runStage(options: StageOptions): void {
     world.setMode(visibleTheme(options.mode()), false);
     resize();
     warmWorld = true;
+    warmStep = 0;
     if (debug) Object.assign(window, { world, heroScene: hero });
-  }).catch((error) => console.warn('World: could not load the sakura world.', error));
+  }).catch((error) => {
+    console.warn('World: could not load the sakura world.', error);
+    worldReady = true;
+  });
+
+  // ---- ready for the first move: the world warmed, the hero's picture taken ---------
+
+  const isReady = () => worldReady && !!cut;
+  let waiters: (() => void)[] = [];
+  let giveUp = 0;
+  const release = () => {
+    window.clearTimeout(giveUp);
+    giveUp = 0;
+    const now = waiters;
+    waiters = [];
+    now.forEach((fn) => fn());
+  };
+  const whenReady = (fn: () => void) => {
+    if (isReady()) return fn();
+    waiters.push(fn);
+    giveUp ||= window.setTimeout(release, WAIT_MAX);
+  };
 
   on('aj:mode', ({ mode }) => world?.setMode(visibleTheme(mode), !motion.matches));
   // Easter eggs (src/eggs): the hanami storm (a gust over the lake at the top, a storm
@@ -236,7 +273,7 @@ export function runStage(options: StageOptions): void {
   }
 
   const motionNight = () => visibleTheme(options.mode()) === 'night';
-  const stops: Stops = mountStops(root, { travel }, { reducedMotion: () => motion.matches, night: motionNight });
+  const stops: Stops = mountStops(root, { travel, ready: isReady, whenReady }, { reducedMotion: () => motion.matches, night: motionNight });
 
   // ---- pointer and clicks in the world ---------------------------------------------
 
@@ -264,7 +301,18 @@ export function runStage(options: StageOptions): void {
 
   function loop(now: number) {
     frame = 0;
-    const delta = Math.min(0.1, Math.max(0, now - last) / 1000);
+    const frameMs = Math.max(0, now - last);
+    if (switching) {
+      // The picture holds still (the canvas keeps its last frame) while the lighter
+      // shaders compile; the page stays responsive. Timed moves wait with it.
+      last = now;
+      if (flight) flight.start += frameMs;
+      if (companion) companion.start += frameMs;
+      if (intro) intro.start += frameMs;
+      schedule();
+      return;
+    }
+    const delta = Math.min(0.1, frameMs / 1000);
     last = now;
     if (!motion.matches) sceneTime += delta;
 
@@ -285,9 +333,12 @@ export function runStage(options: StageOptions): void {
     const showWorld = world && (state === 'world' || state === 'opening');
     if (showWorld && world) {
       if (warmWorld) {
-        // Opened straight at a stop (a #link): the warm-up happens here instead of on the hero.
+        // Opened straight at a stop (a #link), or moved on before the warm-up was done: it
+        // happens here instead of on the hero.
         warmWorld = false;
+        warmStep = null;
         world.precompile();
+        worldReady = true;
       }
       world.setView({ t: viewT, lateral: 0 });
       // The camera pushes in through the gap as the halves part, easing out into the walk.
@@ -303,13 +354,18 @@ export function runStage(options: StageOptions): void {
       stops.update(world, now);
       world.setTextRects(stops.textRects().slice(0, 8));
     } else if (state === 'hero' || state === 'closing' || !world) {
-      if (warmWorld && world) {
-        warmWorld = false;
+      if (warmStep !== null && world) {
+        // One stop of the warm-up per frame, drawn under the hero (which then draws over it).
         world.setView({ t: 0, lateral: 0 });
         world.setIntro(0);
-        world.precompile();
-        world.render(0, sceneTime);
-        later(400, () => stops.warm());
+        if (!world.precompileStation(warmStep++)) {
+          warmStep = null;
+          warmWorld = false;
+          world.render(0, sceneTime);
+          // Then the first stop's book, and the stage is ready a moment after that.
+          window.setTimeout(() => stops.warm(), 300);
+          window.setTimeout(() => { worldReady = true; }, 650);
+        }
       }
       hero.render(delta, sceneTime);
       stops.update(null, now);
@@ -322,6 +378,11 @@ export function runStage(options: StageOptions): void {
         if (first && state === 'hero' && !motion.matches) cut.rehearse();
         if (state === 'closing') cut.close(CLOSE_MS);
       }
+      if (waiters.length && state === 'hero' && isReady()) {
+        // A held move goes now, with a picture of the hero as it is this moment.
+        cut!.capture();
+        release();
+      }
     }
 
     if (debug) {
@@ -332,15 +393,30 @@ export function runStage(options: StageOptions): void {
       firstFrame = false;
       root.dataset.ready = '';
       governor.reset(now);
+      // The hero's picture for the cut, from the next frame on.
+      wantSnapshot = true;
       // The world loads once the hero is showing, so it never delays the first frame.
       const idle = (window as { requestIdleCallback?: (cb: () => void, o?: { timeout: number }) => void }).requestIdleCallback;
       if (idle) idle(() => loadWorld(), { timeout: 1500 });
       else setTimeout(loadWorld, 300);
-    } else if (!debug && getTier() === 'full' && document.hasFocus() && governor.sample(delta * 1000, now) === 'downgrade') {
+    } else if (!worldReady || warmStep !== null || waiters.length || state === 'opening' || state === 'closing') {
+      // Loading, warming up or the cinematic: not the frames to judge the device by. (It
+      // starts again with its own settling time once they're over.)
+      governor.reset(now);
+    } else if (!debug && getTier() === 'full' && document.hasFocus() && governor.sample(frameMs, now) === 'downgrade') {
+      downgrade = true;
+    }
+    // Switch at rest only (between moves), so a held picture never interrupts a flight.
+    if (downgrade && !flight && !companion && state !== 'opening' && state !== 'closing') {
+      downgrade = false;
       console.info('Stage: frames running long, switching to the lighter version.');
       setTier('lite');
       hero.applySettings(TIER_SETTINGS.lite);
       world?.applySettings(TIER_SETTINGS.lite);
+      switching = true;
+      Promise.all([hero.compile(), world?.compile()])
+        .catch(() => undefined)
+        .finally(() => { switching = false; governor.reset(performance.now()); });
     }
     schedule();
   }
@@ -350,7 +426,6 @@ export function runStage(options: StageOptions): void {
   addEventListener('wheel', primeSnapshot, { passive: true });
   addEventListener('touchstart', primeSnapshot, { passive: true });
   addEventListener('keydown', primeSnapshot);
-  setTimeout(primeSnapshot, 1200);
 
   function schedule(resume = false) {
     if (frame || !pageVisible || document.hidden || getTier() === 'fallback') return;

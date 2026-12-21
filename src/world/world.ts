@@ -93,6 +93,11 @@ export interface World {
   /** Compile every material's shaders now (called while the hero still shows). */
   precompile(): void;
   /**
+   * The same warm-up one stop at a time (`station` 0 .. stationCount - 1), one per frame,
+   * so it never stalls the hero for long. Returns false once there are no stops left.
+   */
+  precompileStation(station: number): boolean;
+  /**
    * A transition's companion between two stops, starting from the stop at `fromStation`:
    * - 'crane' (Stealth → Aurora): the removal letter lifts off the book, folds into a
    *   paper crane and leads the camera down the path;
@@ -111,6 +116,12 @@ export interface World {
   /** Gather the fireflies into 灯 near this point (night only). */
   gather(x: number, y: number): void;
   applySettings(settings: TierSettings): void;
+  /**
+   * Compiles the shaders the current settings need, in the background (see compileFrame).
+   * After applySettings changes them (shadows off, say), drawing before this resolves
+   * would compile them all on the main thread, freezing the page for a second or more.
+   */
+  compile(): Promise<unknown>;
   dispose(): void;
 }
 
@@ -819,6 +830,20 @@ export async function createWorld(res: HeroResources, settings: TierSettings, op
 
   /** Everything that can show, shown: the lanterns lit and every companion out, since
    *  their flames, glows and paper only draw (and compile) once visible. */
+  /** Draws once from stop `t` through the post chain, everything showing (see precompile). */
+  function warmStation(t: number): boolean {
+    if (t < 0 || t >= STATIONS.length) return false;
+    showAll();
+    const pose = viewAt({ t, lateral: 0 });
+    camera.position.copy(pose.position);
+    camera.lookAt(pose.target);
+    post.render(0);
+    camera.position.copy(eased.position);
+    camera.lookAt(eased.target);
+    restoreAll();
+    return true;
+  }
+
   function showAll() {
     places.forEach((p) => p.lantern.setOpen(1));
     crane.setOpacity(1);
@@ -846,6 +871,12 @@ export async function createWorld(res: HeroResources, settings: TierSettings, op
     camera,
     setSize,
     applySettings,
+    compile() {
+      showAll();
+      const done = compileFrame(renderer, post.composer, scene, camera);
+      restoreAll();
+      return done;
+    },
     setView(next) {
       view.t = next.t;
       view.lateral = next.lateral;
@@ -900,17 +931,9 @@ export async function createWorld(res: HeroResources, settings: TierSettings, op
       // The shaders are compiled by now (createWorld waits for compileFrame). This draws
       // once from every stop through the real post chain, everything showing, to catch
       // anything left (shadow maps) and fill the chain's buffers before the first flight.
-      showAll();
-      for (let t = 0; t < STATIONS.length; t++) {
-        const pose = viewAt({ t, lateral: 0 });
-        camera.position.copy(pose.position);
-        camera.lookAt(pose.target);
-        post.render(0);
-      }
-      camera.position.copy(eased.position);
-      camera.lookAt(eased.target);
-      restoreAll();
+      for (let t = 0; warmStation(t); t++);
     },
+    precompileStation: (t) => warmStation(t),
     beginTransition(kind, fromStation) {
       hideCompanions();
       // It starts at the stop's book (or rack): on the line from the camera to it.

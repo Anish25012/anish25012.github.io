@@ -99,6 +99,12 @@ export interface HeroScene {
   setPointer(x: number, y: number): void;
   applySettings(settings: TierSettings): void;
   /**
+   * Compiles the shaders the current settings need, in the background (see compileFrame).
+   * After applySettings changes them (shadows off, say), drawing before this resolves
+   * would compile them all on the main thread, freezing the page for a second or more.
+   */
+  compile(): Promise<unknown>;
+  /**
    * A click or tap on the scene at normalised device coordinates (-1..1).
    * Releases a floating lantern or startles the koi (easter eggs); returns what was hit.
    */
@@ -398,6 +404,7 @@ export async function createHeroScene(
       pointer.set(x, y);
     },
     applySettings,
+    compile: () => compileFrame(renderer, post.composer, scene, camera),
     hanami() {
       petals.gust(lastSeconds);
     },

@@ -27,7 +27,8 @@
   filter: drop-shadow(0 0 3px var(--site-bg));
 }
 
-.scroll-hint__swipe {
+.scroll-hint__swipe,
+.scroll-hint__wait {
   display: none;
 }
 
@@ -43,6 +44,21 @@
 
 html:not([data-stops]) .scroll-hint {
   display: none;
+}
+
+/* A first move asked for before the world was ready (stops.ts): it plays once it is. */
+html[data-waiting] .scroll-hint__scroll,
+html[data-waiting] .scroll-hint__swipe {
+  display: none;
+}
+
+html[data-waiting] .scroll-hint__wait {
+  display: inline;
+}
+
+/* (At once: it may be asked for before the hint has faded in.) */
+html[data-waiting] .scroll-hint {
+  animation: none;
 }
 
 html[data-stop]:not([data-stop='top']) .scroll-hint {
@@ -72,6 +88,15 @@ html[data-stop]:not([data-stop='top']) .scroll-hint {
 
   html[data-stop]:not([data-stop='top']) .scroll-hint svg {
     animation: none;
+  }
+
+  html[data-waiting] .scroll-hint svg {
+    animation: hint-wait 0.9s ease-in-out infinite alternate;
+  }
+
+  @keyframes hint-wait {
+    from { opacity: 1; }
+    to { opacity: 0.3; }
   }
 
   @keyframes hint-bob {
