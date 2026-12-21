@@ -238,9 +238,12 @@ Anish approved checkpoint 5 and asked for: Aurora's and Java's books built like 
     - Freezes 1.6 s + 2.3 s: shaders precompiled for the screen, frames draw into the post buffer (other variants), post passes not precompiled. `compileFrame` (src/hero/warmup.ts) compiles the real variants, post and nested passes included, in the background; used by hero scene.ts and world.ts.
     - Dull purple dip at the stills -> 3D hand-over: both layers faded; now only the stills fade (hero.css).
     - WebGL context opened after the stills paint, read for the tier, handed to three (main.ts `ready`, scene.ts `createHeroScene(canvas, seam, ready)`). Downloads start first.
+    - Codex review of that (5 issues) fixed in "First load: fixes from Codex's review": tier chosen before any 3D download, by a worker GPU check (src/hero/gpuprobe.ts) or else the hero's own context after the stills; stills as a resolved result; failed load final; guarded data-saver read; compileFrame covers materials attached while drawing; tree cut-outs compiled in the background.
+    - Known edge: Chrome started with WebGL disabled by flag still lets workers open WebGL, so it downloads the 3D then shows the stills (no errors). Real GPU blocklists apply to workers too.
+    - Measuring note: headful test windows covered by other windows get rAF throttled to 1 Hz (exact ~1001 ms gaps); ignore such runs.
     - Japanese subset fonts regenerated (23 characters).
-    - Measured, pre-fix vs now: longest freeze after stills 0.86-1.46 s -> 0.2-0.36 s; live 3D 2.0-2.4 s -> 1.8-1.95 s.
-    - Still there (not new): the browser's first layout of the whole page (~150-320 ms, before first paint); a ~11k-element style recalc when the skills stop activates (~55 ms, both builds). One unexplained ~1 s no-script task was seen once in ~15 loads at ~4.3 s; not reproduced.
+    - Measured, pre-fix vs now: longest freeze after stills 0.86-1.46 s -> 0.36-0.49 s (in-page rAF gaps, visible windows); live 3D 2.0-2.4 s -> 2.0-2.6 s (the 3D now waits for the GPU check so stills-only devices download nothing).
+    - Still there (not new): the browser's first layout of the whole page (~150-320 ms, before first paint); a ~11k-element style recalc when the skills stop activates (~55 ms, both builds). The ~1 s gaps seen in a few recordings were rAF throttling of covered test windows, not the site.
   - Test switch: `?quality=full|lite|static` (`static` = the plain page); `?tier=full|lite|fallback` still works.
   - The hero shows "PORTFOLIO · 2026", the footer "© 2026" and Stealth's demo letter made-up 2027 dates. None is a graduation year; the e2e content test allows years only in those three places.
   - An empty folder `../portfolio-wt/demos` is locked by another process; delete it when free.
