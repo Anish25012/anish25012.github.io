@@ -26,14 +26,15 @@ const TYPES = {
 const TEXT = new Set(['.html', '.js', '.mjs', '.css', '.json', '.svg', '.txt', '.xml']);
 
 /** Serves dist/ the way GitHub Pages does: gzip for text, a ten-minute cache. */
-export async function serve(port = 0) {
+export async function serve(port = 0, folder = DIST) {
+  const root = resolve(ROOT, folder);
   const cache = new Map();
   const server = createServer(async (req, res) => {
     try {
       let path = decodeURIComponent(new URL(req.url, 'http://x').pathname);
       if (path.endsWith('/')) path += 'index.html';
-      const file = normalize(join(DIST, path));
-      if (!file.startsWith(DIST)) throw new Error('outside');
+      const file = normalize(join(root, path));
+      if (!file.startsWith(root)) throw new Error('outside');
       let entry = cache.get(file);
       if (!entry) {
         if (!(await stat(file)).isFile()) throw new Error('not a file');

@@ -457,11 +457,13 @@
  },
  "chromium · mobile · visit": {
   "runs": 2,
-  "failed": [],
+  "failed": [
+   "throttled window (one frame a second): not a measurement"
+  ],
   "tier": "lite",
   "renderer": "ANGLE (Intel, Intel(R) UHD Graphics 630 (0x00003E9B) Direct3D11 vs_5_0 ps_5_0, D3D11)",
   "lcp": 12596,
-  "cls": 0.0225,
+  "cls": 0.0008,
   "inp": 688,
   "firstPaint": 768,
   "sceneArrives": 12111,
@@ -471,107 +473,107 @@
   "windows": {
    "ink show": {
     "fps": 2.8,
-    "p95": 2950.8,
+    "p95": 2985.5,
     "max": 2985.5,
-    "maxMedian": 2950.8,
-    "over50": 19,
-    "longestTask": 1945
+    "maxMedian": 2985.5,
+    "over50": 18,
+    "longestTask": 1929
    },
    "3D scene arrives": {
-    "fps": 3.3,
-    "p95": 2950.8,
+    "fps": 8,
+    "p95": 2985.5,
     "max": 2985.5,
-    "maxMedian": 2950.8,
+    "maxMedian": 2985.5,
     "over50": 7,
-    "longestTask": 1945
+    "longestTask": 1929
    },
    "world loads and warms under the hero": {
-    "fps": 10.1,
+    "fps": 13.9,
     "p95": 395.8,
-    "max": 1173.4,
+    "max": 1083.1,
     "maxMedian": 1083.1,
-    "over50": 14,
-    "longestTask": 1136
+    "over50": 12,
+    "longestTask": 1065
    },
    "rest at the hero": {
-    "fps": 49.6,
+    "fps": 51.1,
     "p95": 27.7,
-    "max": 27.9,
+    "max": 27.8,
     "maxMedian": 27.8,
     "over50": 0,
     "longestTask": 0
    },
    "cut and flight to stealth": {
-    "fps": 9.2,
+    "fps": 9.6,
     "p95": 368,
-    "max": 590.1,
+    "max": 576.2,
     "maxMedian": 576.2,
-    "over50": 37,
-    "longestTask": 587
+    "over50": 35,
+    "longestTask": 571
    },
    "stealth book: every page and the demo": {
-    "fps": 2.8,
+    "fps": 20.1,
     "p95": 90.3,
-    "max": 1020.7,
+    "max": 569.4,
     "maxMedian": 569.4,
     "over50": 98,
-    "longestTask": 1011
+    "longestTask": 506
    },
    "flight to aurora": {
-    "fps": 1.3,
+    "fps": 13.8,
     "p95": 305.4,
-    "max": 1006.9,
+    "max": 444.3,
     "maxMedian": 444.3,
     "over50": 18,
-    "longestTask": 1009
+    "longestTask": 445
    },
    "aurora book: every page and the demo": {
-    "fps": 1,
+    "fps": 14.1,
     "p95": 97.3,
-    "max": 1006.9,
+    "max": 430.4,
     "maxMedian": 430.4,
     "over50": 148,
-    "longestTask": 1014
+    "longestTask": 352
    },
    "flight to java-marking-system": {
-    "fps": 1.3,
+    "fps": 12,
     "p95": 257.2,
-    "max": 1006.8,
+    "max": 388.9,
     "maxMedian": 388.9,
     "over50": 28,
-    "longestTask": 1010
+    "longestTask": 375
    },
    "java-marking-system book: every page and the demo": {
-    "fps": 1,
+    "fps": 18.1,
     "p95": 90.3,
-    "max": 1006.8,
+    "max": 513.8,
     "maxMedian": 513.8,
     "over50": 83,
-    "longestTask": 1012
+    "longestTask": 404
    },
    "flight to skills": {
-    "fps": 1.2,
+    "fps": 13.2,
     "p95": 180.6,
-    "max": 1006.9,
+    "max": 319.4,
     "maxMedian": 319.4,
     "over50": 26,
-    "longestTask": 1008
+    "longestTask": 308
    },
    "flight to contact": {
-    "fps": 1.2,
+    "fps": 21.3,
     "p95": 69.4,
-    "max": 1006.8,
+    "max": 312.5,
     "maxMedian": 312.5,
     "over50": 18,
-    "longestTask": 1012
+    "longestTask": 299
    },
    "back to the hero": {
-    "fps": 0.9,
+    "fps": 20.7,
     "p95": 90.2,
-    "max": 1006.8,
+    "max": 298.6,
     "maxMedian": 298.6,
     "over50": 19,
-    "longestTask": 1022
+    "longestTask": 181
    }
   }
  },
@@ -854,5 +856,1021 @@
     "longestTask": 53
    }
   }
+ },
+ "firefox · desktop · static": {
+  "runs": 2,
+  "failed": [],
+  "tier": "fallback",
+  "renderer": "ANGLE (Intel, Intel(R) HD Graphics 400 Direct3D11 vs_5_0 ps_5_0), or similar",
+  "lcp": 790,
+  "cls": 0,
+  "inp": null,
+  "firstPaint": null,
+  "sceneArrives": null,
+  "worldWarm": null,
+  "console": 0,
+  "messages": [],
+  "windows": {
+   "scrolling the plain page": {
+    "fps": 104.4,
+    "p95": 13.9,
+    "max": 76.4,
+    "maxMedian": 62.5,
+    "over50": 4,
+    "longestTask": 0
+   }
+  }
+ },
+ "firefox · desktop · visit": {
+  "runs": 2,
+  "failed": [],
+  "tier": "lite",
+  "renderer": "ANGLE (Intel, Intel(R) HD Graphics 400 Direct3D11 vs_5_0 ps_5_0), or similar",
+  "lcp": 11797,
+  "cls": 0,
+  "inp": 232,
+  "firstPaint": 773,
+  "sceneArrives": 5495,
+  "worldWarm": 11704,
+  "console": 13,
+  "messages": [
+   "warning: [JavaScript Warning: \"WEBGL_debug_renderer_info is deprecated in Firefox and will be removed. Please use RENDERER.\" {file: \"http://127.0.0.1:65525/_astro/gpuprobe.worker-C0JKWtqX.js\" line: 1}]",
+   "warning: [JavaScript Warning: \"WebGL context was lost.\" {file: \"http://127.0.0.1:65525/_astro/gpuprobe.worker-C0JKWtqX.js\" line: 1}]",
+   "warning: THREE.WebGLRenderer: KHR_parallel_shader_compile extension not supported.",
+   "warning: [JavaScript Warning: \"WebGL warning: generateMipmap: Tex image TEXTURE_CUBE_MAP_POSITIVE_X level 0 is incurring lazy initialization.\"]",
+   "warning: [JavaScript Warning: \"WebGL warning: generateMipmap: Tex image TEXTURE_CUBE_MAP_NEGATIVE_X level 0 is incurring lazy initialization.\"]",
+   "warning: [JavaScript Warning: \"WebGL warning: generateMipmap: Tex image TEXTURE_CUBE_MAP_POSITIVE_Y level 0 is incurring lazy initialization.\"]",
+   "warning: [JavaScript Warning: \"WebGL warning: generateMipmap: Tex image TEXTURE_CUBE_MAP_NEGATIVE_Y level 0 is incurring lazy initialization.\"]",
+   "warning: [JavaScript Warning: \"WebGL warning: generateMipmap: Tex image TEXTURE_CUBE_MAP_POSITIVE_Z level 0 is incurring lazy initialization.\"]",
+   "warning: [JavaScript Warning: \"WebGL warning: generateMipmap: Tex image TEXTURE_CUBE_MAP_NEGATIVE_Z level 0 is incurring lazy initialization.\"]",
+   "warning: [JavaScript Warning: \"WebGL warning: texSubImage: Alpha-premult and y-flip are deprecated for non-DOM-Element uploads.\"]",
+   "warning: [JavaScript Warning: \"WebGL warning: generateMipmap: Tex image TEXTURE_2D level 0 is incurring lazy initialization.\"]"
+  ],
+  "windows": {
+   "ink show": {
+    "fps": 3.5,
+    "p95": 2367.6,
+    "max": 2909.1,
+    "maxMedian": 2881.3,
+    "over50": 14,
+    "longestTask": 0
+   },
+   "3D scene arrives": {
+    "fps": 4,
+    "p95": 2367.6,
+    "max": 2548.1,
+    "maxMedian": 2367.6,
+    "over50": 6,
+    "longestTask": 0
+   },
+   "world loads and warms under the hero": {
+    "fps": 3.9,
+    "p95": 1596.9,
+    "max": 2909.1,
+    "maxMedian": 2881.3,
+    "over50": 18,
+    "longestTask": 0
+   },
+   "rest at the hero": {
+    "fps": 27.4,
+    "p95": 90.3,
+    "max": 104.9,
+    "maxMedian": 97.2,
+    "over50": 24,
+    "longestTask": 0
+   },
+   "cut and flight to stealth": {
+    "fps": 18.1,
+    "p95": 118,
+    "max": 180.5,
+    "maxMedian": 145.8,
+    "over50": 38,
+    "longestTask": 0
+   },
+   "stealth book: every page and the demo": {
+    "fps": 21.5,
+    "p95": 83.3,
+    "max": 187.5,
+    "maxMedian": 138.9,
+    "over50": 82,
+    "longestTask": 0
+   },
+   "flight to aurora": {
+    "fps": 24.3,
+    "p95": 76.4,
+    "max": 97.2,
+    "maxMedian": 97.2,
+    "over50": 23,
+    "longestTask": 0
+   },
+   "aurora book: every page and the demo": {
+    "fps": 20.3,
+    "p95": 90.3,
+    "max": 173.6,
+    "maxMedian": 118,
+    "over50": 92,
+    "longestTask": 0
+   },
+   "flight to java-marking-system": {
+    "fps": 23.2,
+    "p95": 83.3,
+    "max": 111.1,
+    "maxMedian": 104.1,
+    "over50": 22,
+    "longestTask": 0
+   },
+   "java-marking-system book: every page and the demo": {
+    "fps": 19,
+    "p95": 90.3,
+    "max": 236.1,
+    "maxMedian": 152.7,
+    "over50": 64,
+    "longestTask": 0
+   },
+   "flight to skills": {
+    "fps": 24.9,
+    "p95": 76.4,
+    "max": 104.1,
+    "maxMedian": 97.2,
+    "over50": 20,
+    "longestTask": 0
+   },
+   "flight to contact": {
+    "fps": 27.2,
+    "p95": 62.5,
+    "max": 138.9,
+    "maxMedian": 83.3,
+    "over50": 11,
+    "longestTask": 0
+   },
+   "back to the hero": {
+    "fps": 23.5,
+    "p95": 90.3,
+    "max": 104.1,
+    "maxMedian": 97.2,
+    "over50": 29,
+    "longestTask": 0
+   }
+  }
+ },
+ "firefox · mobile · static": {
+  "runs": 2,
+  "failed": [],
+  "tier": "fallback",
+  "renderer": "ANGLE (Intel, Intel(R) HD Graphics 400 Direct3D11 vs_5_0 ps_5_0), or similar",
+  "lcp": 793,
+  "cls": 0,
+  "inp": null,
+  "firstPaint": null,
+  "sceneArrives": null,
+  "worldWarm": null,
+  "console": 0,
+  "messages": [],
+  "windows": {
+   "scrolling the plain page": {
+    "fps": 130.2,
+    "p95": 13.9,
+    "max": 41.7,
+    "maxMedian": 34.7,
+    "over50": 0,
+    "longestTask": 0
+   }
+  }
+ },
+ "firefox · mobile · visit": {
+  "runs": 2,
+  "failed": [],
+  "tier": "lite",
+  "renderer": "ANGLE (Intel, Intel(R) HD Graphics 400 Direct3D11 vs_5_0 ps_5_0), or similar",
+  "lcp": 18655,
+  "cls": 0,
+  "inp": 168,
+  "firstPaint": 1363,
+  "sceneArrives": 8459,
+  "worldWarm": 18563,
+  "console": 13,
+  "messages": [
+   "warning: [JavaScript Warning: \"WEBGL_debug_renderer_info is deprecated in Firefox and will be removed. Please use RENDERER.\" {file: \"http://127.0.0.1:65525/_astro/gpuprobe.worker-C0JKWtqX.js\" line: 1}]",
+   "warning: [JavaScript Warning: \"WebGL context was lost.\" {file: \"http://127.0.0.1:65525/_astro/gpuprobe.worker-C0JKWtqX.js\" line: 1}]",
+   "warning: THREE.WebGLRenderer: KHR_parallel_shader_compile extension not supported.",
+   "warning: [JavaScript Warning: \"WebGL warning: generateMipmap: Tex image TEXTURE_CUBE_MAP_POSITIVE_X level 0 is incurring lazy initialization.\"]",
+   "warning: [JavaScript Warning: \"WebGL warning: generateMipmap: Tex image TEXTURE_CUBE_MAP_NEGATIVE_X level 0 is incurring lazy initialization.\"]",
+   "warning: [JavaScript Warning: \"WebGL warning: generateMipmap: Tex image TEXTURE_CUBE_MAP_POSITIVE_Y level 0 is incurring lazy initialization.\"]",
+   "warning: [JavaScript Warning: \"WebGL warning: generateMipmap: Tex image TEXTURE_CUBE_MAP_NEGATIVE_Y level 0 is incurring lazy initialization.\"]",
+   "warning: [JavaScript Warning: \"WebGL warning: generateMipmap: Tex image TEXTURE_CUBE_MAP_POSITIVE_Z level 0 is incurring lazy initialization.\"]",
+   "warning: [JavaScript Warning: \"WebGL warning: generateMipmap: Tex image TEXTURE_CUBE_MAP_NEGATIVE_Z level 0 is incurring lazy initialization.\"]",
+   "warning: [JavaScript Warning: \"WebGL warning: texSubImage: Alpha-premult and y-flip are deprecated for non-DOM-Element uploads.\"]",
+   "warning: [JavaScript Warning: \"WebGL warning: generateMipmap: Tex image TEXTURE_2D level 0 is incurring lazy initialization.\"]"
+  ],
+  "windows": {
+   "ink show": {
+    "fps": 5.7,
+    "p95": 1089.3,
+    "max": 3686.8,
+    "maxMedian": 3436.8,
+    "over50": 10,
+    "longestTask": 0
+   },
+   "3D scene arrives": {
+    "fps": 6.7,
+    "p95": 3436.8,
+    "max": 3686.8,
+    "maxMedian": 3436.8,
+    "over50": 8,
+    "longestTask": 0
+   },
+   "world loads and warms under the hero": {
+    "fps": 5.9,
+    "p95": 423.5,
+    "max": 5585.2,
+    "maxMedian": 5110.1,
+    "over50": 7,
+    "longestTask": 0
+   },
+   "rest at the hero": {
+    "fps": 65.3,
+    "p95": 27.8,
+    "max": 97.2,
+    "maxMedian": 34.7,
+    "over50": 1,
+    "longestTask": 0
+   },
+   "cut and flight to stealth": {
+    "fps": 27.9,
+    "p95": 83.3,
+    "max": 132.1,
+    "maxMedian": 104.2,
+    "over50": 24,
+    "longestTask": 0
+   },
+   "stealth book: every page and the demo": {
+    "fps": 38.5,
+    "p95": 48.6,
+    "max": 138.9,
+    "maxMedian": 138.9,
+    "over50": 21,
+    "longestTask": 0
+   },
+   "flight to aurora": {
+    "fps": 43.8,
+    "p95": 48.6,
+    "max": 118,
+    "maxMedian": 118,
+    "over50": 8,
+    "longestTask": 0
+   },
+   "aurora book: every page and the demo": {
+    "fps": 40.1,
+    "p95": 34.7,
+    "max": 131.9,
+    "maxMedian": 97.2,
+    "over50": 20,
+    "longestTask": 0
+   },
+   "flight to java-marking-system": {
+    "fps": 28.3,
+    "p95": 41.7,
+    "max": 194.4,
+    "maxMedian": 118,
+    "over50": 18,
+    "longestTask": 0
+   },
+   "java-marking-system book: every page and the demo": {
+    "fps": 37.2,
+    "p95": 48.6,
+    "max": 131.9,
+    "maxMedian": 111.1,
+    "over50": 18,
+    "longestTask": 0
+   },
+   "flight to skills": {
+    "fps": 42.8,
+    "p95": 34.7,
+    "max": 76.4,
+    "maxMedian": 69.4,
+    "over50": 7,
+    "longestTask": 0
+   },
+   "flight to contact": {
+    "fps": 54.4,
+    "p95": 27.8,
+    "max": 76.4,
+    "maxMedian": 34.7,
+    "over50": 1,
+    "longestTask": 0
+   },
+   "back to the hero": {
+    "fps": 55.2,
+    "p95": 27.8,
+    "max": 55.6,
+    "maxMedian": 55.5,
+    "over50": 1,
+    "longestTask": 0
+   }
+  }
+ },
+ "firefox · reduced · static": {
+  "runs": 2,
+  "failed": [],
+  "tier": "fallback",
+  "renderer": "ANGLE (Intel, Intel(R) HD Graphics 400 Direct3D11 vs_5_0 ps_5_0), or similar",
+  "lcp": 869,
+  "cls": 0,
+  "inp": null,
+  "firstPaint": null,
+  "sceneArrives": null,
+  "worldWarm": null,
+  "console": 0,
+  "messages": [],
+  "windows": {
+   "scrolling the plain page": {
+    "fps": 120.4,
+    "p95": 13.9,
+    "max": 83.3,
+    "maxMedian": 69.5,
+    "over50": 7,
+    "longestTask": 0
+   }
+  }
+ },
+ "firefox · reduced · visit": {
+  "runs": 2,
+  "failed": [],
+  "tier": "lite",
+  "renderer": "ANGLE (Intel, Intel(R) HD Graphics 400 Direct3D11 vs_5_0 ps_5_0), or similar",
+  "lcp": 14393,
+  "cls": 0,
+  "inp": 152,
+  "firstPaint": 1359,
+  "sceneArrives": 7199,
+  "worldWarm": 14092,
+  "console": 13,
+  "messages": [
+   "warning: [JavaScript Warning: \"WEBGL_debug_renderer_info is deprecated in Firefox and will be removed. Please use RENDERER.\" {file: \"http://127.0.0.1:50388/_astro/gpuprobe.worker-C0JKWtqX.js\" line: 1}]",
+   "warning: [JavaScript Warning: \"WebGL context was lost.\" {file: \"http://127.0.0.1:50388/_astro/gpuprobe.worker-C0JKWtqX.js\" line: 1}]",
+   "warning: THREE.WebGLRenderer: KHR_parallel_shader_compile extension not supported.",
+   "warning: [JavaScript Warning: \"WebGL warning: generateMipmap: Tex image TEXTURE_CUBE_MAP_POSITIVE_X level 0 is incurring lazy initialization.\"]",
+   "warning: [JavaScript Warning: \"WebGL warning: generateMipmap: Tex image TEXTURE_CUBE_MAP_NEGATIVE_X level 0 is incurring lazy initialization.\"]",
+   "warning: [JavaScript Warning: \"WebGL warning: generateMipmap: Tex image TEXTURE_CUBE_MAP_POSITIVE_Y level 0 is incurring lazy initialization.\"]",
+   "warning: [JavaScript Warning: \"WebGL warning: generateMipmap: Tex image TEXTURE_CUBE_MAP_NEGATIVE_Y level 0 is incurring lazy initialization.\"]",
+   "warning: [JavaScript Warning: \"WebGL warning: generateMipmap: Tex image TEXTURE_CUBE_MAP_POSITIVE_Z level 0 is incurring lazy initialization.\"]",
+   "warning: [JavaScript Warning: \"WebGL warning: generateMipmap: Tex image TEXTURE_CUBE_MAP_NEGATIVE_Z level 0 is incurring lazy initialization.\"]",
+   "warning: [JavaScript Warning: \"WebGL warning: texSubImage: Alpha-premult and y-flip are deprecated for non-DOM-Element uploads.\"]",
+   "warning: [JavaScript Warning: \"WebGL warning: generateMipmap: Tex image TEXTURE_2D level 0 is incurring lazy initialization.\"]"
+  ],
+  "windows": {
+   "3D scene arrives": {
+    "fps": 6.7,
+    "p95": 3075.8,
+    "max": 3381.3,
+    "maxMedian": 3075.8,
+    "over50": 7,
+    "longestTask": 0
+   },
+   "world loads and warms under the hero": {
+    "fps": 3.3,
+    "p95": 1694.2,
+    "max": 3742.3,
+    "maxMedian": 3332.6,
+    "over50": 18,
+    "longestTask": 0
+   },
+   "rest at the hero": {
+    "fps": 23.4,
+    "p95": 55.5,
+    "max": 125,
+    "maxMedian": 62.5,
+    "over50": 12,
+    "longestTask": 0
+   },
+   "cut and flight to stealth": {
+    "fps": 19,
+    "p95": 83.3,
+    "max": 180.5,
+    "maxMedian": 118,
+    "over50": 18,
+    "longestTask": 0
+   },
+   "stealth book: every page and the demo": {
+    "fps": 24.2,
+    "p95": 83.3,
+    "max": 118.2,
+    "maxMedian": 118.1,
+    "over50": 48,
+    "longestTask": 0
+   },
+   "flight to aurora": {
+    "fps": 20.4,
+    "p95": 97.2,
+    "max": 131.9,
+    "maxMedian": 125,
+    "over50": 19,
+    "longestTask": 0
+   },
+   "aurora book: every page and the demo": {
+    "fps": 24.3,
+    "p95": 69.4,
+    "max": 111.1,
+    "maxMedian": 83.3,
+    "over50": 46,
+    "longestTask": 0
+   },
+   "flight to java-marking-system": {
+    "fps": 20.9,
+    "p95": 90.3,
+    "max": 104.2,
+    "maxMedian": 97.2,
+    "over50": 21,
+    "longestTask": 0
+   },
+   "java-marking-system book: every page and the demo": {
+    "fps": 24,
+    "p95": 69.4,
+    "max": 118,
+    "maxMedian": 97.2,
+    "over50": 40,
+    "longestTask": 0
+   },
+   "flight to skills": {
+    "fps": 22.6,
+    "p95": 90.3,
+    "max": 104.1,
+    "maxMedian": 97.2,
+    "over50": 22,
+    "longestTask": 0
+   },
+   "flight to contact": {
+    "fps": 25.9,
+    "p95": 76.4,
+    "max": 97.2,
+    "maxMedian": 83.3,
+    "over50": 10,
+    "longestTask": 0
+   },
+   "back to the hero": {
+    "fps": 21.9,
+    "p95": 76.4,
+    "max": 104.1,
+    "maxMedian": 104.1,
+    "over50": 20,
+    "longestTask": 0
+   }
+  }
+ },
+ "firefox · slow · static": {
+  "runs": 2,
+  "failed": [],
+  "tier": "fallback",
+  "renderer": "ANGLE (Intel, Intel(R) HD Graphics 400 Direct3D11 vs_5_0 ps_5_0), or similar",
+  "lcp": 2259,
+  "cls": 0,
+  "inp": null,
+  "firstPaint": null,
+  "sceneArrives": null,
+  "worldWarm": null,
+  "console": 0,
+  "messages": [],
+  "windows": {
+   "scrolling the plain page": {
+    "fps": 75.8,
+    "p95": 48.6,
+    "max": 145.8,
+    "maxMedian": 125,
+    "over50": 59,
+    "longestTask": 0
+   }
+  }
+ },
+ "firefox · slow · visit": {
+  "runs": 2,
+  "failed": [],
+  "tier": "lite",
+  "renderer": "ANGLE (Intel, Intel(R) HD Graphics 400 Direct3D11 vs_5_0 ps_5_0), or similar",
+  "lcp": 41092,
+  "cls": 0,
+  "inp": 472,
+  "firstPaint": 1633,
+  "sceneArrives": 27281,
+  "worldWarm": 40988,
+  "console": 13,
+  "messages": [
+   "warning: [JavaScript Warning: \"WEBGL_debug_renderer_info is deprecated in Firefox and will be removed. Please use RENDERER.\" {file: \"http://127.0.0.1:50388/_astro/gpuprobe.worker-C0JKWtqX.js\" line: 1}]",
+   "warning: [JavaScript Warning: \"WebGL context was lost.\" {file: \"http://127.0.0.1:50388/_astro/gpuprobe.worker-C0JKWtqX.js\" line: 1}]",
+   "warning: THREE.WebGLRenderer: KHR_parallel_shader_compile extension not supported.",
+   "warning: [JavaScript Warning: \"WebGL warning: generateMipmap: Tex image TEXTURE_CUBE_MAP_POSITIVE_X level 0 is incurring lazy initialization.\"]",
+   "warning: [JavaScript Warning: \"WebGL warning: generateMipmap: Tex image TEXTURE_CUBE_MAP_NEGATIVE_X level 0 is incurring lazy initialization.\"]",
+   "warning: [JavaScript Warning: \"WebGL warning: generateMipmap: Tex image TEXTURE_CUBE_MAP_POSITIVE_Y level 0 is incurring lazy initialization.\"]",
+   "warning: [JavaScript Warning: \"WebGL warning: generateMipmap: Tex image TEXTURE_CUBE_MAP_NEGATIVE_Y level 0 is incurring lazy initialization.\"]",
+   "warning: [JavaScript Warning: \"WebGL warning: generateMipmap: Tex image TEXTURE_CUBE_MAP_POSITIVE_Z level 0 is incurring lazy initialization.\"]",
+   "warning: [JavaScript Warning: \"WebGL warning: generateMipmap: Tex image TEXTURE_CUBE_MAP_NEGATIVE_Z level 0 is incurring lazy initialization.\"]",
+   "warning: [JavaScript Warning: \"WebGL warning: texSubImage: Alpha-premult and y-flip are deprecated for non-DOM-Element uploads.\"]",
+   "warning: [JavaScript Warning: \"WebGL warning: generateMipmap: Tex image TEXTURE_2D level 0 is incurring lazy initialization.\"]"
+  ],
+  "windows": {
+   "ink show": {
+    "fps": 104,
+    "p95": 20.8,
+    "max": 132,
+    "maxMedian": 69.4,
+    "over50": 12,
+    "longestTask": 0
+   },
+   "3D scene arrives": {
+    "fps": 8,
+    "p95": 3784.1,
+    "max": 4332.5,
+    "maxMedian": 3784.1,
+    "over50": 9,
+    "longestTask": 0
+   },
+   "world loads and warms under the hero": {
+    "fps": 9.9,
+    "p95": 104.1,
+    "max": 5734.6,
+    "maxMedian": 3207.7,
+    "over50": 90,
+    "longestTask": 0
+   },
+   "rest at the hero": {
+    "fps": 21.8,
+    "p95": 97.2,
+    "max": 152.8,
+    "maxMedian": 152.8,
+    "over50": 24,
+    "longestTask": 0
+   },
+   "cut and flight to stealth": {
+    "fps": 11.3,
+    "p95": 152.8,
+    "max": 237.9,
+    "maxMedian": 208.2,
+    "over50": 40,
+    "longestTask": 0
+   },
+   "stealth book: every page and the demo": {
+    "fps": 13.7,
+    "p95": 125.5,
+    "max": 404.8,
+    "maxMedian": 187.5,
+    "over50": 118,
+    "longestTask": 0
+   },
+   "flight to aurora": {
+    "fps": 16.3,
+    "p95": 83.3,
+    "max": 185.7,
+    "maxMedian": 138.9,
+    "over50": 28,
+    "longestTask": 0
+   },
+   "aurora book: every page and the demo": {
+    "fps": 14.6,
+    "p95": 111.1,
+    "max": 353.3,
+    "maxMedian": 229.1,
+    "over50": 108,
+    "longestTask": 0
+   },
+   "flight to java-marking-system": {
+    "fps": 17.6,
+    "p95": 90.3,
+    "max": 118.1,
+    "maxMedian": 111.1,
+    "over50": 31,
+    "longestTask": 0
+   },
+   "java-marking-system book: every page and the demo": {
+    "fps": 15.5,
+    "p95": 125,
+    "max": 388.8,
+    "maxMedian": 319.4,
+    "over50": 68,
+    "longestTask": 0
+   },
+   "flight to skills": {
+    "fps": 20.6,
+    "p95": 90.3,
+    "max": 104.1,
+    "maxMedian": 104.1,
+    "over50": 26,
+    "longestTask": 0
+   },
+   "flight to contact": {
+    "fps": 23.7,
+    "p95": 83.3,
+    "max": 111.1,
+    "maxMedian": 104.1,
+    "over50": 17,
+    "longestTask": 0
+   },
+   "back to the hero": {
+    "fps": 20.4,
+    "p95": 97.2,
+    "max": 138.9,
+    "maxMedian": 104.2,
+    "over50": 34,
+    "longestTask": 0
+   }
+  }
+ },
+ "undefined · undefined · undefined": {
+  "runs": 1,
+  "failed": [],
+  "tier": "",
+  "renderer": null,
+  "lcp": null,
+  "cls": null,
+  "inp": null,
+  "firstPaint": null,
+  "sceneArrives": null,
+  "worldWarm": null,
+  "console": 0,
+  "messages": [],
+  "windows": {}
+ },
+ "webkit · desktop · static": {
+  "runs": 2,
+  "failed": [],
+  "tier": "fallback",
+  "renderer": "Apple GPU",
+  "lcp": 2698,
+  "cls": 0,
+  "inp": null,
+  "firstPaint": null,
+  "sceneArrives": null,
+  "worldWarm": null,
+  "console": 0,
+  "messages": [],
+  "windows": {
+   "scrolling the plain page": {
+    "fps": 14.4,
+    "p95": 31,
+    "max": 215,
+    "maxMedian": 31,
+    "over50": 121,
+    "longestTask": 0
+   }
+  }
+ },
+ "webkit · desktop · visit": {
+  "runs": 2,
+  "failed": [
+   "locator.click: Timeout 30000ms exceeded.",
+   "locator.click: Timeout 30000ms exceeded."
+  ],
+  "tier": "",
+  "renderer": null,
+  "lcp": null,
+  "cls": null,
+  "inp": null,
+  "firstPaint": null,
+  "sceneArrives": null,
+  "worldWarm": null,
+  "console": 0,
+  "messages": [],
+  "windows": {}
+ },
+ "webkit · mobile · static": {
+  "runs": 2,
+  "failed": [],
+  "tier": "fallback",
+  "renderer": "Apple GPU",
+  "lcp": 2179,
+  "cls": 0,
+  "inp": null,
+  "firstPaint": null,
+  "sceneArrives": null,
+  "worldWarm": null,
+  "console": 0,
+  "messages": [],
+  "windows": {
+   "scrolling the plain page": {
+    "fps": 8.1,
+    "p95": 163,
+    "max": 217,
+    "maxMedian": 215,
+    "over50": 83,
+    "longestTask": 0
+   }
+  }
+ },
+ "webkit · mobile · visit": {
+  "runs": 2,
+  "failed": [],
+  "tier": "lite",
+  "renderer": "Apple GPU",
+  "lcp": 10500,
+  "cls": 0,
+  "inp": 352,
+  "firstPaint": 1489,
+  "sceneArrives": 5249,
+  "worldWarm": 9894,
+  "console": 0,
+  "messages": [],
+  "windows": {
+   "ink show": {
+    "fps": 4.1,
+    "p95": 640,
+    "max": 902,
+    "maxMedian": 777,
+    "over50": 29,
+    "longestTask": 0
+   },
+   "3D scene arrives": {
+    "fps": 2,
+    "p95": 777,
+    "max": 902,
+    "maxMedian": 777,
+    "over50": 4,
+    "longestTask": 0
+   },
+   "world loads and warms under the hero": {
+    "fps": 3.6,
+    "p95": 495,
+    "max": 557,
+    "maxMedian": 495,
+    "over50": 17,
+    "longestTask": 0
+   },
+   "rest at the hero": {
+    "fps": 4,
+    "p95": 345,
+    "max": 372,
+    "maxMedian": 345,
+    "over50": 10,
+    "longestTask": 0
+   },
+   "cut and flight to stealth": {
+    "fps": 3.4,
+    "p95": 539,
+    "max": 596,
+    "maxMedian": 539,
+    "over50": 16,
+    "longestTask": 0
+   },
+   "stealth book: every page and the demo": {
+    "fps": 5.1,
+    "p95": 230,
+    "max": 568,
+    "maxMedian": 253,
+    "over50": 59,
+    "longestTask": 0
+   },
+   "flight to aurora": {
+    "fps": 4.5,
+    "p95": 446,
+    "max": 565,
+    "maxMedian": 446,
+    "over50": 20,
+    "longestTask": 0
+   },
+   "aurora book: every page and the demo": {
+    "fps": 4.7,
+    "p95": 258,
+    "max": 449,
+    "maxMedian": 354,
+    "over50": 51,
+    "longestTask": 0
+   },
+   "flight to java-marking-system": {
+    "fps": 4.4,
+    "p95": 398,
+    "max": 544,
+    "maxMedian": 398,
+    "over50": 17,
+    "longestTask": 0
+   },
+   "java-marking-system book: every page and the demo": {
+    "fps": 4.3,
+    "p95": 254,
+    "max": 449,
+    "maxMedian": 307,
+    "over50": 36,
+    "longestTask": 0
+   },
+   "flight to skills": {
+    "fps": 4.5,
+    "p95": 268,
+    "max": 393,
+    "maxMedian": 268,
+    "over50": 20,
+    "longestTask": 0
+   },
+   "flight to contact": {
+    "fps": 5.1,
+    "p95": 202,
+    "max": 334,
+    "maxMedian": 261,
+    "over50": 24,
+    "longestTask": 0
+   },
+   "back to the hero": {
+    "fps": 4.4,
+    "p95": 218,
+    "max": 439,
+    "maxMedian": 385,
+    "over50": 21,
+    "longestTask": 0
+   }
+  }
+ },
+ "webkit · reduced · static": {
+  "runs": 2,
+  "failed": [],
+  "tier": "fallback",
+  "renderer": "Apple GPU",
+  "lcp": 1585,
+  "cls": 0,
+  "inp": null,
+  "firstPaint": null,
+  "sceneArrives": null,
+  "worldWarm": null,
+  "console": 0,
+  "messages": [],
+  "windows": {
+   "scrolling the plain page": {
+    "fps": 44.2,
+    "p95": 31,
+    "max": 202,
+    "maxMedian": 165,
+    "over50": 5,
+    "longestTask": 0
+   }
+  }
+ },
+ "webkit · reduced · visit": {
+  "runs": 2,
+  "failed": [],
+  "tier": "lite",
+  "renderer": "Apple GPU",
+  "lcp": 1618,
+  "cls": 0,
+  "inp": 168,
+  "firstPaint": 1379,
+  "sceneArrives": 4544,
+  "worldWarm": 9290,
+  "console": 0,
+  "messages": [],
+  "windows": {
+   "3D scene arrives": {
+    "fps": 2,
+    "p95": 866,
+    "max": 899,
+    "maxMedian": 866,
+    "over50": 3,
+    "longestTask": 0
+   },
+   "world loads and warms under the hero": {
+    "fps": 3.2,
+    "p95": 634,
+    "max": 651,
+    "maxMedian": 634,
+    "over50": 15,
+    "longestTask": 0
+   },
+   "rest at the hero": {
+    "fps": 5,
+    "p95": 256,
+    "max": 285,
+    "maxMedian": 256,
+    "over50": 11,
+    "longestTask": 0
+   },
+   "cut and flight to stealth": {
+    "fps": 4.1,
+    "p95": 438,
+    "max": 503,
+    "maxMedian": 438,
+    "over50": 10,
+    "longestTask": 0
+   },
+   "stealth book: every page and the demo": {
+    "fps": 6.8,
+    "p95": 190,
+    "max": 252,
+    "maxMedian": 203,
+    "over50": 73,
+    "longestTask": 0
+   },
+   "flight to aurora": {
+    "fps": 5.1,
+    "p95": 253,
+    "max": 276,
+    "maxMedian": 253,
+    "over50": 14,
+    "longestTask": 0
+   },
+   "aurora book: every page and the demo": {
+    "fps": 6.9,
+    "p95": 201,
+    "max": 276,
+    "maxMedian": 233,
+    "over50": 70,
+    "longestTask": 0
+   },
+   "flight to java-marking-system": {
+    "fps": 4.4,
+    "p95": 270,
+    "max": 314,
+    "maxMedian": 270,
+    "over50": 13,
+    "longestTask": 0
+   },
+   "java-marking-system book: every page and the demo": {
+    "fps": 6.6,
+    "p95": 205,
+    "max": 274,
+    "maxMedian": 260,
+    "over50": 49,
+    "longestTask": 0
+   },
+   "flight to skills": {
+    "fps": 5.9,
+    "p95": 202,
+    "max": 203,
+    "maxMedian": 202,
+    "over50": 16,
+    "longestTask": 0
+   },
+   "flight to contact": {
+    "fps": 7,
+    "p95": 219,
+    "max": 251,
+    "maxMedian": 219,
+    "over50": 20,
+    "longestTask": 0
+   },
+   "back to the hero": {
+    "fps": 5.9,
+    "p95": 207,
+    "max": 215,
+    "maxMedian": 207,
+    "over50": 17,
+    "longestTask": 0
+   }
+  }
+ },
+ "webkit · slow · static": {
+  "runs": 2,
+  "failed": [],
+  "tier": "fallback",
+  "renderer": "Apple GPU",
+  "lcp": 4139,
+  "cls": 0,
+  "inp": null,
+  "firstPaint": null,
+  "sceneArrives": null,
+  "worldWarm": null,
+  "console": 0,
+  "messages": [],
+  "windows": {
+   "scrolling the plain page": {
+    "fps": 16.5,
+    "p95": 67,
+    "max": 355,
+    "maxMedian": 159,
+    "over50": 153,
+    "longestTask": 0
+   }
+  }
+ },
+ "webkit · slow · visit": {
+  "runs": 2,
+  "failed": [
+   "locator.click: Timeout 30000ms exceeded.",
+   "locator.click: Timeout 30000ms exceeded."
+  ],
+  "tier": "",
+  "renderer": null,
+  "lcp": null,
+  "cls": null,
+  "inp": null,
+  "firstPaint": null,
+  "sceneArrives": null,
+  "worldWarm": null,
+  "console": 78,
+  "messages": [
+   "error: THREE.GLTFLoader: Couldn't load texture blob:http://127.0.0.1:50388/377f3eb0-80d4-4919-91d3-6aa1baef24bb",
+   "error: THREE.GLTFLoader: Couldn't load texture blob:http://127.0.0.1:50388/2ee6f2c9-3014-4150-beb2-31235f073db1",
+   "error: THREE.GLTFLoader: Couldn't load texture blob:http://127.0.0.1:50388/53d313de-caf9-4851-8397-78acd7549aab",
+   "error: THREE.GLTFLoader: Couldn't load texture blob:http://127.0.0.1:50388/2791f8c0-e782-4e12-bae6-633c13377642",
+   "error: THREE.GLTFLoader: Couldn't load texture blob:http://127.0.0.1:50388/201a26f9-a159-4742-a3b7-ba75148a8f5d",
+   "error: THREE.GLTFLoader: Couldn't load texture blob:http://127.0.0.1:50388/0ce63915-2e74-49bc-ae44-41a1d157cd78",
+   "error: THREE.GLTFLoader: Couldn't load texture blob:http://127.0.0.1:50388/57e651ac-1490-449a-b85f-e5525bf41d1c",
+   "error: THREE.GLTFLoader: Couldn't load texture blob:http://127.0.0.1:50388/07e17abc-234d-4952-8467-13dcd4a9b248",
+   "error: THREE.GLTFLoader: Couldn't load texture blob:http://127.0.0.1:50388/b44eeb17-543a-4e9b-bb8d-d7f1bb49f367",
+   "error: THREE.GLTFLoader: Couldn't load texture blob:http://127.0.0.1:50388/e363caa5-7fa6-4eb2-9305-b2267e804f16",
+   "error: THREE.GLTFLoader: Couldn't load texture blob:http://127.0.0.1:50388/f4ab06c1-9cde-4c1e-a822-b9869ac4a5d4",
+   "error: THREE.GLTFLoader: Couldn't load texture blob:http://127.0.0.1:50388/6fb580b6-6098-4ae0-bad8-eae7dd291a20",
+   "error: THREE.GLTFLoader: Couldn't load texture blob:http://127.0.0.1:50388/b0b1635f-4bbf-42f7-a505-04f9a297dde5",
+   "error: THREE.GLTFLoader: Couldn't load texture blob:http://127.0.0.1:50388/74fe3ee0-ab8b-4d56-9504-13cd6b4b9fe9",
+   "error: THREE.GLTFLoader: Couldn't load texture blob:http://127.0.0.1:50388/b54fa90f-54b0-4dc2-b10a-7b7df4fbca1b",
+   "error: THREE.GLTFLoader: Couldn't load texture blob:http://127.0.0.1:50388/6957aec0-362c-4a08-ab17-81bda69734de",
+   "error: THREE.GLTFLoader: Couldn't load texture blob:http://127.0.0.1:50388/4d89a6f1-b7a2-48e0-a8fe-3284c00af92b",
+   "error: THREE.GLTFLoader: Couldn't load texture blob:http://127.0.0.1:50388/9d6410b3-012c-47cd-80c3-1a6b499505ab",
+   "error: THREE.GLTFLoader: Couldn't load texture blob:http://127.0.0.1:50388/8ff6db66-304f-4f26-9293-f34a5603c2bf",
+   "error: THREE.GLTFLoader: Couldn't load texture blob:http://127.0.0.1:50388/15ff3784-27cd-4826-a4d5-6561db0665c3"
+  ],
+  "windows": {}
  }
 }

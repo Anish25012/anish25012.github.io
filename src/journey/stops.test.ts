@@ -87,6 +87,16 @@ it('starts at the hero with the site header hidden', () => {
   expect(travel).not.toHaveBeenCalled();
 });
 
+it('leaves the hero\'s data-ready to the stage: the stills fade only at the first 3D frame', () => {
+  const { stops } = mount();
+  const hero = element('[data-hero]');
+  expect(hero.hasAttribute('data-ready')).toBe(false);
+  stops.go(1, 'instant');
+  expect(element('#a').hasAttribute('data-ready')).toBe(true);
+  stops.go(0, 'instant');
+  expect(hero.hasAttribute('data-ready')).toBe(false);
+});
+
 it('lights the header link for the section of the current stop', () => {
   const { stops } = mount();
   const current = () => [...document.querySelectorAll('.site-header__nav a')]

@@ -196,7 +196,9 @@ export function mountStops(hero: HTMLElement, host: StopsHost, options: { reduce
     stops.forEach((s, k) => s.el.toggleAttribute('data-current', k === i));
     // Painted from the start of the flight, so it is ready by the time it appears.
     delete stops[i].el.dataset.away;
-    stops[i].el.dataset.ready = '';
+    // (Not the hero: its data-ready is the stage's, set at the first 3D frame, when the
+    // stills fade out over it. Set here, at mount, they faded over an empty canvas.)
+    if (i !== 0) stops[i].el.dataset.ready = '';
     bar?.setCurrent(i);
     if (header) header.toggleAttribute('data-hidden', i === 0);
     // The header's section links light the one this stop belongs to, like the bar.

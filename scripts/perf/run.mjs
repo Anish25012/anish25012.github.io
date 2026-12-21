@@ -8,8 +8,10 @@
 //           the whole path (the cut, every flight, every page of every book), then back home.
 //   static  the plain scrolling page (?quality=static), scrolled top to bottom.
 //   memory  the path walked round and round for --minutes (default 3), sampling the heap.
-// Options: --gpu high (Chromium on the faster graphics card), --url (measure a running site).
+// Options: --gpu high (Chromium on the faster graphics card), --url (measure a running site),
+// --dist <folder> (serve another build, say a copy of the old one), --resume (skip finished runs).
 // Build first (npx astro build). Keep the windows visible and leave the machine alone.
+import { existsSync } from 'node:fs';
 import { mkdir, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import {
@@ -107,12 +109,13 @@ async function visit(page, base, windows) {
 async function scrollPage(page, windows) {
   const from = await mark(page, 'scroll');
   const height = await page.evaluate(() => document.documentElement.scrollHeight - innerHeight);
+  // (Scrolled from the page itself: a mouse wheel hangs in Firefox's touch contexts.)
   for (let y = 0; y < height; y += 300) {
-    await page.mouse.wheel(0, 300);
-    await sleep(120);
+    await page.evaluate(() => window.scrollBy({ top: 300, behavior: 'smooth' }));
+    await sleep(160);
   }
   await sleep(800);
-  await page.keyboard.press('Home');
+  await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'smooth' }));
   await sleep(800);
   windows.push(['scrolling the plain page', from, await mark(page, 'scroll:end')]);
   return state(page);
@@ -203,7 +206,7 @@ function summarise(perf, windows, scenario) {
 }
 
 await mkdir(join(RESULTS, label), { recursive: true });
-const server = args.url ? null : await serve();
+const server = args.url ? null : await serve(0, typeof args.dist === 'string' ? args.dist : undefined);
 const base = typeof args.url === 'string' ? args.url.replace(/\/$/, '') : server.url;
 let failures = 0;
 
@@ -215,6 +218,8 @@ for (const engine of engines) {
       if (scenario === 'memory' && profile !== 'desktop') continue;
       for (let run = 1; run <= (scenario === 'memory' ? 1 : runs); run++) {
         const name = `${engine}-${profile}-${scenario}-${run}`;
+        // --resume: keep the runs already written under this label.
+        if (args.resume && existsSync(join(RESULTS, label, `${name}.json`))) continue;
         const started = Date.now();
         const { context, page, cdp, log } = await openPage(browser, engine, profile);
         const windows = [];
