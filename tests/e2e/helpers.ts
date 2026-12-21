@@ -1,0 +1,70 @@
+import { expect, test, type Locator, type Page } from '@playwright/test';
+
+export const stops = ['stealth', 'aurora', 'java-marking-system', 'skills', 'contact'];
+export const cvs = ['Data analyst CV', 'Developer CV'];
+
+export async function loaded(page: Page) {
+  // The tier is chosen before the dynamic imports. Wait for the first frame or
+  // a definite fallback, so a slow scene never turns into a skipped test.
+  await page.locator('[data-hero]:is([data-ready], [data-tier="fallback"])').waitFor({ state: 'attached' });
+  await page.evaluate(async () => { await document.fonts.ready; });
+}
+
+export async function journey(page: Page, path = '/') {
+  await page.goto(path);
+  await loaded(page);
+  test.skip(!await page.locator('html[data-stops]').count(),
+    'Chrome selected the scrolling fallback. The WebGL journey requires html[data-stops].');
+}
+
+export async function arrived(page: Page, id: string) {
+  // The hash changes at departure. Check the destination itself as well.
+  await expect(page).toHaveURL(url => url.hash === (id === 'top' ? '' : `#${id}`));
+  const html = page.locator('html');
+  await expect(html).toHaveAttribute('data-stop', id);
+  await expect(html).toHaveAttribute('data-stage', id === 'top' ? 'hero' : 'world');
+  const bar = page.locator('[data-stop-bar]');
+  await expect(bar).toBeInViewport();
+  const current = bar.locator('[aria-current="step"]');
+  if (id === 'top') {
+    await expect(current).toHaveCount(0);
+    await expect(page.getByRole('heading', { level: 1 })).toBeInViewport();
+  } else {
+    await expect(current).toHaveAttribute('href', `#${id}`);
+    await expect(page.locator('[data-stop][data-shown]')).toHaveAttribute('id', id);
+    await expect(page.locator(`#${id}`)).toHaveCSS('opacity', '1');
+  }
+}
+
+export async function noOverflow(page: Page) {
+  // Mobile Chrome can expand innerWidth to fit overflowing content.
+  const width = await page.locator('html').evaluate(el => el.scrollWidth - el.clientWidth);
+  expect(width, 'Horizontal overflow in CSS pixels').toBeLessThanOrEqual(0);
+}
+
+export async function tapTargets(scope: Locator) {
+  const small = await scope.locator('a[href]:visible, button:visible').evaluateAll(elements =>
+    elements.map(el => {
+      const { width, height } = el.getBoundingClientRect();
+      return { name: el.getAttribute('aria-label') ?? el.textContent?.trim(), width, height };
+    }).filter(({ width, height }) => width < 44 || height < 44),
+  );
+  expect(small, `Small targets in ${scope}`).toEqual([]);
+}
+
+// Playwright's touchscreen supports taps. Send a single real touch sequence
+// through Chrome for swipes, including pointer capture on the book corners.
+export async function swipe(page: Page, x: number, y: number, dx: number, dy: number) {
+  const client = await page.context().newCDPSession(page);
+  try {
+    await client.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y }] });
+    for (const progress of [0.5, 1]) {
+      await client.send('Input.dispatchTouchEvent', {
+        type: 'touchMove', touchPoints: [{ x: x + dx * progress, y: y + dy * progress }],
+      });
+    }
+    await client.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+  } finally {
+    await client.detach();
+  }
+}

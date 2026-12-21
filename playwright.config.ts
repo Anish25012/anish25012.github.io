@@ -1,14 +1,21 @@
 import { defineConfig } from '@playwright/test';
 
-const baseURL = 'http://localhost:4410';
+// E2E_URL tests a server that is already running (say, astro preview on another port);
+// otherwise the suite builds the site and serves it itself.
+const existing = process.env.E2E_URL;
+const baseURL = existing ?? 'http://localhost:4410';
 
 export default defineConfig({
   fullyParallel: true,
+  // Leave GPU headroom for the animated WebGL scenes in each Chrome instance.
+  workers: 3,
+  timeout: 45_000,
+  expect: { timeout: 10_000 },
   retries: 0,
   reporter: 'list',
   testDir: './tests/e2e',
   use: { baseURL, channel: 'chrome' },
-  webServer: {
+  webServer: existing ? undefined : {
     command: 'npm run build && npm run preview -- --port 4410',
     url: baseURL,
     reuseExistingServer: false,

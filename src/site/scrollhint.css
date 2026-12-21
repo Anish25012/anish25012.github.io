@@ -53,6 +53,13 @@ html[data-stop]:not([data-stop='top']) .scroll-hint {
   transition: opacity 180ms, visibility 0s 180ms;
 }
 
+/* Phones: above the Dawn and Night buttons, never over them. */
+@media (max-width: 700px) {
+  .scroll-hint {
+    bottom: calc(10.5rem + env(safe-area-inset-bottom));
+  }
+}
+
 @keyframes hint-appear {
   from { opacity: 0; }
   to { opacity: 1; }

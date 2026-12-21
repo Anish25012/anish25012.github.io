@@ -192,3 +192,9 @@ html[data-stops] .chapter::before {
 html:not([data-stops]) body {
   overflow-x: clip;
 }
+
+/* (body's clip passes to the viewport, which still counts the width: the titles' soft
+   shade spills past the sides, so each section clips its own.) */
+html:not([data-stops]) :is(.section, .place) {
+  overflow-x: clip;
+}

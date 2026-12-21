@@ -1,26 +1,31 @@
 import { expect, test } from '@playwright/test';
+import { loaded } from './helpers';
 
-test('fallback loads the stills without requesting the Three.js scene', async ({ page }) => {
-  const scenes: string[] = [];
-  page.on('request', request => {
-    if (request.url().includes('scene')) scenes.push(request.url());
-  });
-  await page.goto('/?tier=fallback');
-  await expect(page.locator('[data-hero]')).toHaveAttribute('data-tier', 'fallback');
-  await expect(page.locator('[data-hero-fallback]')).toBeVisible();
-  expect(scenes).toEqual([]);
-});
+for (const path of ['/', '/?tier=fallback']) {
+  test(`${path} loads without console errors or uncaught exceptions`, async ({ page }) => {
+    const errors: string[] = [];
+    const sceneScripts: string[] = [];
+    page.on('pageerror', error => errors.push(error.message));
+    page.on('console', message => {
+      if (message.type() !== 'error') return;
+      const url = message.location().url;
+      if (/\/favicon\.(ico|svg)(\?|$)/.test(url) && /\b404\b/.test(message.text())) return;
+      errors.push(`${url} ${message.text()}`);
+    });
+    page.on('request', request => {
+      if (/\/(scene|world)[.-].*\.js$/.test(new URL(request.url()).pathname)) sceneScripts.push(request.url());
+    });
 
-test('loading the page produces no console errors or uncaught exceptions', async ({ page }) => {
-  const errors: string[] = [];
-  page.on('pageerror', error => errors.push(error.message));
-  page.on('console', message => {
-    if (message.type() !== 'error') return;
-    const url = message.location().url;
-    if (/\/favicon\.ico(?:\?|$)/.test(url) && message.text().includes('Failed to load resource')) return;
-    errors.push(`${url} ${message.text()}`);
+    await page.goto(path);
+    await loaded(page);
+    if (path === '/?tier=fallback') {
+      await expect(page.locator('[data-hero]')).toHaveAttribute('data-tier', 'fallback');
+      await expect(page.locator('[data-hero-fallback]')).toBeVisible();
+      const widths = await page.locator('[data-hero-fallback] img').evaluateAll(images =>
+        images.map(image => (image as HTMLImageElement).naturalWidth));
+      expect(widths.filter(width => width > 0)).toHaveLength(2);
+      expect(sceneScripts).toEqual([]);
+    }
+    expect(errors).toEqual([]);
   });
-  await page.goto('/?tier=fallback');
-  await page.evaluate(async () => { await document.fonts.ready; });
-  expect(errors).toEqual([]);
-});
+}
