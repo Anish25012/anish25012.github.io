@@ -257,9 +257,3 @@ html[data-stage] .chapter__line {
   font-weight: 600;
 }
 
-/* Large screens: a broader scroll, so its painting and text keep their size. */
-@media (min-width: 1600px) {
-  html[data-stage] .kakemono {
-    --kakemono-w: min(46rem, 34vw);
-  }
-}
