@@ -119,6 +119,8 @@ export interface Pool {
   r: number;
   /** The stroke progress (0..1 over the whole writing) at which it appears. */
   at: number;
+  /** A fleck thrown clear of the stroke (drawn as a plain drop of gold, unshaded). */
+  fleck?: boolean;
 }
 
 export function poolsFor(strokes: BrushStroke[], timeline: StrokeTiming[], seed: number): Pool[] {
@@ -151,6 +153,7 @@ export function poolsFor(strokes: BrushStroke[], timeline: StrokeTiming[], seed:
           y: last.y + Math.sin(angle) * distance,
           r: Math.max(1, last.r * (0.28 + random() * 0.2)),
           at: end,
+          fleck: true,
         });
       }
     }
@@ -202,8 +205,10 @@ export function createWriter(
   const paths = strokes.map((stroke, i) => measure(stroke, timeline[i]));
   const pools = poolsFor(strokes, timeline, seed);
   const full = quality === 'full';
-  // Thickness of the light and shade along the strokes' edges, in canvas px.
-  const lip = Math.max(1, Math.round(height / 150));
+  // Thickness of the light and shade along the strokes' edges, in canvas px: a fraction
+  // of a typical stroke's half-width, so thin writing (phones) isn't all edge.
+  const radii = strokes.flatMap((s) => s.points.map((p) => p.r)).sort((a, b) => a - b);
+  const lip = Math.max(1, Math.round((radii[radii.length >> 1] ?? 4) * 0.3));
 
   function scratch(w = width, h = height): Ctx2D {
     // The canvas union loses the overload for the literal '2d' context.
@@ -211,6 +216,7 @@ export function createWriter(
   }
   const mask = scratch();
   const puddles = scratch();
+  const specks = scratch();
   const shape = scratch();
   const tint = scratch();
   let previous = 0;
@@ -228,9 +234,11 @@ export function createWriter(
   }
 
   function pool(from: number, to: number) {
-    puddles.beginPath();
-    for (const p of pools) if (p.at > from && p.at <= to) disc(puddles, p.x, p.y, p.r);
-    puddles.fill();
+    for (const [layer, flecks] of [[puddles, false], [specks, true]] as const) {
+      layer.beginPath();
+      for (const p of pools) if (p.at > from && p.at <= to && !!p.fleck === flecks) disc(layer, p.x, p.y, p.r);
+      layer.fill();
+    }
   }
 
   function reveal(progress: number) {
@@ -238,6 +246,7 @@ export function createWriter(
     if (progress < previous) {
       mask.clearRect(0, 0, width, height);
       puddles.clearRect(0, 0, width, height);
+      specks.clearRect(0, 0, width, height);
       previous = 0;
     }
     if (progress === 1) mask.fillRect(0, 0, width, height);
@@ -259,10 +268,10 @@ export function createWriter(
     shape.drawImage(puddles.canvas, 0, 0);
   }
 
-  /** The silhouette in one colour, shifted, with (if `cut`) a copy shifted by `cut` taken out: an edge. */
-  function tinted(colour: string, cut = 0): Ctx2D {
+  /** The silhouette in one colour, with (if `cut`) a copy shifted down by `cut` taken out: an edge. */
+  function tinted(colour: string, cut = 0, source: Ctx2D = shape): Ctx2D {
     tint.globalCompositeOperation = 'copy';
-    tint.drawImage(shape.canvas, 0, 0);
+    tint.drawImage(source.canvas, 0, 0);
     tint.globalCompositeOperation = 'source-in';
     tint.fillStyle = colour;
     tint.fillRect(0, 0, width, height);
@@ -413,9 +422,9 @@ export function createWriter(
     ctx.fillStyle = halo;
     ctx.fillRect(at.x - r * 3.2, at.y - r * 3.2, r * 6.4, r * 6.4);
     ctx.globalAlpha = 1;
-    ctx.fillStyle = look.deep ?? look.ink;
+    ctx.fillStyle = look.ink;
     ctx.beginPath();
-    disc(ctx, at.x, at.y + r * 0.18, r);
+    disc(ctx, at.x, at.y + r * 0.15, r);
     ctx.fill();
     ctx.fillStyle = look.wet;
     ctx.beginPath();
@@ -453,6 +462,9 @@ export function createWriter(
     ctx.globalAlpha = 0.6;
     ctx.drawImage(tinted(look.deep ?? look.ink).canvas, 0, lip * 1.5);
     ctx.globalAlpha = 1;
+    // The flecks: plain drops of gold, glossy while wet.
+    ctx.globalCompositeOperation = 'source-over';
+    ctx.drawImage(tinted(wet > 0.5 ? look.wet : look.ink, 0, specks).canvas, 0, 0);
     if (brush && wet > 0) bead(ctx, brush, brush.along, look);
     ctx.globalCompositeOperation = 'source-over';
   }

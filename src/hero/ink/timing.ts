@@ -7,7 +7,7 @@
  * then a brush paints the name and its katakana in liquid gold (name, kana), the gold
  * dries to a matte finish (dry), and a bright shine sweeps left to right across it
  * (reveal): the serif name appears right behind the light. The canvas stays up until the
- * reveal has finished and its effects have faded after settle.
+ * reveal has finished and its effects have faded after settle (600 ms): done by 4.5 s.
  */
 export const FULL = {
   drop: 0,

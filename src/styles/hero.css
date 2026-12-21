@@ -696,6 +696,12 @@ html[data-ink-shown] .stop-bar {
     display: none;
   }
 
+  /* The katakana row is in the flow above the title here: keep the sheen on the title. */
+  .hero__sheen {
+    top: auto;
+    bottom: 0;
+  }
+
   .hero__name {
     font-size: clamp(2.6rem, 13vw, 6rem);
     /* (A right margin the width of the katakana, so the two are centred together.) */

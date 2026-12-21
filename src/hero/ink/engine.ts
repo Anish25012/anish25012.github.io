@@ -296,7 +296,7 @@ export function createEngine(setup: EngineSetup, canvases: EngineCanvases, makeC
       if (!dried) return true;
       if (finishedAt === null && now >= T.settle) {
         finishedAt = now;
-        fx.fadeAll(now, full ? 900 : 500);
+        fx.fadeAll(now, full ? 600 : 500);
       }
       // The canvas holds the gold right of the wipe's edge until the reveal is over.
       const busy = fx.busy(now) || (!skipped && now < T.reveal[1] + 40);
