@@ -169,6 +169,13 @@ Anish asked for: (1) subset the Japanese font; (2) fix the earlier open items (s
 - Contact: email, LinkedIn and GitHub are set.
 - He approved taking over the existing `anish25012.github.io` repo. Its Google Search Console file is now `public/google0488e589882fc8fe.html`. `/stealth/` (project page + privacy policy) is served by the stealth repo's own Pages, not this one, and the Stealth walkthrough links to it.
 
+### In progress (2026-12-21): the ink animation for the name (branch claude/ink)
+- Anish approved: lettering B, Yuji Boku (OFL; source TTF in assets-src/fonts/, not committed; subset by scripts/subset-fonts.mjs); katakana アニーシュ・ジョーシー (Hindi anīsh joshī), grouped by sound in src/hero/ink/name.ts.
+- Sequence (~3.5 s, first visit): ink drop into the lake + bloom (0.6 s) -> splash + one giant brush sweep (0.5 s) -> the name written stroke by stroke with the katakana beside it, flecks and petals (1.5 s) -> dries, gold sheen, 灯 seal thuds (0.5 s) -> tagline and "Scroll to begin". Quick (~1 s: sweep reveals, sheen, seal) on return visits and back at the hero. Scroll/key = jump to the finished name. Reduced motion: a fade. Lite effects on phones/weak devices. Day: black ink; night: lantern-lit ink, warmer gold. Katakana hover/tap: sound in small letters + matching letters of the name glow; screen readers hear the name.
+- Design: the animation draws into OffscreenCanvases in a Web Worker (the first-load main thread has 0.2-0.6 s stalls), main-thread fallback; seal/tagline/hint are WAAPI animations; the finished name is real h1 text in Yuji Boku (day/night copies clipped at the seam), drawn identically on the canvas so the hand-off is invisible; cut.ts must re-clone the name when it opens.
+- Split: Codex A (worktree ../portfolio-wt/ink-writer): src/hero/ink/strokes.ts + writer.ts (glyph mask -> ordered brush strokes; stroke-by-stroke writing renderer). Codex B (worktree ../portfolio-wt/ink-fx): src/hero/ink/fx.ts (drop, bloom, splash, sweep, flecks, petals). Claude: shared types (src/hero/ink/types.ts, name.ts), timeline/worker/host, markup/CSS, kana hover, cut/stage integration, font subset, CREDITS.
+- Do not push until Anish has seen it.
+
 ### Ready to push, awaiting Anish (2026-12-21): live-site lag and the missing cut (branch claude/live-fix)
 - Report: on the live site the first scroll was laggy and the samurai cut didn't play; it landed at Stealth.
 - Causes (same on live and a local build under the same network; over a real connection the 3D appears ~4-5 s after the stills, so first scrolls often came before the world was ready):
