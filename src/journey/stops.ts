@@ -103,6 +103,8 @@ export function mountStops(hero: HTMLElement, host: StopsHost, options: { reduce
     s.petals?.reset();
     s.book?.setOpen(0);
     s.arriveEls.forEach((e) => setArrive(e, 0));
+    // Out of sight: its pictures aren't painted and its animations wait (stops.css).
+    s.el.dataset.away = '';
   }
 
   let index = 0;
@@ -140,6 +142,7 @@ export function mountStops(hero: HTMLElement, host: StopsHost, options: { reduce
     window.setTimeout(() => {
       if (s.el.hasAttribute('data-shown') || s.arrivedAt !== left) return;
       s.arrivedAt = null;
+      s.el.dataset.away = '';
       s.petals?.reset();
       s.book?.setOpen(0);
       s.arriveEls.forEach((e) => setArrive(e, 0));
@@ -148,6 +151,8 @@ export function mountStops(hero: HTMLElement, host: StopsHost, options: { reduce
 
   function mark(i: number) {
     stops.forEach((s, k) => s.el.toggleAttribute('data-current', k === i));
+    // Painted from the start of the flight, so it is ready by the time it appears.
+    delete stops[i].el.dataset.away;
     bar?.setCurrent(i);
     if (header) header.toggleAttribute('data-hidden', i === 0);
     // The header's section links light the one this stop belongs to, like the bar.

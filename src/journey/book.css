@@ -333,6 +333,16 @@ html[data-stops] [data-book-prev] { left: 0; right: auto; }
   background: #fff1d0;
   mask: url('/brush/wash.svg') center / 100% 100% no-repeat;
 }
+.book__arrow::after {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: -12% -18%;
+  background: radial-gradient(closest-side, rgb(var(--site-glow) / 70%), transparent);
+  opacity: 0;
+  pointer-events: none;
+}
+.book__arrow:disabled::after { display: none; }
 .book__arrow svg { position: relative; width: 56%; max-height: 2.75rem; }
 [data-book-prev] svg { transform: scaleX(-1); }
 html[data-stops] .book__arrow:disabled { opacity: calc(0.42 * var(--reveal)); cursor: default; }
@@ -400,8 +410,9 @@ html[data-stops] .book__count {
 @keyframes book-type {
   from { opacity: 0; transform: translateY(6px); }
 }
+/* (A glow layer fading in and out: an animated filter would repaint every frame.) */
 @keyframes book-light {
-  to { filter: drop-shadow(0 0 13px rgb(var(--site-glow) / 95%)); }
+  to { opacity: 1; }
 }
 @keyframes book-fade { from { opacity: 0; } }
 
@@ -415,7 +426,7 @@ html[data-stops] .book__count {
   html[data-stops] .book[data-open] [data-active] .book__text {
     animation: book-type 260ms 380ms ease-out backwards;
   }
-  .book__arrow:enabled { animation: book-light 2.3s ease-in-out infinite alternate; }
+  .book__arrow:enabled::after { animation: book-light 2.3s ease-in-out infinite alternate; }
   .book__corner::after { transition: transform 220ms ease-out; }
   .book__corner:hover::after { transform: scale(1); }
 }

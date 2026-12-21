@@ -188,6 +188,15 @@ html[data-stops] .chapter::before {
   will-change: opacity;
 }
 
+/* A stop out of sight (faded out, and not the one being flown to) paints none of its
+   pictures and runs none of its animations. Otherwise every frame at another stop pays
+   for their paint: the animated paintings repaint, and each repaint re-layerizes the
+   whole page, hidden books included. Its text and controls stay, so Tab still reaches
+   it (and flies there). */
+html[data-stops] [data-stop][data-away] :is(*, *::before, *::after) {
+  animation: none !important;
+}
+
 /* The plain scrolling page: the hero name's wide glow must not make it scroll sideways. */
 html:not([data-stops]) body {
   overflow-x: clip;
