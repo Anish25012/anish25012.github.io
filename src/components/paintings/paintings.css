@@ -421,3 +421,14 @@ html[data-theme='night'] .painting--stealth {
     display: none;
   }
 }
+
+/* Before the journey starts, and on the plain scrolling page, every book's painting is in
+   the page at once: some 7,000 SVG nodes, laid out several times while the page loads
+   (about a second each time on a slow phone) although all of them are below the fold.
+   The browser may skip the ones that are off screen. A skipped picture has no shape of
+   its own, so it is given the one every painting is drawn in (420 by 560): the page is
+   laid out exactly as before, and nothing moves when a painting is drawn. */
+html:not([data-stops]) .painting > svg {
+  content-visibility: auto;
+  aspect-ratio: 420 / 560;
+}
