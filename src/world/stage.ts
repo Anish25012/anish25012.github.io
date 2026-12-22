@@ -453,8 +453,15 @@ export function runStage(options: StageOptions): void {
       wantSnapshot = true;
       // The world loads once the hero is showing, so it never delays the first frame.
       const idle = (window as { requestIdleCallback?: (cb: () => void, o?: { timeout: number }) => void }).requestIdleCallback;
-      if (idle) idle(() => loadWorld(), { timeout: 1500 });
-      else setTimeout(loadWorld, 300);
+      const start = () => {
+        if (idle) idle(() => loadWorld(), { timeout: 1500 });
+        else setTimeout(loadWorld, 300);
+      };
+      // On the lighter tier the stills are still fading out over the live scene (900 ms,
+      // hero.css): the world's loading stalls a weak card, so it waits for the fade.
+      const tier = getTier();
+      if (tier !== 'fallback' && TIER_SETTINGS[tier].afterInk && !motion.matches) setTimeout(start, 950);
+      else start();
     } else if (!worldReady || warmStep !== null || waiters.length || state === 'opening' || state === 'closing') {
       // Loading, warming up or the cinematic: not the frames to judge the device by. (It
       // starts again with its own settling time once they're over.)

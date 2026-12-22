@@ -209,27 +209,12 @@ export async function createHeroScene(
 
   const [crops, dayTex, nightTex, dayEnv, nightEnv, rock, grass, tree, pier, lantern, rocks, shrub, crag] = await assets;
   mark('assets loaded');
-  // On the lighter tier the graphics card's heavy work (environment maps, shaders, the
-  // first frame's textures) waits for the ink show: see TierSettings.afterInk.
-  if (settings.afterInk) await inkSettled();
-  mark('ink settled');
   const scene = new Scene();
   const camera = new PerspectiveCamera(LAYOUT.camera.fov, 1, 0.5, 4000);
   camera.position.copy(LAYOUT.camera.position);
   camera.lookAt(LAYOUT.camera.target);
 
-  // Image-based light: dawn for day, the night sky for night, blended per pixel.
-  const pmrem = new PMREMGenerator(renderer);
-  dayEnv.mapping = nightEnv.mapping = EquirectangularReflectionMapping;
-  const dayPm = pmrem.fromEquirectangular(dayEnv).texture;
-  const nightPm = pmrem.fromEquirectangular(nightEnv).texture;
-  dayEnv.dispose();
-  nightEnv.dispose();
-  pmrem.dispose();
-  scene.environment = dayPm;
-  scene.environmentIntensity = 0.55;
   const night = createNightEnvironment();
-  night.map.value = nightPm;
   night.intensity.value = 0.12;
 
   // Sky, sun and moon. The sun's light is raised a little above the sun in the
@@ -392,6 +377,27 @@ export async function createHeroScene(
     shared.uResolution.value.copy(px);
     water.setSize(px.x, px.y, current.reflectionScale);
   }
+
+  // Everything above only builds objects in memory. From here on the graphics card works
+  // hard (environment maps, shaders, the first frame's textures), which makes the ink show
+  // stutter on a weak card: the lighter tier waits for the show to end first, and lets its
+  // last frame reach the screen (see TierSettings.afterInk).
+  if (settings.afterInk) {
+    await inkSettled();
+    await new Promise<void>((done) => requestAnimationFrame(() => setTimeout(done, 0)));
+  }
+  mark('ink settled');
+  // Image-based light: dawn for day, the night sky for night, blended per pixel.
+  const pmrem = new PMREMGenerator(renderer);
+  dayEnv.mapping = nightEnv.mapping = EquirectangularReflectionMapping;
+  const dayPm = pmrem.fromEquirectangular(dayEnv).texture;
+  const nightPm = pmrem.fromEquirectangular(nightEnv).texture;
+  dayEnv.dispose();
+  nightEnv.dispose();
+  pmrem.dispose();
+  scene.environment = dayPm;
+  scene.environmentIntensity = 0.55;
+  night.map.value = nightPm;
 
   applySettings(settings);
   // Compile every shader now, so the first seconds on screen don't stutter.
