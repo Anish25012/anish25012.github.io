@@ -22,6 +22,19 @@
 7. Baseline reports: `scripts/perf/reports/baseline.{md,json}`. Lighthouse (median of 3): original build site mobile 36 / desktop 38, plain page 56 / 80; branch (label `after1`, before the page-turn work) site mobile 39 / desktop 79, plain page 54 / 84. Memory over 3 minutes of laps: heap 19.3 to 20.4 MB, node count flat.
 8. Suite on the branch: astro check, tsc, vitest (329), Playwright 46 of 46 (run before the page-turn merge; re-run after it).
 
+9. Anish's review (2026-12-22): he APPROVED the lighter tier at 60 per cent and the 3D arriving after the name. Fixes from his review, all on the branch:
+   - Stealth's status tag no longer carries a version number (`src/data/projects.ts`: "In use · released"; the latest release was v0.3.4 and the tag said v0.1.0).
+   - Ghost of the Stealth page over the hero sky: it is the stop warm-up (`warmStop` in `stops.ts`), on the live site too; its opacity went from 2 per cent to 0.0039 (under one step of an 8-bit screen) in `src/styles/stops.css`.
+   - Night glow cut off right of "Joshi": on the live site too. `settle()` in `src/hero/ink/sequence.ts` waited on the `finished` promise of an animation it had just cancelled (a new promise that never settles), so no part was ever released and the wipe's last clip-path stayed on `.hero__set`. It now waits only on the parts still running.
+   - Java book's right page without text in one screenshot: screenshot timing (the full tier is very slow on the Intel card and the page was caught mid-arrival). Not a blank page.
+   - Checks: `tests/e2e/polish.spec.ts` (warm-up opacity, no clip-path or leftover animations on the name after the show, every book's first page fully shown, day and night).
+10. Loading (`src/components/paintings/paintings.css`): `content-visibility: auto` plus the paintings' own 420/560 aspect ratio on each painting's SVG while `html` has no `data-stops` (the plain page, and the seconds before the journey mounts). On a 4x-throttled phone: first paint 2.2 s to 1.0 s, the page's script starts at 2.6 s instead of 5.6 s, ink show done at 8.7 s instead of 11.8 s. The page height is unchanged, but it is NOT pixel-identical on the plain page: one device pixel along the bottom and right edge of each painting shows paper instead of picture (paint containment snaps the clip). Needs Anish's yes; the alternative is to limit it to the seconds before the journey starts.
+
+### Waiting for Anish
+- Yes or no on item 10's one-pixel edge on the plain page.
+- A scrollbar shows on the right page of the Java book's first spread at 1440x900 (its text is 59 px taller than the page; on the live site too). Fixing it changes the look (smaller text or tighter spacing), so it is his call.
+- Push to `sync/wip`, and merge to `main`: nothing without his yes.
+
 ### In progress
 - Final numbers with nothing else on the graphics card: `run.mjs --label final` (branch) and `--label base2 --dist perf-results/dist-baseline` (original build, same harness), Chromium, profiles desktop, cpu4, mobile, slow, reduced, scenarios visit and static, 2 runs. Add `--resume` to continue a stopped run. Then `report.mjs --label final --against base2`.
 - For Anish to look at: `perf-results/look/clips/before-vs-after.webm` and `perf-results/look/shots/pair-*.jpg` (on this laptop the site settles at 60 per cent: `pair-full-vs-lite60-*`).
@@ -30,7 +43,6 @@
 1. Loading speed on mobile: Lighthouse LCP 43.6 s and TBT 7 s under its throttling. The largest paint is the hero title, which only shows when the ink show ends, and at 4x CPU the show starts 4-5 s after first paint (stills cover the whole viewport, and Chrome does not count full-viewport images for LCP). Page weight 8.7 MB. Next: trace the load at 4x up to the ink start (script parse, the ~340 ms `import().then` with ~150 ms forced layout in the index script, glyph rendering, `whenSmooth`).
 2. 4x CPU throttle: flights 5-13 fps and the first frame of the 3D 1.3-1.6 s; a first-turn WebGL texture upload of ~120 ms unthrottled (`texSubImage2D`, seen once in a profile; which texture is unknown).
 3. WebKit desktop: the visit stopped at a book's "Next page" click (30 s timeout); re-run WebKit after the harness fix (blob routes in `lib.mjs`).
-4. A faint ghost of the Stealth book's text over the hero sky in one lite screenshot (`perf-results/look/shots/lite-day-top.png`): check whether the stop-warming draw can be seen.
 5. Colour contrast: Lighthouse flagged it on the original build's site page (not on the branch's run, probably a matter of when it looked). Codex could not open a browser; the failing elements are still to be listed.
 6. Six cube-map "lazy initialization" warnings in Firefox come from three's PMREMGenerator (Codex's finding; to confirm).
 7. Scratch scripts in `perf-results/` (git-ignored): `turntrace.mjs`, `turnprof.mjs`, `turncost.mjs`, `nodes.mjs`, `inkgap.mjs`. Worth moving `turncost.mjs` into `scripts/perf/` as the page-turn regression check.
