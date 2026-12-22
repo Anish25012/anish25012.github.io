@@ -30,9 +30,10 @@
    - Checks: `tests/e2e/polish.spec.ts` (warm-up opacity, no clip-path or leftover animations on the name after the show, every book's first page fully shown, day and night).
 10. Loading (`src/components/paintings/paintings.css`): `content-visibility: auto` plus the paintings' own 420/560 aspect ratio on each painting's SVG while `html` has no `data-stops` (the plain page, and the seconds before the journey mounts). On a 4x-throttled phone: first paint 2.2 s to 1.0 s, the page's script starts at 2.6 s instead of 5.6 s, ink show done at 8.7 s instead of 11.8 s. The page height is unchanged, but it is NOT pixel-identical on the plain page: one device pixel along the bottom and right edge of each painting shows paper instead of picture (paint containment snaps the clip). Needs Anish's yes; the alternative is to limit it to the seconds before the journey starts.
 
+11. Anish said yes to item 10's one-pixel edge (the loading change stays everywhere) and asked for the Java book's scrollbar to be fixed. `fitPage` in `src/journey/book.ts` plus the `[data-fit]` rules in `book.css`: a page whose text is taller than the page is tightened a level at a time (1 and 2 spacing, 3 and 4 type at 94 and 88 per cent, 5 on the smallest phones only: no ornament and a slightly shorter picture). Pages that fit are untouched. Fitted as the cover lifts, when a neighbour is prepared, at a turn if not yet done, and again after a resize or when the fonts arrive. Checks: `tests/e2e/polish.spec.ts` ("no page of the book needs a scrollbar", 1366x768, 1440x900, 1536x864, 1920x1080, 390x844, 412x915, 360x740) and unit tests in `book.test.ts`. Before/after picture: `perf-results/look/java-scrollbar-before-after.jpg`.
+12. Page turns on slow machines: the idle preparation never ran while the processor was busy (plain `requestIdleCallback`); it now has a 600 ms limit and prepares one neighbour per step. `scripts/perf/turncost.mjs` takes `--cpu 4` and also prints the longest frame gap during a turn.
+
 ### Waiting for Anish
-- Yes or no on item 10's one-pixel edge on the plain page.
-- A scrollbar shows on the right page of the Java book's first spread at 1440x900 (its text is 59 px taller than the page; on the live site too). Fixing it changes the look (smaller text or tighter spacing), so it is his call.
 - Push to `sync/wip`, and merge to `main`: nothing without his yes.
 
 ### In progress
