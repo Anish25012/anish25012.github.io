@@ -1,27 +1,40 @@
 # Handoff
 
-## Start here (2026-12-21, evening): round 9, smoother and faster everywhere
-- Branch `claude/perf-polish` (from `sync/wip`). Nothing pushed, nothing merged to `main`. `main` and the live site are unchanged: the gold ink painting and the link previews.
-- Anish's brief: make the site smoother, faster and bug-free on any machine and polish the look, without changing the design. Measure first with repeatable scripts in `scripts/perf/`; targets: no frame over 50 ms in animations at 4x CPU throttle, steady 60 fps on a normal desktop, on throttled mobile LCP < 2.5 s, CLS < 0.1, INP < 200 ms, zero console errors or warnings, nothing broken with reduced motion or small screens. Every fix needs a test or perf check. Visual changes need before/after pictures and Anish's yes before merging; performance-only fixes must look pixel-identical. Ask before any push; no merge to `main` or deploy without his go-ahead. Finish with a before/after table, bugs fixed, visual changes, what couldn't be fixed, and who did what.
-- Laptop used for measuring: i5-9300H, 16 GB, Intel UHD 630 + RTX 2060, 1920x1080 at 144 Hz. Chrome draws on the Intel card by default, so the site picks the lite tier here (the desktop's RTX 3070 Ti gets full). Numbers are not comparable with the desktop's in the history.
+## Start here (2026-12-22): round 9, smoother and faster everywhere
+- Branch `claude/perf-polish` (from `sync/wip`). Nothing pushed, nothing merged to `main`. `main` and the live site are unchanged.
+- Anish's brief: make the site smoother, faster and bug-free on any machine and polish the look, without changing the design. Targets: no frame over 50 ms in animations at 4x CPU throttle, steady 60 fps on a normal desktop, throttled mobile LCP under 2.5 s, CLS under 0.1, INP under 200 ms, no console messages, nothing broken with reduced motion or on small screens. Every visible change needs before/after pictures and Anish's yes before it is merged.
+- Anish's priority (2026-12-21): weak graphics such as this laptop's Intel card. Target 60 fps there and at least a steady 45 fps on the weakest settings, by adapting automatically from measured frame times; strong machines keep the full look. He wants side-by-side pictures of the lighter tier against the full look before merging.
+- Laptop used for measuring: i5-9300H, 16 GB, Intel UHD 630 + RTX 2060, 1920x1080 at 144 Hz. Chrome draws on the Intel card, so the site picks the lite tier here. On a 144 Hz screen frames land at 48 or 72 fps, never exactly 60. Numbers are not comparable with the desktop's (RTX 3070 Ti, full tier).
 
-### Done so far
-- `scripts/perf/lib.mjs` (static gzip server for `dist/`, headed browser launch, in-page probe, profiles desktop / cpu4 / cpu6 / mobile / slow / reduced, statistics), `run.mjs` (scenarios `visit`, `static`, `memory`; one JSON per run in `perf-results/<label>/`, not committed), `report.mjs` (summary and before/after tables in `scripts/perf/reports/`), `lighthouse.mjs` (mobile and desktop presets, headed). Usage is in each file's header. Build first: `npx astro build`.
-- Playwright's Chromium, Firefox and WebKit are installed on the laptop; `lighthouse` added as a dev dependency.
+### Measuring (all in `scripts/perf/`, results in git-ignored `perf-results/<label>/`)
+- `run.mjs --label X [--engines chromium,firefox,webkit] [--profiles desktop,cpu4,cpu6,mobile,slow,reduced] [--scenarios visit,static,memory] [--runs N] [--dist folder] [--resume]`; `report.mjs --label X [--against baseline]` writes `scripts/perf/reports/`; `lighthouse.mjs --label X [--dist folder]`; `gpu.mjs` (fps per render scale); `shots.mjs` (screenshots per stop and side-by-side sheets; `--compose` rebuilds sheets only); `ink.mjs` (Codex's rebuilt ink-show scripts: film, edgestep, func, cut, bar; not yet run in a browser).
+- `perf-results/dist-baseline/` is a copy of the build before any change: pass `--dist perf-results/dist-baseline` for "before" numbers. It is git-ignored, so on another machine rebuild it from commit `a964579`.
+- Windows that are covered or minimised run at 1 frame a second: `report.mjs` marks such runs as errors. Keep the browser window visible while measuring, and run one measurement at a time (they share the graphics card).
+
+### Done on the branch
+1. Stills no longer fade early: `src/journey/stops.ts` left the hero's `data-ready` to the stage (test in `stops.test.ts`).
+2. Render scale for the lite tier: `src/hero/renderscale.ts` (`RenderScaler`, tests) driven from `src/world/stage.ts`. Steps 1, 0.85, 0.72, 0.6, 0.5; aims for 60 fps, stops at 0.6 while it holds 45 fps, goes to 0.5 only below that; changes only at rest; remembered in localStorage `aj-render-scale`; `?scale=0.25..1` fixes it for tests; `[data-hero][data-render-scale]` shows it. When scaled the hero gets an FXAA pass then a sharpen pass (`src/hero/post.ts`), and the world's film grain is turned down in step (`src/world/post.ts`). The full tier never scales. Intel card, desktop visit: hero 34 to 56 fps, books 26-33 to 57-67, flights 27-35 to 58-75, cut 22 to 44-47, back to hero 23 to 44-48.
+3. Lite tier builds the 3D after the ink show (`TierSettings.afterInk`, `src/hero/ink/settled.ts`, test): ink show 9 fps with a 2.1 s freeze to 41-63 fps, worst frame 285-555 ms. The 3D now arrives 0.8-1.9 s after the show ends rather than during it (a visible change in timing: needs Anish's yes).
+4. Firefox console warnings (Codex, merged, not yet verified in Firefox): `src/hero/hdr.ts`, `src/world/cutout.ts`, `compileScene` in `src/hero/warmup.ts`, `releaseProbe` and `readRenderer` in `src/hero/quality.ts`.
+5. Baseline reports: `scripts/perf/reports/baseline.{md,json}`. Lighthouse baseline: site mobile 36 (LCP 51.7 s, TBT 15.2 s), site desktop 38, plain page mobile 56, plain page desktop 80; accessibility 96 on the site (colour contrast) and 100 on the plain page with one label mismatch. Memory over 3 minutes of laps: heap 19.3 to 20.4 MB, node count flat (no leak).
 
 ### In progress
-- Baseline: `node scripts/perf/run.mjs --label baseline` (Chromium first, then Firefox and WebKit), then `lighthouse.mjs --label baseline` and `run.mjs --label baseline --scenarios memory --profiles desktop`.
-- Codex (worktree `../portfolio-wt/ink-scripts`, branch `codex/ink-scripts`): `scripts/perf/ink.mjs`, the rebuilt ink-show scripts (film, edgestep, func, cut, bar). To review and run.
+- Codex, worktree `../portfolio-wt/a11y` (branch `codex/a11y`): the label mismatch and a table of the colour-contrast failures (no visual change). To review, test and merge.
+- Side-by-side sheets for Anish: `perf-results/look/shots/pair-*.jpg` (full against lite at 100, 72, 60 and 50 per cent, day and night, each stop). Waiting for his yes on the lighter look and on the later 3D arrival.
 
-### Found so far (to fix, each with a check)
-1. `src/journey/stops.ts` `mark(0)` at mount sets `data-ready` on the hero (it is stop 0) before the first 3D frame is drawn, so `hero.css` fades the stills over an empty canvas. On the laptop the first frame comes 1.5-2 s later.
-2. The hero's first 3D frame blocks the page for 1.5-2.3 s on the Intel card, in the middle of the ink show (this is the known 134-241 ms hitch, far larger on weak graphics), after ~1.3-1.9 s blocked inside `compileFrame` (`src/hero/warmup.ts`).
-3. On the Intel card the lite tier runs at about 28-36 fps (frames of ~28 ms), with frames over 50 ms on the cut, the flights and the page turns.
+### Known, not fixed yet
+1. The Playwright e2e suite has not been run on this branch yet. Run it before anything else is merged.
+2. 4x CPU throttle is far from the target: page turns block for 0.6-1.1 s (`DIV.onclick` in the stage chunk), flights run at 5-13 fps, the first frame of the 3D blocks 1.3-1.6 s, and the end of the ink show blocks 0.9 s in a `Worker.onmessage` handler. Mobile LCP is the hero title, painted only when the ink show ends (12-15 s throttled).
+3. WebKit desktop: the visit stopped at a book's "Next page" click (30 s timeout). The slow-profile console errors there were the harness's own (routes on blob URLs, fixed in `lib.mjs`); re-run WebKit to see what is left.
+4. A faint ghost of the Stealth book's text showed over the hero sky in one lite screenshot (`perf-results/look/shots/lite-day-top.png`): check whether the stop-warming draw can be seen.
+5. Per-book first raster (150-220 ms on the desktop) and the remaining hitch when the 3D arrives.
+6. Six cube-map "lazy initialization" warnings in Firefox come from three's PMREMGenerator (Codex's finding; to confirm).
 
 ### Next
-1. Finish the baseline in all three browsers; commit the reports.
-2. Split the fixes by area (ink intro, 3D scene, books, navigation, images and assets, mobile layout, errors and accessibility): Codex one worktree per area with a complete brief; Claude takes the 3D first-frame stall and the books' first raster. Full suite after each merge.
-3. Polish candidates with before/after pictures for Anish.
+1. Run the full suite (astro check, tsc, vitest, Playwright); fix what the branch broke.
+2. Review and merge `codex/a11y`; verify the Firefox fix in Firefox; run `ink.mjs`.
+3. Books and flights on the main thread (item 2 above): Codex worktrees per area (books, navigation, mobile layout, images and assets) with complete briefs.
+4. Re-run the Chromium baseline on `perf-results/dist-baseline` with the final harness, then the final before/after tables and report.
 
 ## Rules
 - Never push to `main`, deploy, open or merge pull requests, or delete anything without Anish's OK. Every push to `main` redeploys the live site.
