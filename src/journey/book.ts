@@ -156,7 +156,12 @@ export function mountBook(el: HTMLElement, options: BookOptions = {}): Book {
   let cancelIdle: (() => void) | undefined;
   /** The pages already fitted at this size (see fitPage). */
   const fitted = new Set<HTMLElement>();
-  const fit = (spread: HTMLElement) => { if (!fitted.has(spread)) fitPage(spread); fitted.add(spread); };
+  const fit = (spread: HTMLElement) => {
+    if (fitted.has(spread)) return;
+    fitPage(spread);
+    // (Only a page that is laid out can be measured: a hidden one is tried again later.)
+    if (spread.querySelector<HTMLElement>('.book__copy')?.clientHeight) fitted.add(spread);
+  };
 
   function clearPrepared() {
     cancelIdle?.();
@@ -288,6 +293,8 @@ export function mountBook(el: HTMLElement, options: BookOptions = {}): Book {
   function setOpen(value: number) {
     if (!enabled || signal.aborted) return;
     amount = clamp(value);
+    // The page the book opens at is fitted as the cover starts to lift, before it shows.
+    if (amount) fit(spreads[index]);
     if (amount) schedule();
     else clearPrepared();
     const open = motion.matches ? Number(amount > 0) : amount;
@@ -323,16 +330,11 @@ export function mountBook(el: HTMLElement, options: BookOptions = {}): Book {
     clearPrepared();
     setOpen(amount);
   }
-  // The page the book opens at is fitted before anyone sees it (the book is laid out,
-  // though still closed and transparent).
-  if (typeof requestIdleCallback === 'function') {
-    requestIdleCallback(() => { if (!signal.aborted) fit(spreads[index]); }, { timeout: 600 });
-  }
   // (And once more when the fonts are in: the page's own type is wider than the stand-in.)
   void document.fonts?.ready.then(() => {
     if (signal.aborted || animation) return;
     fitted.clear();
-    fit(spreads[index]);
+    if (amount) fit(spreads[index]);
     clearPrepared();
     schedule();
   });

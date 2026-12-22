@@ -326,6 +326,16 @@ it('fits the pages while idle without throwing the prepared leaves away', async 
   expect(pages.querySelector('[data-book-prepared]')).toBe(leaf);
 });
 
+it('fits the page the book opens at as the cover lifts', () => {
+  const { spreads } = setup();
+  book.setOpen(0);
+  const copy = spreads[0].querySelector<HTMLElement>('.book__copy')!;
+  tallCopy(copy, 3);
+  expect(copy.hasAttribute('data-fit')).toBe(false);
+  book.setOpen(0.1);
+  expect(copy.getAttribute('data-fit')).toBe('3');
+});
+
 it('fits a page turned to before it could be prepared', () => {
   const { spreads, next } = setup();
   for (const spread of spreads) tallCopy(spread.querySelector<HTMLElement>('.book__copy')!, 1);
