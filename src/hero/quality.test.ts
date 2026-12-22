@@ -3,6 +3,8 @@ import {
   chooseTier,
   type DeviceInfo,
   FrameGovernor,
+  LIGHT_MODELS,
+  modelUrl,
   readDeviceInfo,
   TIER_SETTINGS,
   tierFromUrl,
@@ -256,5 +258,21 @@ describe('readDeviceInfo', () => {
       screen: { width: 1600, height },
     } as unknown as Window;
     expect(readDeviceInfo(win).mobile).toBe(mobile);
+  });
+});
+
+describe('lighter models for the lite tier', () => {
+  it('lists exactly the lighter copies that exist', async () => {
+    const { readdirSync } = await import('node:fs');
+    const files = readdirSync('public/hero/models/lite').filter(f => f.endsWith('.glb')).map(f => f.replace('.glb', '')).sort();
+    expect([...LIGHT_MODELS].sort()).toEqual(files);
+    for (const id of files) expect(readdirSync('public/hero/models')).toContain(`${id}.glb`);
+  });
+
+  it('gives the lite tier the lighter copy and the full tier the original', () => {
+    expect(modelUrl('jacaranda_tree', TIER_SETTINGS.lite)).toBe('/hero/models/lite/jacaranda_tree.glb');
+    expect(modelUrl('jacaranda_tree', TIER_SETTINGS.full)).toBe('/hero/models/jacaranda_tree.glb');
+    // (No lighter copy of the shrub: it was not worth it.)
+    expect(modelUrl('shrub_02', TIER_SETTINGS.lite)).toBe('/hero/models/shrub_02.glb');
   });
 });

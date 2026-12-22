@@ -30,7 +30,7 @@ import {
 import { DAYNIGHT_FUNCTIONS, DAYNIGHT_UNIFORMS } from '../hero/glsl';
 import { flicker, lanternLight, makeGlassGlow } from '../hero/lanterns';
 import { applyDayNight, createNightEnvironment } from '../hero/lighting';
-import type { TierSettings } from '../hero/quality';
+import { modelUrl, type TierSettings } from '../hero/quality';
 import type { HeroResources } from '../hero/scene';
 import { createSky } from '../hero/sky';
 import { seamFor } from '../hero/types';
@@ -135,7 +135,6 @@ export interface WorldOptions {
   postOff?: string[];
 }
 
-const MODELS = '/hero/models';
 
 /** Seeded so the grove is the same on every visit. */
 function random(seed: number) {
@@ -461,7 +460,7 @@ export async function createWorld(res: HeroResources, settings: TierSettings, op
   scene.add(ground);
 
   // The great old tree.
-  const ancientGltf = await res.gltf.loadAsync(`${MODELS}/island_tree_02.glb`);
+  const ancientGltf = await res.gltf.loadAsync(modelUrl('island_tree_02', settings));
   const ancient = ancientGltf.scene;
   addBlossom(ancient, { count: 24000, size: 0.32, spread: 0.45, seed: 3, sunlight, sunDirection: res.sunLightDirection, time: shared.uTime, antialias: full });
   relight(ancient);

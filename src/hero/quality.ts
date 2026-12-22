@@ -146,6 +146,22 @@ export interface TierSettings {
    * if the two overlap; the stills are on screen meanwhile.
    */
   afterInk: boolean;
+  /**
+   * Download the lighter copies of the models (public/hero/models/lite, made by
+   * scripts/lite-models.mjs: half-size textures, fewer triangles in the solid parts).
+   * The lite tier draws at a reduced resolution, where the difference cannot be seen.
+   */
+  lightModels: boolean;
+}
+
+/** The models that have a lighter copy (kept in step with the files by quality.test.ts). */
+export const LIGHT_MODELS: readonly string[] = Object.freeze([
+  'island_tree_02', 'jacaranda_tree', 'modular_wooden_pier', 'mountainside', 'rock_moss_set_01', 'wooden_lantern_01',
+]);
+
+/** Where a model is downloaded from, for these settings. */
+export function modelUrl(id: string, settings: Pick<TierSettings, 'lightModels'>, base = '/hero/models') {
+  return `${base}/${settings.lightModels && LIGHT_MODELS.includes(id) ? 'lite/' : ''}${id}.glb`;
 }
 
 /** Share immutable presets across both lighting states. Fallback uses still images. */
@@ -158,6 +174,7 @@ export const TIER_SETTINGS: Readonly<Record<'full' | 'lite', TierSettings>> = Ob
     bloom: true,
     petals: 900,
     afterInk: false,
+    lightModels: false,
   }),
   lite: Object.freeze({
     maxPixelRatio: 1,
@@ -167,6 +184,7 @@ export const TIER_SETTINGS: Readonly<Record<'full' | 'lite', TierSettings>> = Ob
     bloom: true,
     petals: 300,
     afterInk: true,
+    lightModels: true,
   }),
 });
 

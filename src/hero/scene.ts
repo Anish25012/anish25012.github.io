@@ -34,7 +34,7 @@ import { createFloatingLanterns, flicker, lanternLight, makeGlassGlow } from './
 import { applyDayNight, createNightEnvironment, prepareDayNightChunks } from './lighting';
 import { createPetals } from './petals';
 import { createPost } from './post';
-import type { TierSettings } from './quality';
+import { modelUrl, type TierSettings } from './quality';
 import { createSky, lightDirection, type SkyCrop } from './sky';
 import { createTerrain, type GroundTextures } from './terrain';
 import type { IUniform } from 'three';
@@ -181,12 +181,12 @@ export async function createHeroScene(
       hdr.loadAsync(`${BASE}/sky/night_env.hdr`).then(prepareHdr),
       loadGround(textures, 'rocky_terrain_02'),
       loadGround(textures, 'aerial_grass_rock'),
-      gltf.loadAsync(`${BASE}/models/jacaranda_tree.glb`),
-      gltf.loadAsync(`${BASE}/models/modular_wooden_pier.glb`),
-      gltf.loadAsync(`${BASE}/models/wooden_lantern_01.glb`),
-      gltf.loadAsync(`${BASE}/models/rock_moss_set_01.glb`),
-      gltf.loadAsync(`${BASE}/models/shrub_02.glb`),
-      gltf.loadAsync(`${BASE}/models/mountainside.glb`),
+      gltf.loadAsync(modelUrl('jacaranda_tree', settings)),
+      gltf.loadAsync(modelUrl('modular_wooden_pier', settings)),
+      gltf.loadAsync(modelUrl('wooden_lantern_01', settings)),
+      gltf.loadAsync(modelUrl('rock_moss_set_01', settings)),
+      gltf.loadAsync(modelUrl('shrub_02', settings)),
+      gltf.loadAsync(modelUrl('mountainside', settings)),
     ]);
 
   // The renderer is made while the downloads above run, once the stills are up.
