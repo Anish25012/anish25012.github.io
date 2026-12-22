@@ -13,28 +13,33 @@
 
 ### Done on the branch
 1. Stills no longer fade early: `src/journey/stops.ts` left the hero's `data-ready` to the stage (test in `stops.test.ts`).
-2. Render scale for the lite tier: `src/hero/renderscale.ts` (`RenderScaler`, tests) driven from `src/world/stage.ts`. Steps 1, 0.85, 0.72, 0.6, 0.5; aims for 60 fps, stops at 0.6 while it holds 45 fps, goes to 0.5 only below that; changes only at rest; remembered in localStorage `aj-render-scale`; `?scale=0.25..1` fixes it for tests; `[data-hero][data-render-scale]` shows it. When scaled the hero gets an FXAA pass then a sharpen pass (`src/hero/post.ts`), and the world's film grain is turned down in step (`src/world/post.ts`). The full tier never scales. Intel card, desktop visit: hero 34 to 56 fps, books 26-33 to 57-67, flights 27-35 to 58-75, cut 22 to 44-47, back to hero 23 to 44-48.
-3. Lite tier builds the 3D after the ink show (`TierSettings.afterInk`, `src/hero/ink/settled.ts`, test): ink show 9 fps with a 2.1 s freeze to 41-63 fps, worst frame 285-555 ms. The 3D now arrives 0.8-1.9 s after the show ends rather than during it (a visible change in timing: needs Anish's yes).
-4. Firefox console warnings (Codex, merged, not yet verified in Firefox): `src/hero/hdr.ts`, `src/world/cutout.ts`, `compileScene` in `src/hero/warmup.ts`, `releaseProbe` and `readRenderer` in `src/hero/quality.ts`.
-5. Baseline reports: `scripts/perf/reports/baseline.{md,json}`. Lighthouse baseline: site mobile 36 (LCP 51.7 s, TBT 15.2 s), site desktop 38, plain page mobile 56, plain page desktop 80; accessibility 96 on the site (colour contrast) and 100 on the plain page with one label mismatch. Memory over 3 minutes of laps: heap 19.3 to 20.4 MB, node count flat (no leak).
+2. Render scale for the lite tier: `src/hero/renderscale.ts` (`RenderScaler`, tests) driven from `src/world/stage.ts`. Steps 1, 0.85, 0.72, 0.6, 0.5; aims for 60 fps, stops at 0.6 while it holds 45 fps, goes to 0.5 only below that; changes only at rest; remembered in localStorage `aj-render-scale`; `?scale=0.25..1` fixes it for tests; `[data-hero][data-render-scale]` shows it. When scaled the hero gets an FXAA pass then a sharpen pass (`src/hero/post.ts`), and the world's film grain is turned down in step (`src/world/post.ts`). The full tier never scales.
+3. Lite tier: only the graphics card's work (environment maps, shaders, first frame) waits for the ink show (`TierSettings.afterInk`, `src/hero/ink/settled.ts`, `src/hero/scene.ts`); scene objects are built during the show; the world loads 950 ms after the first frame so the stills' 900 ms fade is not disturbed (`stage.ts`). Filmed with `clip.mjs` (what the screen showed during the show): before 24-27 frames a second with 4-8 gaps over 100 ms, after 48-53 with 2 (one capture of four: 29 with 3). The 3D arrives 0.6-1.2 s after the show ends. A visible change in timing: needs Anish's yes (he is leaning yes, wants the clip).
+   Note: the page's own frame counter (rAF) is NOT what the ink show looks like, because the strokes are drawn in a worker. Judge the show with `clip.mjs` only.
+4. Page turns (`src/journey/book.ts`, `book.css`, tests; Codex's refactor plus Claude's follow-up): the next and previous turns are prepared in idle time (leaf copies in `[data-book-prepared]`, neighbouring spreads in `[data-nearby]`, hidden with opacity because changing an inherited property such as visibility, pointer-events or inert restyles all ~500 nodes of a painting, ~20 ms a time); both pages keep their inert state during a fold (departing one `aria-hidden`, clicks and focus guarded) and settle in `finish()`; a MutationObserver remakes stale copies. Click cost 66-81 ms to 11-15 ms unthrottled. Meant to be pixel-identical; compare mid-turn screenshots before merging.
+5. Accessibility (Codex): contact slips keep a space between label and handle (`ToriiSlips.astro`), e2e `tests/e2e/labels.spec.ts`.
+6. Firefox console warnings (Codex, merged, not yet verified in Firefox): `src/hero/hdr.ts`, `src/world/cutout.ts`, `compileScene` in `src/hero/warmup.ts`, `releaseProbe` and `readRenderer` in `src/hero/quality.ts`.
+7. Baseline reports: `scripts/perf/reports/baseline.{md,json}`. Lighthouse (median of 3): original build site mobile 36 / desktop 38, plain page 56 / 80; branch (label `after1`, before the page-turn work) site mobile 39 / desktop 79, plain page 54 / 84. Memory over 3 minutes of laps: heap 19.3 to 20.4 MB, node count flat.
+8. Suite on the branch: astro check, tsc, vitest (329), Playwright 46 of 46 (run before the page-turn merge; re-run after it).
 
 ### In progress
-- Codex, worktree `../portfolio-wt/a11y` (branch `codex/a11y`): the label mismatch and a table of the colour-contrast failures (no visual change). To review, test and merge.
-- Side-by-side sheets for Anish: `perf-results/look/shots/pair-*.jpg` (full against lite at 100, 72, 60 and 50 per cent, day and night, each stop). Waiting for his yes on the lighter look and on the later 3D arrival.
+- Final numbers with nothing else on the graphics card: `run.mjs --label final` (branch) and `--label base2 --dist perf-results/dist-baseline` (original build, same harness), Chromium, profiles desktop, cpu4, mobile, slow, reduced, scenarios visit and static, 2 runs. Add `--resume` to continue a stopped run. Then `report.mjs --label final --against base2`.
+- For Anish to look at: `perf-results/look/clips/before-vs-after.webm` and `perf-results/look/shots/pair-*.jpg` (on this laptop the site settles at 60 per cent: `pair-full-vs-lite60-*`).
 
 ### Known, not fixed yet
-1. The Playwright e2e suite has not been run on this branch yet. Run it before anything else is merged.
-2. 4x CPU throttle is far from the target: page turns block for 0.6-1.1 s (`DIV.onclick` in the stage chunk), flights run at 5-13 fps, the first frame of the 3D blocks 1.3-1.6 s, and the end of the ink show blocks 0.9 s in a `Worker.onmessage` handler. Mobile LCP is the hero title, painted only when the ink show ends (12-15 s throttled).
-3. WebKit desktop: the visit stopped at a book's "Next page" click (30 s timeout). The slow-profile console errors there were the harness's own (routes on blob URLs, fixed in `lib.mjs`); re-run WebKit to see what is left.
-4. A faint ghost of the Stealth book's text showed over the hero sky in one lite screenshot (`perf-results/look/shots/lite-day-top.png`): check whether the stop-warming draw can be seen.
-5. Per-book first raster (150-220 ms on the desktop) and the remaining hitch when the 3D arrives.
+1. Loading speed on mobile: Lighthouse LCP 43.6 s and TBT 7 s under its throttling. The largest paint is the hero title, which only shows when the ink show ends, and at 4x CPU the show starts 4-5 s after first paint (stills cover the whole viewport, and Chrome does not count full-viewport images for LCP). Page weight 8.7 MB. Next: trace the load at 4x up to the ink start (script parse, the ~340 ms `import().then` with ~150 ms forced layout in the index script, glyph rendering, `whenSmooth`).
+2. 4x CPU throttle: flights 5-13 fps and the first frame of the 3D 1.3-1.6 s; a first-turn WebGL texture upload of ~120 ms unthrottled (`texSubImage2D`, seen once in a profile; which texture is unknown).
+3. WebKit desktop: the visit stopped at a book's "Next page" click (30 s timeout); re-run WebKit after the harness fix (blob routes in `lib.mjs`).
+4. A faint ghost of the Stealth book's text over the hero sky in one lite screenshot (`perf-results/look/shots/lite-day-top.png`): check whether the stop-warming draw can be seen.
+5. Colour contrast: Lighthouse flagged it on the original build's site page (not on the branch's run, probably a matter of when it looked). Codex could not open a browser; the failing elements are still to be listed.
 6. Six cube-map "lazy initialization" warnings in Firefox come from three's PMREMGenerator (Codex's finding; to confirm).
+7. Scratch scripts in `perf-results/` (git-ignored): `turntrace.mjs`, `turnprof.mjs`, `turncost.mjs`, `nodes.mjs`, `inkgap.mjs`. Worth moving `turncost.mjs` into `scripts/perf/` as the page-turn regression check.
 
 ### Next
-1. Run the full suite (astro check, tsc, vitest, Playwright); fix what the branch broke.
-2. Review and merge `codex/a11y`; verify the Firefox fix in Firefox; run `ink.mjs`.
-3. Books and flights on the main thread (item 2 above): Codex worktrees per area (books, navigation, mobile layout, images and assets) with complete briefs.
-4. Re-run the Chromium baseline on `perf-results/dist-baseline` with the final harness, then the final before/after tables and report.
+1. Finish the final measurements and the before/after report; re-run Playwright after the page-turn merge.
+2. Loading speed (item 1), then Lighthouse again.
+3. Mid-turn screenshot comparison for the books; verify the Firefox fix in Firefox; run `ink.mjs`; WebKit.
+4. Ask Anish for his yes on: the lighter look at 60 per cent, the later 3D arrival. Nothing is pushed or merged without it.
 
 ## Rules
 - Never push to `main`, deploy, open or merge pull requests, or delete anything without Anish's OK. Every push to `main` redeploys the live site.
