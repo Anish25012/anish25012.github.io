@@ -33,6 +33,16 @@
 11. Anish said yes to item 10's one-pixel edge (the loading change stays everywhere) and asked for the Java book's scrollbar to be fixed. `fitPage` in `src/journey/book.ts` plus the `[data-fit]` rules in `book.css`: a page whose text is taller than the page is tightened a level at a time (1 and 2 spacing, 3 and 4 type at 94 and 88 per cent, 5 on the smallest phones only: no ornament and a slightly shorter picture). Pages that fit are untouched. Fitted as the cover lifts, when a neighbour is prepared, at a turn if not yet done, and again after a resize or when the fonts arrive. Checks: `tests/e2e/polish.spec.ts` ("no page of the book needs a scrollbar", 1366x768, 1440x900, 1536x864, 1920x1080, 390x844, 412x915, 360x740) and unit tests in `book.test.ts`. Before/after picture: `perf-results/look/java-scrollbar-before-after.jpg`.
 12. Page turns on slow machines: the idle preparation never ran while the processor was busy (plain `requestIdleCallback`); it now has a 600 ms limit and prepares one neighbour per step. `scripts/perf/turncost.mjs` takes `--cpu 4` and also prints the longest frame gap during a turn.
 
+13. Final round (2026-12-22, nothing else on the graphics card): `scripts/perf/reports/final-vs-base2.md` (every profile and stop, original build against the branch) and `final-lighthouse.md`. Lighthouse site: mobile 36 to 48, desktop 38 to 68; plain page 56 to 57 and 80 to 98. Page weight is unchanged at 8.7 MB (7.5 MB of it 3D models). Checks on the final code: tsc, astro check, 336 unit tests, 70 of 70 Playwright.
+
+### Still missing its target
+- 4x CPU: flights 6 to 25 fps and book stops about 11 fps; page turns have frames of 100 to 200 ms and a 300 to 540 ms pause as the page lands (the click itself went from about 420 ms to 85 ms).
+- Mobile Lighthouse 48: blocking time 6.9 s (building the 3D scene) and LCP 5.4 s; in one run of three LCP was 44 s (it waited for the 8.7 MB of models on slow 4G). Throttled-mobile LCP in `run.mjs` is 10 s (the 3D picture counts as the largest paint).
+- Desktop visit LCP reads 6.0 s against 2.1 s before: the 3D picture arriving after the name is now what counts as the largest paint. Not looked into further.
+- Desktop Lighthouse accessibility 96 in the median run: colour contrast, flagged only in some runs; the elements are still not listed.
+- This laptop's Intel card: cut to the first stop 50 fps, back to the hero 49 fps, rest at the hero 55 fps (target 60; the 45 floor holds).
+- Not done: Firefox and WebKit reruns, `ink.mjs`, a mid-turn pixel comparison of the books.
+
 ### Waiting for Anish
 - Push to `sync/wip`, and merge to `main`: nothing without his yes.
 
