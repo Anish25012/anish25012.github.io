@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, expect, it, vi } from 'vitest';
-import { mountBook, type Book } from './book';
+import { fitPage, mountBook, type Book } from './book';
 
 let book: Book;
 
@@ -237,6 +237,8 @@ it('reuses a prepared leaf and clears both neighbours on destroy', () => {
   expect(pages.querySelector('.book__leaf:not([data-book-prepared])')).toBe(leaf);
   expect(pages.querySelector('[data-nearby]')).toBeNull();
   vi.advanceTimersByTime(900);
+  // (One neighbour per idle step.)
+  vi.advanceTimersByTime(300);
   expect(pages.querySelectorAll('[data-book-prepared]')).toHaveLength(2);
   expect(pages.querySelectorAll('[data-nearby][inert]')).toHaveLength(2);
   book.destroy();
@@ -290,4 +292,43 @@ it('a departing page takes no clicks while it folds away', () => {
   expect(click.defaultPrevented).toBe(true);
   expect(seen).not.toHaveBeenCalled();
   expect(book.index).toBe(1);
+});
+
+/** A page whose text needs `needs` levels of tightening before it fits. */
+function tallCopy(copy: HTMLElement, needs: number) {
+  Object.defineProperty(copy, 'clientHeight', { configurable: true, get: () => 100 });
+  Object.defineProperty(copy, 'scrollHeight', {
+    configurable: true,
+    get: () => (Number(copy.dataset.fit ?? 0) >= needs ? 100 : 130),
+  });
+}
+
+it.each([[0, undefined], [1, '1'], [3, '3'], [9, '5']])('fits a page that needs %s steps of tightening', (needs, level) => {
+  const spread = document.createElement('section');
+  spread.innerHTML = '<div class="book__copy" data-fit="2"></div>';
+  const copy = spread.querySelector<HTMLElement>('.book__copy')!;
+  tallCopy(copy, needs);
+  fitPage(spread);
+  expect(copy.dataset.fit).toBe(level);
+});
+
+it('fits the pages while idle without throwing the prepared leaves away', async () => {
+  const { pages, spreads } = setup();
+  for (const spread of spreads) tallCopy(spread.querySelector<HTMLElement>('.book__copy')!, 2);
+  vi.advanceTimersByTime(200);
+  expect(spreads[0].querySelector('.book__copy')!.getAttribute('data-fit')).toBe('2');
+  expect(spreads[1].querySelector('.book__copy')!.getAttribute('data-fit')).toBe('2');
+  const leaf = pages.querySelector('[data-book-prepared]');
+  expect(leaf).not.toBeNull();
+  // (The fit changed attributes inside the pages: that must not count as a changed page.)
+  await Promise.resolve();
+  vi.advanceTimersByTime(900);
+  expect(pages.querySelector('[data-book-prepared]')).toBe(leaf);
+});
+
+it('fits a page turned to before it could be prepared', () => {
+  const { spreads, next } = setup();
+  for (const spread of spreads) tallCopy(spread.querySelector<HTMLElement>('.book__copy')!, 1);
+  next.click();
+  expect(spreads[1].querySelector('.book__copy')!.getAttribute('data-fit')).toBe('1');
 });

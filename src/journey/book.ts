@@ -156,7 +156,7 @@ export function mountBook(el: HTMLElement, options: BookOptions = {}): Book {
   let cancelIdle: (() => void) | undefined;
   /** The pages already fitted at this size (see fitPage). */
   const fitted = new Set<HTMLElement>();
-  const fit = (spread: HTMLElement) => { fitPage(spread); fitted.add(spread); };
+  const fit = (spread: HTMLElement) => { if (!fitted.has(spread)) fitPage(spread); fitted.add(spread); };
 
   function clearPrepared() {
     cancelIdle?.();
@@ -171,29 +171,37 @@ export function mountBook(el: HTMLElement, options: BookOptions = {}): Book {
         spreads.some(s => s.hasAttribute('data-nearby')) || typeof requestAnimationFrame !== 'function') return;
     // Only the fold has leaves to copy; a slide or a fade still has its pages fitted.
     const fold = !motion.matches && !slide.matches;
+    // One neighbour at a time (the page ahead first), so that no single step holds a
+    // frame up for long on a slow machine.
+    const targets = [index + 1, index - 1].filter(target => spreads[target]);
     function prepare() {
       cancelIdle = undefined;
       fit(spreads[index]);
-      for (const target of [index + 1, index - 1]) {
-        if (!spreads[target]) continue;
-        // (Rendered, though hidden, so it can be measured: fitted before the copy is made.)
-        spreads[target].dataset.nearby = '';
-        fit(spreads[target]);
-        if (!fold) continue;
+      const target = targets.shift();
+      if (target === undefined) return;
+      // (Rendered, though hidden, so it can be measured: fitted before the copy is made.)
+      spreads[target].dataset.nearby = '';
+      fit(spreads[target]);
+      if (fold) {
         const leaf = makeLeaf(spreads[index], spreads[target], target > index);
         leaf.dataset.bookPrepared = '';
         pages.append(leaf);
         prepared.set(target, leaf);
-        spreads[target].dataset.nearby = '';
+      }
+      if (targets.length) wait();
+    }
+    function wait() {
+      if (typeof requestIdleCallback === 'function') {
+        // (With a time limit: a slow machine, the one that needs this most, is never idle
+        // while the 3D world is drawing.)
+        const id = requestIdleCallback(prepare, { timeout: 600 });
+        cancelIdle = () => cancelIdleCallback(id);
+      } else {
+        const id = window.setTimeout(prepare, 200);
+        cancelIdle = () => window.clearTimeout(id);
       }
     }
-    if (typeof requestIdleCallback === 'function') {
-      const id = requestIdleCallback(prepare);
-      cancelIdle = () => cancelIdleCallback(id);
-    } else {
-      const id = window.setTimeout(prepare, 200);
-      cancelIdle = () => window.clearTimeout(id);
-    }
+    wait();
   }
 
   // A prepared leaf is a copy: if a page's content changes afterwards (a story scene, a
@@ -202,7 +210,8 @@ export function mountBook(el: HTMLElement, options: BookOptions = {}): Book {
   if (enabled && typeof MutationObserver === 'function') {
     const watch = new MutationObserver(records => {
       if (!prepared.size && !cancelIdle) return;
-      if (records.every(r => spreads.includes(r.target as HTMLElement))) return;
+      // (Not the book's own doing: a spread's state, or a page being fitted.)
+      if (records.every(r => spreads.includes(r.target as HTMLElement) || r.attributeName === 'data-fit')) return;
       clearPrepared();
       window.clearTimeout(quiet);
       quiet = window.setTimeout(schedule, 600);
@@ -317,7 +326,7 @@ export function mountBook(el: HTMLElement, options: BookOptions = {}): Book {
   // The page the book opens at is fitted before anyone sees it (the book is laid out,
   // though still closed and transparent).
   if (typeof requestIdleCallback === 'function') {
-    requestIdleCallback(() => { if (!signal.aborted) fit(spreads[index]); });
+    requestIdleCallback(() => { if (!signal.aborted) fit(spreads[index]); }, { timeout: 600 });
   }
   // (And once more when the fonts are in: the page's own type is wider than the stand-in.)
   void document.fonts?.ready.then(() => {
