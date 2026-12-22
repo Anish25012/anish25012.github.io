@@ -25,7 +25,7 @@ import {
 } from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { prepareHdr } from './hdr';
-import { inkSettled } from './ink/settled';
+import { inkSettled, nameReady } from './ink/settled';
 import { HDRLoader } from 'three/examples/jsm/loaders/HDRLoader.js';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
 import { versioned } from '../site/assets';
@@ -170,6 +170,9 @@ export async function createHeroScene(
   // need the stills (no WebGL2, a software renderer) downloads none of the 3D.
   const settings = await plan;
   if (!settings) throw STILLS;
+  // The name first: its fonts in and its ink show begun before the megabytes start.
+  await nameReady();
+  mark('name ready');
 
   const skyInfo = fetch(versioned(`${BASE}/sky/sky.json`))
     .then((r) => r.json() as Promise<{ day: SkyCrop; night: SkyCrop }>);

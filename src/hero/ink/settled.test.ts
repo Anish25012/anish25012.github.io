@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { inkSettled } from './settled';
+import { inkSettled, nameReady } from './settled';
 
 const html = document.documentElement;
 /** Has the promise resolved, once the pending microtasks and observers have run? */
@@ -38,6 +38,39 @@ describe('inkSettled', () => {
     const wait = inkSettled(5000);
     expect(await settled(wait)).toBe(false);
     await vi.advanceTimersByTimeAsync(5000);
+    expect(await settled(wait)).toBe(true);
+  });
+});
+
+describe('nameReady', () => {
+  it('resolves at once when there is no show to wait for', async () => {
+    expect(await settled(nameReady())).toBe(true);
+  });
+
+  it('waits until the show has started', async () => {
+    html.dataset.ink = 'full';
+    const wait = nameReady();
+    expect(await settled(wait)).toBe(false);
+    html.dataset.ink = 'playing';
+    expect(await settled(wait)).toBe(true);
+  });
+
+  it('waits for the fonts', async () => {
+    let loaded = () => {};
+    Object.defineProperty(document, 'fonts', { configurable: true, value: { ready: new Promise<void>((r) => { loaded = r; }) } });
+    const wait = nameReady();
+    expect(await settled(wait)).toBe(false);
+    loaded();
+    expect(await settled(wait)).toBe(true);
+    Reflect.deleteProperty(document, 'fonts');
+  });
+
+  it('gives up waiting after the time limit', async () => {
+    html.dataset.ink = 'quick';
+    const wait = nameReady(4000);
+    await vi.advanceTimersByTimeAsync(3999);
+    expect(await settled(wait)).toBe(false);
+    await vi.advanceTimersByTimeAsync(1);
     expect(await settled(wait)).toBe(true);
   });
 });

@@ -13,3 +13,23 @@ export function inkSettled(maxMs = 9000): Promise<void> {
     watch.observe(html, { attributes: true, attributeFilter: ['data-ink'] });
   });
 }
+
+/**
+ * Resolves once the name is on its way to the screen: its fonts are in and the ink show
+ * has started (or there is none), and after `maxMs` whatever happens. The megabytes of
+ * 3D wait for this, so that on a slow connection they do not compete with the few
+ * kilobytes the name needs.
+ */
+export function nameReady(maxMs = 4000): Promise<void> {
+  const html = document.documentElement;
+  const started = () => !['full', 'quick'].includes(html.dataset.ink ?? '');
+  const show = started() ? Promise.resolve() : new Promise<void>((done) => {
+    const watch = new MutationObserver(() => { if (started()) { watch.disconnect(); done(); } });
+    watch.observe(html, { attributes: true, attributeFilter: ['data-ink'] });
+  });
+  const fonts = document.fonts?.ready ?? Promise.resolve();
+  return Promise.race([
+    Promise.all([show, fonts]).then(() => undefined),
+    new Promise<void>((done) => { window.setTimeout(done, maxMs); }),
+  ]);
+}
