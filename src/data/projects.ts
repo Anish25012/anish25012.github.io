@@ -12,7 +12,7 @@ export const projects: Project[] = [
     summary:
       'A free, open-source desktop app that asks data brokers to delete your personal data under UK GDPR, and keeps on at them until they do.',
     stack: ['Python', 'Encrypted database', 'Windows installer'],
-    status: 'In use · v0.1.0 released',
+    status: 'In use · released',
     links: [
       { label: 'Project page', href: 'https://anish25012.github.io/stealth/' },
       { label: 'Code on GitHub', href: 'https://github.com/Anish25012/stealth' },

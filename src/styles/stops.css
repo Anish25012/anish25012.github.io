@@ -148,7 +148,7 @@ html[data-stops] :is(#skills, #contact)::before {
 
 /* A stop painted once, all but invisibly, before you fly to it (see warmStop in stops.ts). */
 html[data-stops] [data-stop][data-warm]:not([data-shown]):not([data-hero]) {
-  opacity: 0.02 !important;
+  opacity: 0.0039 !important;
   transition: none !important;
 }
 

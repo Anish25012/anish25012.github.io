@@ -380,7 +380,12 @@ export function mountInk(root: HTMLElement, seam: () => number): Ink {
     nameCanvas!.getAnimations().forEach((a) => a.cancel());
     html.dataset.ink = 'done';
     lingering = parts;
-    void Promise.all(parts.map((a) => a.finished.catch(() => undefined))).then(() => {
+    // (Not the canvas's wipe, cancelled just above: a cancelled animation's `finished` is
+    // a new promise that never settles, so waiting on it left every part in place for
+    // good, the name's wipe among them, whose last frame cuts the glow off in a straight
+    // edge just past the final letter.)
+    const running = parts.filter((a) => a.playState !== 'idle');
+    void Promise.all(running.map((a) => a.finished.catch(() => undefined))).then(() => {
       if (lingering !== parts) return;
       lingering = [];
       for (const a of parts) a.cancel();
