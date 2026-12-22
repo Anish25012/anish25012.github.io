@@ -59,3 +59,36 @@ for (const { id, name } of projects) {
     });
   }
 }
+
+// A page whose text is taller than the page shows a scrollbar (the Java book's first page
+// did at every desktop size). book.ts fits such pages: every page of every book has to
+// fit, at the common laptop sizes and on phones.
+const SIZES: Record<string, [number, number][]> = {
+  desktop: [[1366, 768], [1440, 900], [1536, 864], [1920, 1080]],
+  phone: [[390, 844], [412, 915], [360, 740]],
+};
+for (const { id, name } of projects) {
+  test(`${name}: no page of the book needs a scrollbar`, async ({ page }, info) => {
+    test.setTimeout(240_000);
+    await page.emulateMedia({ reducedMotion: 'reduce' }); // (turns are instant: this is about layout)
+    for (const [width, height] of SIZES[info.project.name] ?? []) {
+      await page.setViewportSize({ width, height });
+      await journey(page, `/#${id}`);
+      await arrived(page, id);
+      const book = page.locator(`#${id} [data-book]`);
+      await expect(book).toHaveAttribute('data-open', '', { timeout: 15_000 });
+      const pages = await book.locator('[data-book-spread]').count();
+      expect(pages).toBeGreaterThan(1);
+      // (The book reopens where it was left: back to its first page.)
+      const back = book.locator('[data-book-prev]');
+      while (await back.isEnabled()) await back.click();
+      for (let n = 1; n <= pages; n++) {
+        await expect(book.locator('[data-book-count]')).toHaveText(`Page ${n} of ${pages}`);
+        const copy = book.locator('[data-book-spread][data-active] .book__copy');
+        await expect.poll(() => copy.evaluate(el => el.scrollHeight - el.clientHeight),
+          { message: `${width}x${height}, page ${n}: text taller than the page by (px)` }).toBeLessThanOrEqual(0);
+        if (n < pages) await book.locator('[data-book-next]').click();
+      }
+    }
+  });
+}

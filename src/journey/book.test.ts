@@ -259,7 +259,10 @@ it('redirects focus during a fold and restores inert after it finishes', () => {
 it.each([[true, false], [false, true]])('skips preparation with reduced=%s slide=%s', (reduced, slide) => {
   const { pages } = setup(true, reduced, slide);
   vi.advanceTimersByTime(300);
-  expect(pages.querySelector('[data-book-clone], [data-nearby]')).toBeNull();
+  // (No leaves to copy for a slide or a fade; the neighbours are still laid out, hidden
+  // and inert, so that their text can be fitted to the page.)
+  expect(pages.querySelector('[data-book-clone]')).toBeNull();
+  expect(pages.querySelectorAll('[data-nearby]:not([inert])')).toHaveLength(0);
 });
 
 it('remakes a prepared leaf after a page changes, once the page is quiet', async () => {

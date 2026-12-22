@@ -67,6 +67,22 @@
   line-height: 1.55;
 }
 
+/* A page whose text would not fit (book.ts, fitPage) is tightened a step at a time:
+   spacing (1, 2), then slightly smaller type (3, 4), then, on the smallest phones only in
+   practice, the ornament goes and the picture gives the text a little room (5). */
+.book__copy[data-fit] { padding-block: 2.6cqw; }
+.book__copy[data-fit] .book__inner { padding-bottom: 1.2cqw; }
+.book__copy[data-fit] .book__inner::before { margin-bottom: 0.9cqw; }
+.book__copy[data-fit] .place__intro { gap: 0.65rem; }
+.book__copy[data-fit] .book__text p { margin-bottom: 0.7em; }
+.book__copy[data-fit]:not([data-fit='1']) { padding-block: 2cqw; }
+.book__copy[data-fit]:not([data-fit='1']) .book__inner { padding-bottom: 0.6cqw; line-height: 1.48; }
+.book__copy[data-fit]:not([data-fit='1']) .place__intro { gap: 0.45rem; }
+.book__copy[data-fit]:not([data-fit='1']) .place__summary { line-height: 1.5; }
+.book__copy[data-fit='3'] .book__inner { font-size: calc(clamp(1.05rem, 2.2cqw, 1.7rem) * 0.94); }
+.book__copy:is([data-fit='4'], [data-fit='5']) .book__inner { font-size: calc(clamp(1.05rem, 2.2cqw, 1.7rem) * 0.88); }
+.book__copy[data-fit='5'] .book__inner::before { display: none; }
+
 /* The running head and the page number, as in a printed book (only in the 3D book). */
 .book__running, .book__folio { display: none; }
 html[data-stops] .book__running,
@@ -401,6 +417,11 @@ html[data-stops] .book__count {
   html[data-stops] .book__spread[data-demo] { grid-template-rows: 70% minmax(0, 1fr); }
   html[data-stops] .book__pages { overflow: hidden; }
   html[data-stops] .book__copy { padding: 1cqw 8cqw 7cqw; }
+  html[data-stops] .book__copy[data-fit] { padding-bottom: 4cqw; }
+  html[data-stops] .book__copy[data-fit]:not([data-fit='1']) { padding-bottom: 2.5cqw; }
+  html[data-stops] .book__spread:has(.book__copy[data-fit='5']) { grid-template-rows: 38% minmax(0, 1fr); }
+  html[data-stops] .book__spread:first-child:has(.book__copy[data-fit='5']) { grid-template-rows: 25% minmax(0, 1fr); }
+  html[data-stops] .book__spread[data-demo]:has(.book__copy[data-fit='5']) { grid-template-rows: 62% minmax(0, 1fr); }
   html[data-stops] .book__painting { opacity: 1; }
   html[data-stops] :is(.book__painting, .book__copy)::after { display: none; }
   html[data-stops] .book__arrow { top: calc(44% - 1.4rem); height: 3.5rem; }

@@ -39,6 +39,23 @@ function makeLeaf(from: HTMLElement, to: HTMLElement, forward: boolean, i = 0, c
   return leaf;
 }
 
+/** How far a page's text may be tightened to fit its page (book.css, [data-fit]). */
+const FIT_LEVELS = 5;
+
+/**
+ * A page whose text is taller than the page would show a scrollbar. It is tightened one
+ * step at a time until it fits: spacing first (levels 1 and 2), then slightly smaller
+ * type (3 and 4). Pages that fit are left exactly as they are.
+ */
+export function fitPage(spread: HTMLElement) {
+  for (const copy of spread.querySelectorAll<HTMLElement>('.book__copy')) {
+    copy.removeAttribute('data-fit');
+    for (let level = 1; level <= FIT_LEVELS && copy.scrollHeight > copy.clientHeight; level++) {
+      copy.dataset.fit = String(level);
+    }
+  }
+}
+
 /** The two real spreads lie flat. Only the faces crossing the spine need copies. */
 function turn(pages: HTMLElement, from: HTMLElement, to: HTMLElement, delta: number,
   reduced: boolean, slide: boolean, prepared: HTMLElement | undefined, onFinish: () => void) {
@@ -137,6 +154,9 @@ export function mountBook(el: HTMLElement, options: BookOptions = {}): Book {
   const slide = matchMedia('(max-width: 700px)');
   const prepared = new Map<number, HTMLElement>();
   let cancelIdle: (() => void) | undefined;
+  /** The pages already fitted at this size (see fitPage). */
+  const fitted = new Set<HTMLElement>();
+  const fit = (spread: HTMLElement) => { fitPage(spread); fitted.add(spread); };
 
   function clearPrepared() {
     cancelIdle?.();
@@ -147,12 +167,19 @@ export function mountBook(el: HTMLElement, options: BookOptions = {}): Book {
   }
 
   function schedule() {
-    if (!enabled || signal.aborted || !amount || animation || motion.matches || slide.matches ||
-        cancelIdle || prepared.size || typeof requestAnimationFrame !== 'function') return;
+    if (!enabled || signal.aborted || !amount || animation || cancelIdle || prepared.size ||
+        spreads.some(s => s.hasAttribute('data-nearby')) || typeof requestAnimationFrame !== 'function') return;
+    // Only the fold has leaves to copy; a slide or a fade still has its pages fitted.
+    const fold = !motion.matches && !slide.matches;
     function prepare() {
       cancelIdle = undefined;
+      fit(spreads[index]);
       for (const target of [index + 1, index - 1]) {
         if (!spreads[target]) continue;
+        // (Rendered, though hidden, so it can be measured: fitted before the copy is made.)
+        spreads[target].dataset.nearby = '';
+        fit(spreads[target]);
+        if (!fold) continue;
         const leaf = makeLeaf(spreads[index], spreads[target], target > index);
         leaf.dataset.bookPrepared = '';
         pages.append(leaf);
@@ -188,6 +215,12 @@ export function mountBook(el: HTMLElement, options: BookOptions = {}): Book {
     const leaf = prepared.get(target);
     prepared.delete(target);
     clearPrepared();
+    // (Turned to before it could be fitted in an idle moment: fitted now, while hidden.)
+    if (!fitted.has(spreads[target])) {
+      spreads[target].dataset.nearby = '';
+      fit(spreads[target]);
+      delete spreads[target].dataset.nearby;
+    }
     return turn(pages, spreads[index], spreads[target], target - index, motion.matches, slide.matches, leaf, () => {
       animation = undefined;
       schedule();
@@ -281,7 +314,33 @@ export function mountBook(el: HTMLElement, options: BookOptions = {}): Book {
     clearPrepared();
     setOpen(amount);
   }
+  // The page the book opens at is fitted before anyone sees it (the book is laid out,
+  // though still closed and transparent).
+  if (typeof requestIdleCallback === 'function') {
+    requestIdleCallback(() => { if (!signal.aborted) fit(spreads[index]); });
+  }
+  // (And once more when the fonts are in: the page's own type is wider than the stand-in.)
+  void document.fonts?.ready.then(() => {
+    if (signal.aborted || animation) return;
+    fitted.clear();
+    fit(spreads[index]);
+    clearPrepared();
+    schedule();
+  });
   motion.addEventListener?.('change', resetTurn, { signal });
+  // A page that fitted may not after a resize (and the other way round): fit them again.
+  if (typeof ResizeObserver === 'function') {
+    let first = true;
+    const sizes = new ResizeObserver(() => {
+      if (first) { first = false; return; }
+      fitted.clear();
+      if (animation) return;
+      clearPrepared();
+      schedule();
+    });
+    sizes.observe(pages);
+    signal.addEventListener('abort', () => sizes.disconnect());
+  }
   slide.addEventListener?.('change', resetTurn, { signal });
 
   // A departing page is still displayed and not yet inert: it takes no clicks.

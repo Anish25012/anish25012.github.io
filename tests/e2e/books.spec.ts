@@ -47,7 +47,8 @@ for (const { id, name, steps } of projects) {
       await expect(book.locator('[data-departing], [data-arriving]')).toHaveCount(0);
       await expect(spreads.nth(number - 1)).toBeInViewport();
       if (isMobile) {
-        await expect(book.locator('[data-book-spread]:visible')).toHaveCount(1);
+        // (Its neighbours are laid out but hidden, to be fitted to the page: not counted.)
+        await expect(book.locator('[data-book-spread]:not([data-nearby]):visible')).toHaveCount(1);
         await noOverflow(page);
       }
     }
