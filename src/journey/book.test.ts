@@ -12,10 +12,10 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-function setup(stops = true, reduced = false) {
-  vi.useFakeTimers({ toFake: ['requestAnimationFrame', 'cancelAnimationFrame', 'performance'] });
+function setup(stops = true, reduced = false, slide = false) {
+  vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'requestAnimationFrame', 'cancelAnimationFrame', 'performance'] });
   vi.stubGlobal('matchMedia', (query: string) => ({
-    matches: reduced && query === '(prefers-reduced-motion: reduce)',
+    matches: query === '(max-width: 700px)' ? slide : reduced,
   }));
   document.documentElement.toggleAttribute('data-stops', stops);
   const el = document.createElement('div');
@@ -45,7 +45,8 @@ function setup(stops = true, reduced = false) {
   function expectPage(index: number) {
     expect(book.index).toBe(index);
     expect(spreads.filter(s => s.hasAttribute('data-active'))).toEqual([spreads[index]]);
-    expect(spreads.filter(s => s.hasAttribute('inert'))).toEqual(stops ? spreads.filter((_, i) => i !== index) : []);
+    expect(spreads.filter(s => s.hasAttribute('inert'))).toEqual(stops ? spreads.filter((s, i) =>
+      i !== index && !s.matches('[data-departing="left"], [data-departing="right"]')) : []);
     expect(el.querySelector('[data-book-count]')!.textContent).toBe(`Page ${index + 1} of 3`);
     expect(prev.disabled).toBe(index === 0);
     expect(next.disabled).toBe(index === 2);
@@ -169,7 +170,7 @@ it('commits a drag past the spine once and snaps back after a shorter drag', () 
   expect(pages.querySelector('.book__leaf')).not.toBeNull();
   releaseShort();
   vi.advanceTimersByTime(700);
-  expect(pages.querySelector('.book__leaf')).toBeNull();
+  expect(pages.querySelector('.book__leaf:not([data-book-prepared])')).toBeNull();
   expectPage(1);
 });
 
@@ -221,4 +222,54 @@ it('cancels a pending turn and disconnects input on destroy', () => {
   expect(el.querySelector('[data-book-clone], [data-book-spread][data-active], [inert]')).toBeNull();
   expect(el.hasAttribute('data-open')).toBe(false);
   expect(el.style.getPropertyValue('--book-open')).toBe('');
+});
+
+it('reuses a prepared leaf and clears both neighbours on destroy', () => {
+  const { pages, spreads } = setup();
+  vi.advanceTimersByTime(200);
+  const leaf = pages.querySelector('[data-book-prepared]');
+  expect(leaf).not.toBeNull();
+  expect(spreads[1].matches('[data-nearby][inert]')).toBe(true);
+  book.next();
+  expect(pages.querySelector('.book__leaf:not([data-book-prepared])')).toBe(leaf);
+  expect(pages.querySelector('[data-nearby]')).toBeNull();
+  vi.advanceTimersByTime(900);
+  expect(pages.querySelectorAll('[data-book-prepared]')).toHaveLength(2);
+  expect(pages.querySelectorAll('[data-nearby][inert]')).toHaveLength(2);
+  book.destroy();
+  vi.advanceTimersByTime(300);
+  expect(pages.querySelector('[data-book-clone], [data-nearby]')).toBeNull();
+});
+
+it('redirects focus during a fold and restores inert after it finishes', () => {
+  const { spreads, next, expectPage } = setup();
+  book.next();
+  expect(spreads[0].matches('[aria-hidden="true"]:not([inert])')).toBe(true);
+  spreads[0].querySelector('input')!.focus();
+  expect(document.activeElement).toBe(next);
+  vi.advanceTimersByTime(700);
+  expectPage(1);
+  expect(spreads.some(s => s.hasAttribute('aria-hidden'))).toBe(false);
+  expect(spreads[0].hasAttribute('inert')).toBe(true);
+});
+
+it.each([[true, false], [false, true]])('skips preparation with reduced=%s slide=%s', (reduced, slide) => {
+  const { pages } = setup(true, reduced, slide);
+  vi.advanceTimersByTime(300);
+  expect(pages.querySelector('[data-book-clone], [data-nearby]')).toBeNull();
+});
+
+it('remakes a prepared leaf after a page changes, once the page is quiet', async () => {
+  const { pages, spreads } = setup();
+  vi.advanceTimersByTime(200);
+  const leaf = pages.querySelector('[data-book-prepared]');
+  expect(leaf).not.toBeNull();
+  spreads[1].querySelector('.book__painting')!.setAttribute('data-scene', 'next');
+  await Promise.resolve(); // the observer reports in a microtask
+  expect(pages.querySelector('[data-book-prepared]')).toBeNull();
+  vi.advanceTimersByTime(900);
+  const again = pages.querySelector('[data-book-prepared]');
+  expect(again).not.toBeNull();
+  expect(again).not.toBe(leaf);
+  expect(again!.querySelector('[data-scene="next"]')).not.toBeNull();
 });
