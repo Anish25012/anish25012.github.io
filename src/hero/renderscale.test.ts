@@ -54,6 +54,25 @@ describe('RenderScaler', () => {
     expect(suggestion).toBe(RENDER_SCALES.at(-1));
   });
 
+  it('does not go below the comfortable scale for a frame rate that is already acceptable', () => {
+    // 48 frames a second at 0.6 (a 144 Hz screen showing every third refresh).
+    const scaler = new RenderScaler();
+    scaler.start(0.6);
+    expect(run(scaler, 20.8, 30_000).suggestion).toBeNull();
+    // Under 45 it does.
+    expect(run(scaler, 26, 5000, 30_000).suggestion).toBe(0.5);
+  });
+
+  it('forgets the comparison when the place changes before the next measurement', () => {
+    const scaler = new RenderScaler();
+    const down = run(scaler, 24, 5000);
+    scaler.applied(down.suggestion!, down.now);
+    scaler.reset(down.now + 100); // a flight
+    // No better here, but it is another place: it must not jump back up.
+    const next = run(scaler, 24, 5000, down.now + 100);
+    expect(next.suggestion === null || next.suggestion < down.suggestion!).toBe(true);
+  });
+
   it('stops at the smallest scale', () => {
     const scaler = new RenderScaler();
     scaler.start(0.5);

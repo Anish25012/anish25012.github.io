@@ -114,6 +114,8 @@ export function runStage(options: StageOptions): void {
   const applyScale = (scale: number) => {
     switching = true;
     hero.setRenderScale(scale);
+    // (For the tests and the measuring scripts.)
+    root.dataset.renderScale = String(scale);
     resize();
     const { width, height } = canvas.getBoundingClientRect();
     if (fixedScale === null) rememberScale(scale, width, height);
@@ -133,6 +135,7 @@ export function runStage(options: StageOptions): void {
     if (start !== null && start < 1) {
       scaler.start(start);
       hero.setRenderScale(fixedScale ?? scaler.scale);
+      root.dataset.renderScale = String(hero.renderScale);
       resize();
     }
   }

@@ -22,6 +22,13 @@ export interface RenderScalerOptions {
   settleMs?: number;
   /** Smooth for this long (ms) before it tries one step larger again. */
   calmMs?: number;
+  /**
+   * The smallest scale used just to reach the target. Below it the picture is visibly
+   * soft, so it only goes further when the frame rate is under `floorFps`.
+   */
+  comfortScale?: number;
+  /** The frame rate it will not accept, whatever the scale (frames a second). */
+  floorFps?: number;
 }
 
 export const RENDER_SCALES = [1, 0.85, 0.72, 0.6, 0.5] as const;
@@ -35,6 +42,8 @@ export class RenderScaler {
   private readonly windowMs: number;
   private readonly settleMs: number;
   private readonly calmMs: number;
+  private readonly comfortScale: number;
+  private readonly floorMs: number;
   private index = 0;
   /** The largest step known to be too slow: it is not tried again until the size changes. */
   private tooSlow = -1;
@@ -54,6 +63,8 @@ export class RenderScaler {
     this.windowMs = options.windowMs ?? 900;
     this.settleMs = options.settleMs ?? 350;
     this.calmMs = options.calmMs ?? 12000;
+    this.comfortScale = options.comfortScale ?? 0.6;
+    this.floorMs = 1000 / (options.floorFps ?? 45);
   }
 
   get scale(): number {
@@ -70,6 +81,8 @@ export class RenderScaler {
   /** Forget the measurements so far (after loading, a cinematic, a hidden tab). */
   reset(nowMs: number): void {
     this.ignoreUntil = nowMs + this.settleMs;
+    // (Whatever was measured before is no longer comparable: another place, another load.)
+    this.before = null;
     this.clear();
   }
 
@@ -116,12 +129,16 @@ export class RenderScaler {
       this.calmSince = -1;
       this.tooSlow = Math.max(this.tooSlow, this.index);
       if (this.index >= Math.min(this.floor, this.steps.length - 1)) return null;
+      // Already as small as looks good: smaller still only if it is really struggling.
+      const comfortable = this.scale <= this.comfortScale + 1e-6;
+      if (comfortable && mean <= this.floorMs * 1.03) return null;
       this.before = { mean, index: this.index };
       // The cost is close to a fixed part plus a part per pixel, so the time saved falls
       // short of the pixels saved: aim a little past the target and measure again.
       const wanted = this.scale * Math.sqrt((this.targetMs * 0.92) / mean);
       let next = this.index + 1;
-      while (next < this.steps.length - 1 && this.steps[next] > wanted * 1.06) next++;
+      while (next < this.steps.length - 1 && this.steps[next] > wanted * 1.06
+        && (this.steps[next] > this.comfortScale + 1e-6 || mean > this.floorMs * 1.03)) next++;
       // The steps passed over are taken to be too slow as well: no trial climbs to them.
       this.tooSlow = Math.max(this.tooSlow, next - 1);
       return this.steps[next];

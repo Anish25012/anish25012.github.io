@@ -19,7 +19,7 @@ const args = Object.fromEntries(process.argv.slice(2).join(' ').split('--').filt
 }));
 const label = args.label ?? 'run';
 const runs = Number(args.runs ?? 3);
-const server = args.url ? null : await serve();
+const server = args.url ? null : await serve(0, typeof args.dist === 'string' ? args.dist : undefined);
 const base = typeof args.url === 'string' ? args.url.replace(/\/$/, '') : server.url;
 
 const PAGES = { site: '/', 'plain page': '/?quality=static' };

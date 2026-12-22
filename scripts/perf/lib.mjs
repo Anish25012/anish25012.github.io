@@ -182,7 +182,7 @@ export function probe() {
       P.events.push([e.startTime, e.duration, e.name, e.interactionId ?? 0, e.processingStart - e.startTime]);
     }
   }, { durationThreshold: 16 });
-  const NAMES = ['data-ink', 'data-ink-shown', 'data-stage', 'data-stop', 'data-stops', 'data-fading', 'data-ready', 'data-tier', 'data-shown', 'data-open', 'data-here'];
+  const NAMES = ['data-ink', 'data-ink-shown', 'data-stage', 'data-stop', 'data-stops', 'data-fading', 'data-ready', 'data-tier', 'data-shown', 'data-open', 'data-here', 'data-render-scale'];
   const watch = () => new MutationObserver((records) => {
     const now = performance.now();
     for (const r of records) {

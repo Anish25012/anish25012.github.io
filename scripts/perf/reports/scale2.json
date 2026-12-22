@@ -1,0 +1,242 @@
+{
+ "chromium · cpu4 · visit": {
+  "runs": 2,
+  "failed": [],
+  "tier": "lite",
+  "renderer": "ANGLE (Intel, Intel(R) UHD Graphics 630 (0x00003E9B) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+  "lcp": 11836,
+  "cls": 0.0151,
+  "inp": 944,
+  "firstPaint": 844,
+  "sceneArrives": 11150,
+  "worldWarm": 16309,
+  "console": 0,
+  "messages": [],
+  "windows": {
+   "ink show": {
+    "fps": 2.7,
+    "p95": 2978.6,
+    "max": 3068.9,
+    "maxMedian": 2978.6,
+    "over50": 18,
+    "longestTask": 2099
+   },
+   "3D scene arrives": {
+    "fps": 4,
+    "p95": 2978.6,
+    "max": 3068.9,
+    "maxMedian": 2978.6,
+    "over50": 6,
+    "longestTask": 2099
+   },
+   "world loads and warms under the hero": {
+    "fps": 9,
+    "p95": 472,
+    "max": 1145.5,
+    "maxMedian": 1090.1,
+    "over50": 16,
+    "longestTask": 1069
+   },
+   "rest at the hero": {
+    "fps": 38,
+    "p95": 27.8,
+    "max": 90.2,
+    "maxMedian": 83.3,
+    "over50": 5,
+    "longestTask": 89
+   },
+   "cut and flight to stealth": {
+    "fps": 6.3,
+    "p95": 534.6,
+    "max": 666.4,
+    "maxMedian": 555.4,
+    "over50": 34,
+    "longestTask": 556
+   },
+   "stealth book: every page and the demo": {
+    "fps": 13.7,
+    "p95": 118,
+    "max": 805.4,
+    "maxMedian": 791.4,
+    "over50": 132,
+    "longestTask": 760
+   },
+   "flight to aurora": {
+    "fps": 12.2,
+    "p95": 256.9,
+    "max": 423.5,
+    "maxMedian": 381.9,
+    "over50": 19,
+    "longestTask": 420
+   },
+   "aurora book: every page and the demo": {
+    "fps": 11.9,
+    "p95": 118,
+    "max": 638.8,
+    "maxMedian": 604.1,
+    "over50": 124,
+    "longestTask": 603
+   },
+   "flight to java-marking-system": {
+    "fps": 11.9,
+    "p95": 229.1,
+    "max": 368.1,
+    "maxMedian": 361,
+    "over50": 33,
+    "longestTask": 354
+   },
+   "java-marking-system book: every page and the demo": {
+    "fps": 13.5,
+    "p95": 118.1,
+    "max": 763.8,
+    "maxMedian": 729,
+    "over50": 92,
+    "longestTask": 718
+   },
+   "flight to skills": {
+    "fps": 13.1,
+    "p95": 138.9,
+    "max": 277.7,
+    "maxMedian": 277.7,
+    "over50": 31,
+    "longestTask": 264
+   },
+   "flight to contact": {
+    "fps": 22.2,
+    "p95": 69.5,
+    "max": 298.5,
+    "maxMedian": 263.7,
+    "over50": 10,
+    "longestTask": 286
+   },
+   "back to the hero": {
+    "fps": 15.5,
+    "p95": 118,
+    "max": 326.3,
+    "maxMedian": 312.4,
+    "over50": 33,
+    "longestTask": 221
+   }
+  }
+ },
+ "chromium · desktop · visit": {
+  "runs": 2,
+  "failed": [],
+  "tier": "lite",
+  "renderer": "ANGLE (Intel, Intel(R) UHD Graphics 630 (0x00003E9B) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+  "lcp": 1276,
+  "cls": 0.0151,
+  "inp": 392,
+  "firstPaint": 548,
+  "sceneArrives": 3233,
+  "worldWarm": 6240,
+  "console": 0,
+  "messages": [],
+  "windows": {
+   "ink show": {
+    "fps": 8.6,
+    "p95": 201.4,
+    "max": 2166.3,
+    "maxMedian": 1638.6,
+    "over50": 17,
+    "longestTask": 1680
+   },
+   "3D scene arrives": {
+    "fps": 12,
+    "p95": 486,
+    "max": 2166.3,
+    "maxMedian": 1638.6,
+    "over50": 9,
+    "longestTask": 1680
+   },
+   "world loads and warms under the hero": {
+    "fps": 13.6,
+    "p95": 222.2,
+    "max": 867.9,
+    "maxMedian": 715.1,
+    "over50": 13,
+    "longestTask": 713
+   },
+   "rest at the hero": {
+    "fps": 59.1,
+    "p95": 27.9,
+    "max": 76.4,
+    "maxMedian": 76.3,
+    "over50": 2,
+    "longestTask": 77
+   },
+   "cut and flight to stealth": {
+    "fps": 36.9,
+    "p95": 41.6,
+    "max": 145.8,
+    "maxMedian": 69.4,
+    "over50": 12,
+    "longestTask": 91
+   },
+   "stealth book: every page and the demo": {
+    "fps": 48.3,
+    "p95": 20.9,
+    "max": 222.2,
+    "maxMedian": 111.1,
+    "over50": 14,
+    "longestTask": 108
+   },
+   "flight to aurora": {
+    "fps": 41.9,
+    "p95": 20.9,
+    "max": 104.1,
+    "maxMedian": 62.5,
+    "over50": 5,
+    "longestTask": 78
+   },
+   "aurora book: every page and the demo": {
+    "fps": 47,
+    "p95": 20.9,
+    "max": 138.9,
+    "maxMedian": 83.3,
+    "over50": 14,
+    "longestTask": 120
+   },
+   "flight to java-marking-system": {
+    "fps": 49.8,
+    "p95": 20.8,
+    "max": 256.9,
+    "maxMedian": 48.5,
+    "over50": 2,
+    "longestTask": 0
+   },
+   "java-marking-system book: every page and the demo": {
+    "fps": 49.6,
+    "p95": 20.9,
+    "max": 97.2,
+    "maxMedian": 90.3,
+    "over50": 9,
+    "longestTask": 82
+   },
+   "flight to skills": {
+    "fps": 49,
+    "p95": 20.9,
+    "max": 159.7,
+    "maxMedian": 34.8,
+    "over50": 4,
+    "longestTask": 0
+   },
+   "flight to contact": {
+    "fps": 58.9,
+    "p95": 20.9,
+    "max": 48.7,
+    "maxMedian": 41.9,
+    "over50": 0,
+    "longestTask": 0
+   },
+   "back to the hero": {
+    "fps": 37.8,
+    "p95": 41.6,
+    "max": 97.1,
+    "maxMedian": 90.2,
+    "over50": 10,
+    "longestTask": 0
+   }
+  }
+ }
+}

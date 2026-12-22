@@ -214,6 +214,10 @@ export function createWorldPost(options: WorldPostOptions): WorldPost {
       const buffer = renderer.getDrawingBufferSize(new Vector2());
       sharpen.uniforms.get('uTexel')!.value.set(1 / buffer.x, 1 / buffer.y);
       sharpenPass.enabled = renderer.getPixelRatio() < (window.devicePixelRatio || 1) - 0.01;
+      // Stretched, each grain covers more of the screen and reads as noise in the dark:
+      // it is turned down in step with the picture's size.
+      const stretch = Math.min(1, renderer.getPixelRatio() / Math.min(window.devicePixelRatio || 1, 1));
+      grade.uniforms.get('uGrain')!.value = 0.022 * stretch * stretch;
     },
     dispose() {
       composer.dispose();

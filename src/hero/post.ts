@@ -5,6 +5,7 @@ import {
   EffectAttribute,
   EffectComposer,
   EffectPass,
+  FXAAEffect,
   KernelSize,
   RenderPass,
   ToneMappingEffect,
@@ -254,12 +255,18 @@ export function createPost(options: PostOptions): Post {
   finishPass.dithering = true; // hides banding in the soft gradients of the sky and haze
   composer.addPass(finishPass);
 
-  // Only when drawn below its usual size: a light sharpen after it, as the last pass.
+  // Only when drawn below its usual size: the edges are smoothed first (stretched, the
+  // stair-steps on the branches and the ridge line would show), then a light sharpen
+  // follows as the last pass.
+  const smoothPass = new EffectPass(camera, new FXAAEffect());
   const sharpen = new SharpenEffect();
   const sharpenPass = new EffectPass(camera, sharpen);
   composer.autoRenderToScreen = false;
+  composer.addPass(smoothPass);
   composer.addPass(sharpenPass);
   const setScaled = (scaled: boolean) => {
+    smoothPass.enabled = scaled;
+    smoothPass.renderToScreen = false;
     sharpenPass.enabled = scaled;
     sharpenPass.renderToScreen = scaled;
     finishPass.renderToScreen = !scaled;
