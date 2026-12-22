@@ -66,9 +66,9 @@ html[data-stops] .place .chapter__name {
 }
 
 /* The book takes the open side of the path, leaving the title its room by the tree, and
-   keeps clear of the header above and the stop bar below. */
+   keeps clear of the stop bar above (wider screens; on phones it is below: see the end). */
 html[data-stops] .place__book {
-  --book-w: min(60vw, 100vw - min(26vw, 30rem) - 12rem, (100svh - 15rem) * 1.5);
+  --book-w: min(60vw, 100vw - min(26vw, 30rem) - 12rem, (100svh - 12.75rem) * 1.5);
   width: auto;
 }
 

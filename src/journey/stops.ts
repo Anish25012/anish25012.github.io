@@ -475,8 +475,8 @@ export function mountStops(hero: HTMLElement, host: StopsHost, options: { reduce
           const ax = a && a.ahead ? a.x - w / 2 : home;
           x = side > 0 ? clamp(ax, Math.max(edge, vw - w - edge - Math.max(0, room - w)), vw - w - edge) : clamp(ax, edge, Math.max(edge, room - w + edge));
           const ay = a && a.ahead ? a.y - h * 0.5 : (vh - h) / 2;
-          // (Clear of the header above and the stop bar below.)
-          y = clamp(ay, header + 8, Math.max(header + 8, vh - h - 72));
+          // (Clear of the stop bar above; the book's page count sits under the book.)
+          y = clamp(ay, header + 8, Math.max(header + 8, vh - h - 36));
           tx = side > 0 ? clamp((x - tw) / 2, edge, x - tw - edge) : clamp(x + w + (vw - x - w - tw) / 2, x + w + edge, vw - tw - edge);
           ty = clamp(vh * 0.36 - th / 2, header + 8, vh - th - 24);
         } else {
@@ -484,14 +484,14 @@ export function mountStops(hero: HTMLElement, host: StopsHost, options: { reduce
           tx = (vw - tw) / 2;
           ty = header + clamp(vh * 0.04, 8, 48);
           // On shorter screens (1280x720, 1366x768) the plaques or slips are taller than
-          // the room between the title and the stop bar: they shrink to fit, as the page
+          // the room between the title and the bottom edge: they shrink to fit, as the page
           // can't scroll here.
-          const room = vh - 76 - (ty + th + 8);
+          const room = vh - 28 - (ty + th + 8);
           if (h > room) k = Math.max(0.6, room / h);
           const sw = w * k, sh = h * k;
           x = clamp(a && a.ahead ? a.x - sw / 2 : (vw - sw) / 2, 16, vw - sw - 16);
-          // (Clear of the stop bar below, like the books.)
-          y = clamp(a && a.ahead ? a.y - sh * 0.4 : (vh - sh) / 2, ty + th + 8, Math.max(ty + th + 8, vh - sh - 76));
+          // (Clear of the bottom edge, like the books.)
+          y = clamp(a && a.ahead ? a.y - sh * 0.4 : (vh - sh) / 2, ty + th + 8, Math.max(ty + th + 8, vh - sh - 28));
         }
         if (title) title.style.transform = `translate3d(${Math.round(tx)}px, ${Math.round(ty)}px, 0)`;
         // (Scaled from the top left: transform-origin is set in stops.css.)

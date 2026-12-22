@@ -140,4 +140,40 @@ import { site } from '../data/site';
       display: none;
     }
   }
+
+  /* The journey on wider screens: the stop bar across the top is the navigation, so the
+     header keeps only the name (the way home), without its strip or its links. */
+  @media (min-width: 701px) {
+    :global(html[data-stops]) .site-header {
+      border-bottom: 0;
+      background: none;
+      backdrop-filter: none;
+      -webkit-backdrop-filter: none;
+      pointer-events: none;
+      height: calc(1.7rem + 44px);
+    }
+
+    :global(html[data-stops]) .site-header__nav {
+      display: none;
+    }
+
+    /* On a dab of the stop bar's brushed paper, so it reads over any part of the scene. */
+    :global(html[data-stops]) .site-header__name {
+      position: relative;
+      isolation: isolate;
+    }
+
+    :global(html[data-stops]) .site-header:not([data-hidden]) .site-header__name {
+      pointer-events: auto;
+    }
+
+    :global(html[data-stops]) .site-header__name::before {
+      content: '';
+      position: absolute;
+      z-index: -1;
+      inset: 3px -0.9rem;
+      background: color-mix(in srgb, var(--site-bg) 92%, transparent);
+      mask: url('/brush/ink.svg') center / 100% 100% no-repeat;
+    }
+  }
 </style>

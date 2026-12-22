@@ -10,8 +10,12 @@ for (const [choice, mode] of [['Dawn', 'day'], ['Night', 'night']]) {
     await expect(hero).toHaveAttribute('data-mode', 'split');
     await expect(hero.getByRole('heading', { name: 'Anish Joshi', level: 1 })).toBeInViewport();
     await expect(hero.getByText('Part analyst, part developer')).toBeInViewport();
-    await expect(hero.getByRole('button', { name: choice, exact: true })).toBeVisible();
-    await hero.getByRole('button', { name: choice, exact: true }).press('Enter');
+    // Before anyone has chosen, the one sun/moon switch offers both: its sun half is
+    // dawn, its moon half night (the big Dawn and Night buttons are gone).
+    await expect(page.getByRole('button', { name: /^(Dawn|Night)$/ })).toHaveCount(0);
+    const halves = page.locator('[data-daynight="toggle"] [data-daynight-side]');
+    await expect(halves).toHaveCount(2);
+    await page.locator(`[data-daynight="toggle"] [data-daynight-side="${mode}"]`).click();
     await expect(html).toHaveAttribute('data-theme', mode);
     expect(await page.evaluate(() => localStorage.getItem('aj-portfolio-mode'))).toBe(mode);
 
@@ -49,16 +53,19 @@ test('the hero hint starts the journey at Stealth', async ({ page, isMobile }) =
   await expect(hint).toBeHidden();
 });
 
-test('the centre of each hero choice accepts a tap', async ({ page, isMobile }) => {
-  await journey(page);
-  const hero = page.locator('[data-hero]');
-  await expect(hero.locator('[data-scroll-hint]')).toHaveCSS('opacity', '1');
-  const choices = hero.getByRole('button', { name: /^(Dawn|Night)$/ });
-  await expect(choices).toHaveCount(2);
-  const blocked = await choices.evaluateAll(buttons => buttons.filter(button => {
-    const rect = button.getBoundingClientRect();
-    return !button.contains(document.elementFromPoint(rect.x + rect.width / 2, rect.y + rect.height / 2));
-  }).map(button => button.textContent?.trim()));
-  // At 390 × 844 the hint covers both button centres. Tapping Night starts Stealth.
-  expect(blocked).toEqual([]);
+test('before a choice, the keyboard takes the switch to night, then back to day', async ({ page }) => {
+  await page.goto('/');
+  await loaded(page);
+  const html = page.locator('html');
+  const pill = page.locator('[data-daynight="toggle"]');
+  await expect(page.locator('[data-hero]')).toHaveAttribute('data-mode', 'split');
+  await expect(pill).toHaveAccessibleName('Switch to night');
+  await pill.focus();
+  await page.keyboard.press('Enter');
+  await expect(html).toHaveAttribute('data-theme', 'night');
+  await expect(pill).toHaveAccessibleName('Switch to day');
+  await expect(pill).toHaveAttribute('aria-pressed', 'true');
+  await page.keyboard.press('Space');
+  await expect(html).toHaveAttribute('data-theme', 'day');
+  expect(await page.evaluate(() => localStorage.getItem('aj-portfolio-mode'))).toBe('day');
 });

@@ -44,8 +44,12 @@ export function mountStopBar(el: HTMLElement, options: { onSelect(index: number)
       if (i === position) item.setAttribute('aria-current', 'step');
       else item.removeAttribute('aria-current');
     });
-    // The strip has equal columns. The hero sits before the first one.
-    const progress = position < 0 ? 0 : (position + 1) / items.length;
+    // The stroke runs to the end of the current name's column (the columns differ in
+    // width: one per name). The hero sits before the first one.
+    const column = position < 0 ? null : items[position].parentElement;
+    const strip = column?.parentElement;
+    const measured = column && strip?.offsetWidth ? (column.offsetLeft + column.offsetWidth) / strip.offsetWidth : null;
+    const progress = position < 0 ? 0 : measured ?? (position + 1) / items.length;
     el.style.setProperty('--progress', String(progress));
   }
 

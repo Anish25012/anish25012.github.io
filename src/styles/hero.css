@@ -141,9 +141,7 @@ main {
   margin: 0;
 }
 
-.hero__label,
-.hero__caption,
-.hero__choice {
+.hero__label {
   font-size: 0.75rem;
   font-weight: 600;
   letter-spacing: 0.22em;
@@ -491,8 +489,7 @@ html[data-ink-shown] .stop-bar {
   text-shadow: 0 1px 10px rgb(43 21 15 / 60%);
 }
 
-.hero__decoration,
-.hero__caption [lang="ja"] {
+.hero__decoration {
   font-family: var(--mincho);
   font-weight: 400;
 }
@@ -530,7 +527,6 @@ html[data-ink-shown] .stop-bar {
   background: linear-gradient(currentColor, transparent);
 }
 
-.hero__button,
 .hero__switch {
   display: inline-flex;
   align-items: center;
@@ -546,18 +542,12 @@ html[data-ink-shown] .stop-bar {
 }
 
 @supports (backdrop-filter: blur(1px)) {
-  .hero__button,
   .hero__switch {
     background: rgb(38 17 30 / 66%);
     backdrop-filter: blur(12px);
   }
 }
 
-.hero__button:hover {
-  border-color: var(--amber);
-}
-
-.hero__button:focus-visible,
 .hero__switch:focus-visible {
   outline: 3px solid var(--ivory);
   outline-offset: 3px;
@@ -639,53 +629,8 @@ html[data-ink-shown] .stop-bar {
   filter: drop-shadow(0 1px 2px var(--plum));
 }
 
-.hero [hidden],
-.hero:not([data-mode="split"]) .hero__choice {
+.hero [hidden] {
   display: none;
-}
-
-.hero__controls {
-  position: absolute;
-  inset-inline: var(--gutter);
-  bottom: calc(var(--edge) + env(safe-area-inset-bottom));
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: clamp(1.5rem, 3vw, 3rem);
-  min-height: 50px;
-}
-
-.hero__choice {
-  gap: 0.75rem;
-  width: clamp(8rem, 12vw, 10rem);
-  letter-spacing: 0.18em;
-}
-
-.hero__choice[data-daynight="day"] .hero__icon {
-  color: var(--amber);
-}
-
-.hero__caption {
-  position: absolute;
-  font-size: 0.6875rem;
-  white-space: pre;
-}
-
-.hero__caption [lang="ja"] {
-  font-size: 0.875rem;
-}
-
-.hero__caption--day {
-  left: 0;
-}
-
-.hero__caption--night {
-  right: 0;
-}
-
-.hero[data-mode="day"] .hero__caption--night,
-.hero[data-mode="night"] .hero__caption--day {
-  opacity: 0;
 }
 
 @media (max-width: 45rem) {
@@ -745,17 +690,6 @@ html[data-ink-shown] .stop-bar {
     max-width: 14em;
   }
 
-  .hero__controls {
-    max-width: 17.5rem;
-    margin-inline: auto;
-    padding-bottom: 2.5rem;
-  }
-
-  .hero__caption {
-    bottom: 0;
-    width: calc(50% - 0.75rem);
-    text-align: center;
-  }
 }
 
 @media (prefers-reduced-motion: no-preference) {
@@ -766,17 +700,8 @@ html[data-ink-shown] .stop-bar {
     transition: opacity 900ms ease-out, visibility 0s linear 900ms;
   }
 
-  .hero__copy::before,
-  .hero__caption {
+  .hero__copy::before {
     transition: opacity 450ms ease-out;
-  }
-
-  .hero__button {
-    transition: transform 200ms ease-out;
-  }
-
-  .hero__button:hover {
-    transform: translateY(-2px);
   }
 
   .hero__seal::after {

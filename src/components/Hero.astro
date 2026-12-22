@@ -114,23 +114,5 @@ const parts = KANA.map((k, i) => ({ i, text: NAME.slice(...k.letters) }));
     <p class="hero__intro" data-fx="tagline">Part analyst, part developer: I make sense of messy data and build the tools that put it to use. Here's what I've built.</p>
   </div>
 
-  <div class="hero__controls">
-    <span class="hero__caption hero__caption--day"><span lang="ja">夜明け</span> · DAWN</span>
-    <button class="hero__button hero__choice" type="button" data-daynight="day">
-      <svg class="hero__icon" viewBox="0 0 24 24" aria-hidden="true">
-        <path d="M2 15h20M6 19h12m-8 3h4M6.5 15a5.5 5.5 0 0 1 11 0M12 2v3M4 6l2 2m12 0 2-2" />
-      </svg>
-      Dawn
-    </button>
-    <button class="hero__button hero__choice" type="button" data-daynight="night">
-      <svg class="hero__icon" viewBox="0 0 24 24" aria-hidden="true">
-        <path d="M20.8 14A9 9 0 0 1 10 3.2 9 9 0 1 0 20.8 14Z" />
-        <path d="M17 3v5m-2.5-2.5h5M21 9v2m-1-1h2" />
-      </svg>
-      Night
-    </button>
-    <span class="hero__caption hero__caption--night"><span lang="ja">夜</span> · NIGHT</span>
-  </div>
-
   <ScrollHint href={`#${projects[0].id}`} />
 </section>

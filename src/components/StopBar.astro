@@ -6,9 +6,12 @@ interface Props {
 }
 
 const { stops } = Astro.props;
+// A column per name, as wide as its name needs (plus the same room around each), so a
+// long name is never tight against its diamonds while a short one floats.
+const columns = stops.map(({ label }) => `minmax(0, ${label.length + 4}fr)`).join(' ');
 ---
 <nav class="stop-bar" data-stop-bar aria-label="Sections">
-  <ol>
+  <ol style={`grid-template-columns: ${columns}`}>
     {stops.map(({ id, label, index }) => (
       <li><a href={`#${id}`} data-stop-bar-item={index}>{label}</a></li>
     ))}
