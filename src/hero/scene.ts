@@ -25,6 +25,7 @@ import {
 } from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { prepareHdr } from './hdr';
+import { inkSettled } from './ink/settled';
 import { HDRLoader } from 'three/examples/jsm/loaders/HDRLoader.js';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
 import { versioned } from '../site/assets';
@@ -208,6 +209,10 @@ export async function createHeroScene(
 
   const [crops, dayTex, nightTex, dayEnv, nightEnv, rock, grass, tree, pier, lantern, rocks, shrub, crag] = await assets;
   mark('assets loaded');
+  // On the lighter tier the graphics card's heavy work (environment maps, shaders, the
+  // first frame's textures) waits for the ink show: see TierSettings.afterInk.
+  if (settings.afterInk) await inkSettled();
+  mark('ink settled');
   const scene = new Scene();
   const camera = new PerspectiveCamera(LAYOUT.camera.fov, 1, 0.5, 4000);
   camera.position.copy(LAYOUT.camera.position);

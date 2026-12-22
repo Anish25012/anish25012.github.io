@@ -140,6 +140,12 @@ export interface TierSettings {
   volumetricFog: boolean;
   bloom: boolean;
   petals: number;
+  /**
+   * Start the 3D only once the name's ink show has finished. Building the scene keeps a
+   * weak graphics card busy for seconds (shaders, textures), and the show stutters badly
+   * if the two overlap; the stills are on screen meanwhile.
+   */
+  afterInk: boolean;
 }
 
 /** Share immutable presets across both lighting states. Fallback uses still images. */
@@ -151,6 +157,7 @@ export const TIER_SETTINGS: Readonly<Record<'full' | 'lite', TierSettings>> = Ob
     volumetricFog: true,
     bloom: true,
     petals: 900,
+    afterInk: false,
   }),
   lite: Object.freeze({
     maxPixelRatio: 1,
@@ -159,6 +166,7 @@ export const TIER_SETTINGS: Readonly<Record<'full' | 'lite', TierSettings>> = Ob
     volumetricFog: false,
     bloom: true,
     petals: 300,
+    afterInk: true,
   }),
 });
 

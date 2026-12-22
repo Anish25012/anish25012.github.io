@@ -122,7 +122,8 @@ export async function openPage(browser, engine, profile, extra = {}) {
     }
   } else if (p.net) {
     // An approximation: each response waits a round trip plus its size at the link's speed.
-    await context.route('**/*', async (route) => {
+    // (Only real requests: intercepting blob: URLs breaks the models' textures in WebKit.)
+    await context.route(/^https?:\/\//, async (route) => {
       try {
         const response = await route.fetch();
         const size = Number(response.headers()['content-length'] ?? (await response.body()).length);
