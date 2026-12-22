@@ -29,10 +29,20 @@ function face(source: Element | null, side: string) {
   return copy;
 }
 
+function makeLeaf(from: HTMLElement, to: HTMLElement, forward: boolean, i = 0, count = 1) {
+  const leaf = document.createElement('div');
+  leaf.className = 'book__leaf';
+  leaf.toggleAttribute('data-backwards', !forward);
+  const front = i === 0 ? from.querySelector(forward ? '.book__copy' : '.book__painting') : null;
+  const back = i === count - 1 ? to.querySelector(forward ? '.book__painting' : '.book__copy') : null;
+  leaf.append(face(front, 'book__front'), face(back, 'book__back'));
+  return leaf;
+}
+
 /** The two real spreads lie flat. Only the faces crossing the spine need copies. */
-function turn(pages: HTMLElement, from: HTMLElement, to: HTMLElement, delta: number, reduced: boolean) {
+function turn(pages: HTMLElement, from: HTMLElement, to: HTMLElement, delta: number,
+  reduced: boolean, slide: boolean, prepared: HTMLElement | undefined, onFinish: () => void) {
   const forward = delta > 0;
-  const slide = matchMedia('(max-width: 700px)').matches;
   const direction = Math.sign(delta);
   const leaves: HTMLElement[] = [];
   const shade = document.createElement('div');
@@ -45,13 +55,9 @@ function turn(pages: HTMLElement, from: HTMLElement, to: HTMLElement, delta: num
     // Stagger up to three leaves for longer jumps. The inner faces are blank.
     const count = Math.min(3, Math.abs(delta));
     for (let i = 0; i < count; i++) {
-      const leaf = document.createElement('div');
-      leaf.className = 'book__leaf';
-      leaf.toggleAttribute('data-backwards', !forward);
-      const front = i === 0 ? from.querySelector(forward ? '.book__copy' : '.book__painting') : null;
-      const back = i === count - 1 ? to.querySelector(forward ? '.book__painting' : '.book__copy') : null;
-      leaf.append(face(front, 'book__front'), face(back, 'book__back'));
-      pages.append(leaf);
+      const leaf = prepared ?? makeLeaf(from, to, forward, i, count);
+      if (prepared) delete leaf.dataset.bookPrepared;
+      else pages.append(leaf);
       leaves.push(leaf);
     }
   }
@@ -78,9 +84,14 @@ function turn(pages: HTMLElement, from: HTMLElement, to: HTMLElement, delta: num
     from.style.removeProperty('opacity');
     from.style.removeProperty('transform');
     delete from.dataset.departing;
+    if (from.hasAttribute('aria-hidden')) {
+      from.setAttribute('inert', '');
+      from.removeAttribute('aria-hidden');
+    }
     delete to.dataset.arriving;
     shade.remove();
     leaves.forEach(leaf => leaf.remove());
+    onFinish();
   }
 
   function settle(end: 0 | 1) {
@@ -121,12 +132,77 @@ export function mountBook(el: HTMLElement, options: BookOptions = {}): Book {
   let moved = false;
   let touch: Touch | undefined;
 
+  const slide = matchMedia('(max-width: 700px)');
+  const prepared = new Map<number, HTMLElement>();
+  let cancelIdle: (() => void) | undefined;
+
+  function clearPrepared() {
+    cancelIdle?.();
+    cancelIdle = undefined;
+    for (const leaf of prepared.values()) leaf.remove();
+    prepared.clear();
+    for (const spread of spreads) delete spread.dataset.nearby;
+  }
+
+  function schedule() {
+    if (!enabled || signal.aborted || !amount || animation || motion.matches || slide.matches ||
+        cancelIdle || prepared.size || typeof requestAnimationFrame !== 'function') return;
+    function prepare() {
+      cancelIdle = undefined;
+      for (const target of [index + 1, index - 1]) {
+        if (!spreads[target]) continue;
+        const leaf = makeLeaf(spreads[index], spreads[target], target > index);
+        leaf.dataset.bookPrepared = '';
+        pages.append(leaf);
+        prepared.set(target, leaf);
+        spreads[target].dataset.nearby = '';
+      }
+    }
+    if (typeof requestIdleCallback === 'function') {
+      const id = requestIdleCallback(prepare);
+      cancelIdle = () => cancelIdleCallback(id);
+    } else {
+      const id = window.setTimeout(prepare, 200);
+      cancelIdle = () => window.clearTimeout(id);
+    }
+  }
+
+  // A prepared leaf is a copy: if a page's content changes afterwards (a story scene, a
+  // demo), it is thrown away and made again once the page has been quiet for a moment.
+  let quiet = 0;
+  if (enabled && typeof MutationObserver === 'function') {
+    const watch = new MutationObserver(records => {
+      if (!prepared.size && !cancelIdle) return;
+      if (records.every(r => spreads.includes(r.target as HTMLElement))) return;
+      clearPrepared();
+      window.clearTimeout(quiet);
+      quiet = window.setTimeout(schedule, 600);
+    });
+    for (const spread of spreads) watch.observe(spread, { subtree: true, childList: true, attributes: true, characterData: true });
+    signal.addEventListener('abort', () => { watch.disconnect(); window.clearTimeout(quiet); });
+  }
+
+  function startTurn(target: number) {
+    const leaf = prepared.get(target);
+    prepared.delete(target);
+    clearPrepared();
+    return turn(pages, spreads[index], spreads[target], target - index, motion.matches, slide.matches, leaf, () => {
+      animation = undefined;
+      schedule();
+    });
+  }
+
   function render() {
     const focus = document.activeElement;
     const transfer = enabled && spreads.some((spread, i) => i !== index && spread.contains(focus));
     spreads.forEach((spread, i) => {
       spread.toggleAttribute('data-active', i === index);
-      spread.toggleAttribute('inert', enabled && i !== index);
+      // Delay inert until the departing page is out of layout.
+      if (i !== index && ['left', 'right'].includes(spread.dataset.departing ?? '')) {
+        spread.setAttribute('aria-hidden', 'true');
+      } else {
+        spread.toggleAttribute('inert', enabled && i !== index);
+      }
     });
     if (counter) counter.textContent = `Page ${count ? index + 1 : 0} of ${count}`;
     if (previous) previous.disabled = !index;
@@ -149,7 +225,7 @@ export function mountBook(el: HTMLElement, options: BookOptions = {}): Book {
     if (!dragging) {
       interrupt();
       if (enabled && amount > 0) {
-        animation = turn(pages, spreads[index], spreads[target], target - index, motion.matches);
+        animation = startTurn(target);
       }
     }
     index = target;
@@ -163,6 +239,8 @@ export function mountBook(el: HTMLElement, options: BookOptions = {}): Book {
   function setOpen(value: number) {
     if (!enabled || signal.aborted) return;
     amount = clamp(value);
+    if (amount) schedule();
+    else clearPrepared();
     const open = motion.matches ? Number(amount > 0) : amount;
     if (el.style.getPropertyValue('--book-open') !== String(open)) el.style.setProperty('--book-open', String(open));
     el.toggleAttribute('data-open', open === 1);
@@ -177,6 +255,7 @@ export function mountBook(el: HTMLElement, options: BookOptions = {}): Book {
     setOpen,
     destroy() {
       controller.abort();
+      clearPrepared();
       interrupt();
       spreads.forEach(spread => {
         spread.removeAttribute('inert');
@@ -190,9 +269,18 @@ export function mountBook(el: HTMLElement, options: BookOptions = {}): Book {
   render();
   if (!enabled) return api;
   setOpen(amount);
-  motion.addEventListener?.('change', () => {
+  function resetTurn() {
     interrupt();
+    clearPrepared();
     setOpen(amount);
+  }
+  motion.addEventListener?.('change', resetTurn, { signal });
+  slide.addEventListener?.('change', resetTurn, { signal });
+
+  el.addEventListener('focusin', event => {
+    if (event.target instanceof Element && event.target.closest('[data-departing]')) {
+      (next?.disabled ? previous : next)?.focus({ preventScroll: true });
+    }
   }, { signal });
 
   el.addEventListener('keydown', event => {
@@ -250,7 +338,7 @@ export function mountBook(el: HTMLElement, options: BookOptions = {}): Book {
     if (Math.max(Math.abs(dx), Math.abs(dy)) > 5) moved = true;
     const p = clamp(-corner * dx / width);
     if (!moved || Math.abs(dx) < Math.abs(dy)) return 0;
-    animation ??= turn(pages, spreads[index], spreads[index + corner], corner, motion.matches);
+    animation ??= startTurn(index + corner);
     animation.draw(p);
     return p;
   }

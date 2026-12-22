@@ -200,7 +200,8 @@ html[data-stops] .book__spread {
   display: none;
   grid-template-rows: minmax(0, 1fr);
 }
-html[data-stops] .book__spread:is([data-active], [data-arriving], [data-departing]) { display: grid; }
+html[data-stops] .book__spread:is([data-active], [data-arriving], [data-departing], [data-nearby]) { display: grid; }
+html[data-stops] .book__spread[data-nearby] { visibility: hidden; pointer-events: none; }
 html[data-stops] .book__painting { opacity: var(--reveal); }
 /* Own layers, so the page fading in does not re-rasterise a whole painting every frame. */
 html[data-stops] :is(.book__painting, .book__text) { will-change: opacity; }
@@ -259,6 +260,7 @@ html[data-stops] .book__endpaper {
   pointer-events: none;
   will-change: transform;
 }
+.book__leaf[data-book-prepared] { visibility: hidden; }
 .book__leaf[data-backwards] { inset: 0 50% 0 0; transform-origin: right; }
 .book__face {
   position: absolute;
