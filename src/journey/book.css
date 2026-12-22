@@ -201,13 +201,16 @@ html[data-stops] .book__spread {
   grid-template-rows: minmax(0, 1fr);
 }
 html[data-stops] .book__spread:is([data-active], [data-arriving], [data-departing], [data-nearby]) { display: grid; }
-html[data-stops] .book__spread[data-nearby] { visibility: hidden; pointer-events: none; }
+/* Hidden with properties that are not inherited (opacity, not visibility or pointer-events):
+   changing an inherited one restyles every node of a painting, ~20 ms a time, at the click.
+   A nearby spread is inert, so it takes no clicks; book.ts guards the departing one. */
+html[data-stops] .book__spread[data-nearby] { opacity: 0; }
 html[data-stops] .book__painting { opacity: var(--reveal); }
 /* Own layers, so the page fading in does not re-rasterise a whole painting every frame. */
 html[data-stops] :is(.book__painting, .book__text) { will-change: opacity; }
-html[data-stops] .book__spread[data-departing] { z-index: 1; pointer-events: none; }
-.book__spread[data-departing='left'] > .book__painting,
-.book__spread[data-departing='right'] > .book__copy { visibility: hidden; }
+html[data-stops] .book__spread[data-departing] { z-index: 1; }
+html[data-stops] .book__spread[data-departing='left'] > .book__painting,
+html[data-stops] .book__spread[data-departing='right'] > .book__copy { opacity: 0; }
 
 /* The gathering curves into a narrow, dark seam. */
 html[data-stops] :is(.book__painting, .book__copy)::after {
@@ -260,7 +263,7 @@ html[data-stops] .book__endpaper {
   pointer-events: none;
   will-change: transform;
 }
-.book__leaf[data-book-prepared] { visibility: hidden; }
+.book__leaf[data-book-prepared] { opacity: 0; }
 .book__leaf[data-backwards] { inset: 0 50% 0 0; transform-origin: right; }
 .book__face {
   position: absolute;

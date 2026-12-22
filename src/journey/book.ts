@@ -89,6 +89,8 @@ function turn(pages: HTMLElement, from: HTMLElement, to: HTMLElement, delta: num
       from.removeAttribute('aria-hidden');
     }
     delete to.dataset.arriving;
+    // (Held back by render() during a fold; a turn that was taken back leaves it inert.)
+    if (to.hasAttribute('data-active')) to.removeAttribute('inert');
     shade.remove();
     leaves.forEach(leaf => leaf.remove());
     onFinish();
@@ -197,9 +199,14 @@ export function mountBook(el: HTMLElement, options: BookOptions = {}): Book {
     const transfer = enabled && spreads.some((spread, i) => i !== index && spread.contains(focus));
     spreads.forEach((spread, i) => {
       spread.toggleAttribute('data-active', i === index);
-      // Delay inert until the departing page is out of layout.
+      // Changing inert restyles every node of a displayed page (~20 ms each way), so
+      // during a fold both pages keep what they have: the departing one is hidden from
+      // assistive tech instead, and turn()'s finish() settles both once the fold is over.
       if (i !== index && ['left', 'right'].includes(spread.dataset.departing ?? '')) {
         spread.setAttribute('aria-hidden', 'true');
+      } else if (i === index && spread.hasAttribute('data-arriving') && spread.hasAttribute('inert')
+        && spreads.some(s => ['left', 'right'].includes(s.dataset.departing ?? ''))) {
+        // The arriving page: still inert until finish().
       } else {
         spread.toggleAttribute('inert', enabled && i !== index);
       }
@@ -276,6 +283,14 @@ export function mountBook(el: HTMLElement, options: BookOptions = {}): Book {
   }
   motion.addEventListener?.('change', resetTurn, { signal });
   slide.addEventListener?.('change', resetTurn, { signal });
+
+  // A departing page is still displayed and not yet inert: it takes no clicks.
+  el.addEventListener('click', event => {
+    if (event.target instanceof Element && event.target.closest('[data-departing]')) {
+      event.preventDefault();
+      event.stopPropagation();
+    }
+  }, { capture: true, signal });
 
   el.addEventListener('focusin', event => {
     if (event.target instanceof Element && event.target.closest('[data-departing]')) {

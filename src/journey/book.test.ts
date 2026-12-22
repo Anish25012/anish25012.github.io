@@ -45,8 +45,11 @@ function setup(stops = true, reduced = false, slide = false) {
   function expectPage(index: number) {
     expect(book.index).toBe(index);
     expect(spreads.filter(s => s.hasAttribute('data-active'))).toEqual([spreads[index]]);
-    expect(spreads.filter(s => s.hasAttribute('inert'))).toEqual(stops ? spreads.filter((s, i) =>
-      i !== index && !s.matches('[data-departing="left"], [data-departing="right"]')) : []);
+    // During a fold neither page's inert changes (the departing one is aria-hidden, the
+    // arriving one waits): both settle when the fold finishes.
+    const folding = spreads.find(s => s.matches('[data-departing="left"], [data-departing="right"]'));
+    expect(spreads.filter(s => s.hasAttribute('inert'))).toEqual(!stops ? []
+      : folding ? spreads.filter(s => s !== folding) : spreads.filter((_, i) => i !== index));
     expect(el.querySelector('[data-book-count]')!.textContent).toBe(`Page ${index + 1} of 3`);
     expect(prev.disabled).toBe(index === 0);
     expect(next.disabled).toBe(index === 2);
@@ -272,4 +275,16 @@ it('remakes a prepared leaf after a page changes, once the page is quiet', async
   expect(again).not.toBeNull();
   expect(again).not.toBe(leaf);
   expect(again!.querySelector('[data-scene="next"]')).not.toBeNull();
+});
+
+it('a departing page takes no clicks while it folds away', () => {
+  const { spreads } = setup();
+  book.next();
+  const seen = vi.fn();
+  spreads[0].addEventListener('click', seen);
+  const click = new MouseEvent('click', { bubbles: true, cancelable: true });
+  spreads[0].querySelector('input')!.dispatchEvent(click);
+  expect(click.defaultPrevented).toBe(true);
+  expect(seen).not.toHaveBeenCalled();
+  expect(book.index).toBe(1);
 });
