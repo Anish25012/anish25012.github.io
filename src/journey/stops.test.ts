@@ -568,8 +568,14 @@ describe('links, location and focus', () => {
       expect(mount().stops.index).toBe(4);
     });
 
-    it('but not a few pixels before the end', () => {
-      scrolled(1497, { a: -429, b: -129, skills: 171, contact: 471 }, 300);
+    it('and with a little of it still below the window (the last stop grows as the stage switches on)', () => {
+      scrolled(1476, { a: -408, b: -108, skills: 192, contact: 492 }, 300);
+      expect(mount().stops.index).toBe(4);
+    });
+
+    it('but not while more than a tenth of a window is still to come', () => {
+      // 768 high: the last stop's bottom edge is 80 px below the window.
+      scrolled(1420, { a: -352, b: -52, skills: 248, contact: 548 }, 300);
       expect(mount().stops.index).toBe(3);
     });
 

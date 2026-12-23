@@ -98,7 +98,8 @@ const smooth = (v: number) => { const k = clamp(v, 0, 1); return k * k * (3 - 2 
  * hero, when the page hasn't been scrolled or the visitor is still on the opening screen.
  * At the very end of the page it is the last stop, however short: in a tall window its top
  * never comes up as far as the middle. (The end of the page: the last stop's bottom edge is
- * in the window, with nothing after it to scroll to.)
+ * in the window, give or take a tenth of it. Not to the pixel: on a phone the last stop
+ * grows by 24 px as the stage switches on, just before this is asked.)
  */
 export function stopBeingRead(els: readonly Element[], scrolled: number, windowHeight: number): number {
   if (!(scrolled > 0)) return 0;
@@ -111,7 +112,7 @@ export function stopBeingRead(els: readonly Element[], scrolled: number, windowH
     last = i;
     if (box.top <= windowHeight / 2) reading = i;
   });
-  if (last > reading && els[last].getBoundingClientRect().bottom <= windowHeight + 2) reading = last;
+  if (last > reading && els[last].getBoundingClientRect().bottom <= windowHeight * 1.1) reading = last;
   return reading;
 }
 
