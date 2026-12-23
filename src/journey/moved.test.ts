@@ -39,6 +39,29 @@ describe('visitorMoved', () => {
     expect(visitorMoved()).toBe(false);
   });
 
+  it('starts again on a click on a link to a place on the page, even the one the address already names', () => {
+    const link = document.createElement('a');
+    link.href = '#skills';
+    link.innerHTML = '<span>Skills</span>';
+    document.body.append(link);
+    document.body.dispatchEvent(new WheelEvent('wheel', { deltaY: 120, bubbles: true }));
+    link.firstElementChild!.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }));
+    expect(visitorMoved()).toBe(false);
+    link.remove();
+  });
+
+  it('is not started again by a click anywhere else', () => {
+    const away = document.createElement('a');
+    away.href = 'https://example.com/#skills';
+    document.body.append(away);
+    document.body.dispatchEvent(new WheelEvent('wheel', { deltaY: 120, bubbles: true }));
+    away.addEventListener('click', (e) => e.preventDefault());
+    away.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }));
+    document.body.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+    expect(visitorMoved()).toBe(true);
+    away.remove();
+  });
+
   it('is seen even when a listener on the way stops the event', () => {
     const stop = (e: Event) => e.stopPropagation();
     document.body.addEventListener('wheel', stop);

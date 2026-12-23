@@ -4,13 +4,18 @@ import { arrived, started } from './helpers';
 // Until the journey mounts, the page scrolls like any other, and on a slow machine or
 // connection that lasts long enough to scroll down and start reading. Here the 3D scene's
 // code is held back, the visitor scrolls, and only then is it let through.
-async function openHeld(page: Page, path = '/') {
+async function hold(page: Page) {
   let release!: () => void;
   const held = new Promise<void>(done => { release = done; });
   await page.route(/\/scene[.-].*\.js$/, async route => {
     await held;
     await route.continue();
   });
+  return release;
+}
+
+async function openHeld(page: Page, path = '/') {
+  const release = await hold(page);
   await page.goto(path);
   await page.locator('#contact').waitFor({ state: 'attached' });
   await expect(page.locator('html[data-stops]')).toHaveCount(0);
@@ -72,11 +77,33 @@ test('a link in the address still decides for a visitor who has not moved', asyn
 });
 
 test('the very bottom of the page is the last stop in a tall window too', async ({ page }) => {
-  await page.setViewportSize({ width: page.viewportSize()!.width, height: 1500 });
   const release = await openHeld(page);
+  // A window so tall that the last stop's top stays below its middle at the end of the page.
+  const { width } = page.viewportSize()!;
+  const last = await page.locator('#contact').evaluate(el => el.getBoundingClientRect().height);
+  await page.setViewportSize({ width, height: Math.ceil(last * 2 + 300) });
   await page.evaluate(() => scrollTo({ top: document.documentElement.scrollHeight, behavior: 'instant' }));
   await expect.poll(() => page.evaluate(() => scrollY > 0)).toBe(true);
+  expect(await page.locator('#contact').evaluate(el => el.getBoundingClientRect().top > innerHeight / 2),
+    'The last stop is past the middle anyway: this test checks nothing').toBe(true);
   release();
   await started(page);
   await arrived(page, 'contact');
+});
+
+test('a reload in the middle of the journey comes back to the same stop, whatever is pressed while it loads', async ({ page }) => {
+  await page.goto('/#aurora');
+  await started(page);
+  await arrived(page, 'aurora');
+  // The journey does not scroll the page, so the reload restores it at the top, the address
+  // still naming Aurora. A key that scrolls nothing there must not send the visitor to the hero.
+  const release = await hold(page);
+  await page.reload();
+  await page.locator('#contact').waitFor({ state: 'attached' });
+  await expect(page.locator('html[data-stops]')).toHaveCount(0);
+  await page.keyboard.press('ArrowUp');
+  await page.keyboard.press('Space');
+  release();
+  await started(page);
+  await arrived(page, 'aurora');
 });

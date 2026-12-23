@@ -609,13 +609,28 @@ describe('links, location and focus', () => {
       expect(location.hash).toBe('#skills');
     });
 
-    it('goes back to the hero from an old link when they have scrolled back up to it by hand', () => {
+    // (A reload inside the journey comes back at the top of the page, its address still naming the stop.)
+    it.each([
+      ['a key up', () => new KeyboardEvent('keydown', { key: 'ArrowUp', bubbles: true })],
+      ['the space bar', () => new KeyboardEvent('keydown', { key: ' ', bubbles: true })],
+      ['the wheel turned up', () => new WheelEvent('wheel', { deltaY: -120, bubbles: true })],
+      ['a finger', () => new Event('touchmove', { bubbles: true })],
+    ])('keeps the link at the top of the page after %s there', (_what, hand) => {
       history.replaceState(null, '', '#b');
-      document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'Home', bubbles: true }));
+      document.body.dispatchEvent(hand());
       scrolled(0, { a: 900, b: 1800, skills: 2700, contact: 3600 });
       const { travel, stops } = mount();
-      expect(stops.index).toBe(0);
-      expect(travel).not.toHaveBeenCalled();
+      expect(stops.index).toBe(2);
+      expect(travel).toHaveBeenCalledExactlyOnceWith(0, 2, 'instant');
+      expect(location.hash).toBe('#b');
+    });
+
+    it('and on the opening screen after a flick of the wheel that skipped the name being written', () => {
+      history.replaceState(null, '', '#b');
+      document.body.dispatchEvent(new WheelEvent('wheel', { deltaY: 100, bubbles: true }));
+      scrolled(100, { a: 668, b: 1568, skills: 2468, contact: 3368 });
+      expect(mount().stops.index).toBe(2);
+      expect(location.hash).toBe('#b');
     });
 
     it('lets a link clicked after scrolling win again', () => {
@@ -625,6 +640,13 @@ describe('links, location and focus', () => {
       // (The page is still on its way there: the smooth scroll has only reached stop b.)
       scrolled(2600, { a: -1400, b: -500, skills: 400, contact: 1300 });
       expect(mount().stops.index).toBe(3);
+    });
+
+    it('opens where they are when they have scrolled away by hand from a link to the top', () => {
+      history.replaceState(null, '', '#top');
+      document.body.dispatchEvent(new WheelEvent('wheel', { deltaY: 300, bubbles: true }));
+      scrolled(2600, { a: -1400, b: -500, skills: 400, contact: 1300 });
+      expect(mount().stops.index).toBe(2);
     });
 
     it('opens at the hero for a link to the top, though the page is still scrolling up to it', () => {

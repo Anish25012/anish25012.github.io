@@ -1,6 +1,7 @@
 /**
- * Has the visitor moved the page by hand (the wheel, a finger, a scrolling key) since the
- * address last named a place?
+ * Has the visitor used the wheel, a finger or a scrolling key since the address last named
+ * a place? (Whether the page went anywhere is for the caller to see: stops.ts looks at
+ * where it stands.)
  *
  * The journey asks as it mounts (stops.ts). Until then the page is an ordinary scrolling
  * one, and an address that names a stop (a header link clicked on the plain page, a reload
@@ -19,8 +20,12 @@ if (typeof window !== 'undefined') {
   window.addEventListener('wheel', (e) => { if (!e.ctrlKey) hand(); }, { passive: true, capture: true });
   window.addEventListener('touchmove', hand, { passive: true, capture: true });
   window.addEventListener('keydown', (e) => { if (KEYS.has(e.key)) hand(); }, { passive: true, capture: true });
-  // A new place named: from here the address speaks for the visitor again.
+  // A new place named: from here the address speaks for the visitor again. (A click as
+  // well: a link to the place the address already names changes nothing in the address.)
   window.addEventListener('hashchange', forgetMoves);
+  window.addEventListener('click', (e) => {
+    if (e.target instanceof Element && e.target.closest('a[href^="#"]')) forgetMoves();
+  }, { capture: true });
 }
 
 export function visitorMoved(): boolean {

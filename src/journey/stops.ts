@@ -405,11 +405,13 @@ export function mountStops(hero: HTMLElement, host: StopsHost, options: { reduce
   // visitor who had scrolled down the plain page and was reading starts at the stop they
   // were reading. (The journey used to open at the hero whatever they were looking at:
   // half a minute into a visit on a slow connection, their place was gone.)
-  // The link only counts while the visitor is where it sent them: once they have scrolled on
-  // by hand (moved.ts), an address still naming an earlier stop (a header link clicked on the
-  // plain page, a reload at a stop) threw them back to it just the same.
+  // Their place only counts for more than a link when they have scrolled by hand since the
+  // link was named (moved.ts) and are at a stop: an address still naming an earlier stop (a
+  // header link clicked on the plain page, a shared link) threw them back to it just the
+  // same. At the top of the page the link decides, whatever was pressed there: a reload in
+  // the middle of the journey comes back at the top, its address still naming the stop.
   const linked = location.hash.length > 1 ? stopForHash(location.hash) : -1;
-  const start = linked >= 0 && !visitorMoved() ? linked : reading;
+  const start = linked >= 0 && !(visitorMoved() && reading > 0) ? linked : reading;
   mark(0);
   if (start > 0) go(start, 'instant');
 
