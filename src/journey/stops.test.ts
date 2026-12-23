@@ -526,11 +526,11 @@ describe('links, location and focus', () => {
 
   describe('a visitor who scrolled down the plain page before the journey was ready', () => {
     /** The page as it stands scrolled: where each stop's top is in the window (768 high in jsdom). */
-    function scrolled(by: number, tops: Record<string, number>) {
+    function scrolled(by: number, tops: Record<string, number>, height = 900) {
       vi.stubGlobal('scrollY', by);
       for (const [id, top] of Object.entries(tops)) {
         vi.spyOn(element(`#${id}`), 'getBoundingClientRect')
-          .mockReturnValue({ top, bottom: top + 900, height: 900, left: 0, right: 1000, width: 1000, x: 0, y: top } as DOMRect);
+          .mockReturnValue({ top, bottom: top + height, height, left: 0, right: 1000, width: 1000, x: 0, y: top } as DOMRect);
       }
     }
 
@@ -563,15 +563,13 @@ describe('links, location and focus', () => {
     });
 
     it('takes the last stop at the very end of the page, though its top is below the middle (a tall window)', () => {
-      // 768 high in jsdom: the page ends 300 px under the last stop's top.
-      vi.spyOn(document.documentElement, 'scrollHeight', 'get').mockReturnValue(4000);
-      scrolled(4000 - 768, { a: -2500, b: -1600, skills: -700, contact: 468 });
+      // 768 high in jsdom, stops 300 high: the last one's bottom edge is just in the window.
+      scrolled(1500, { a: -432, b: -132, skills: 168, contact: 468 }, 300);
       expect(mount().stops.index).toBe(4);
     });
 
-    it('but not a pixel before the end', () => {
-      vi.spyOn(document.documentElement, 'scrollHeight', 'get').mockReturnValue(4000);
-      scrolled(4000 - 768 - 3, { a: -2497, b: -1597, skills: -697, contact: 471 });
+    it('but not a few pixels before the end', () => {
+      scrolled(1497, { a: -429, b: -129, skills: 171, contact: 471 }, 300);
       expect(mount().stops.index).toBe(3);
     });
 
