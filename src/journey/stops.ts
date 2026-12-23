@@ -370,17 +370,24 @@ export function mountStops(hero: HTMLElement, host: StopsHost, options: { reduce
     const el = document.getElementById(id);
     return el ? stops.findIndex((s) => s.el === el || s.el.contains(el)) : -1;
   }
+  /** The stop an address's fragment names, -1 for none. A broken fragment (#%) names none:
+   *  decoding it throws, which used to stop the journey from mounting at all. */
+  function stopForHash(hash: string): number {
+    let id: string;
+    try { id = decodeURIComponent(hash.slice(1)); } catch { return -1; }
+    return stopFor(id);
+  }
   document.addEventListener('click', (e) => {
     if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
     const a = (e.target as Element).closest<HTMLAnchorElement>('a[href^="#"]');
     if (!a || a.closest('[data-stop-bar]')) return;
-    const i = stopFor(decodeURIComponent(a.hash.slice(1)));
+    const i = stopForHash(a.hash);
     if (i < 0) return;
     e.preventDefault();
     go(i, undefined, true);
   });
   addEventListener('hashchange', () => {
-    const i = stopFor(decodeURIComponent(location.hash.slice(1)));
+    const i = stopForHash(location.hash);
     if (i >= 0) go(i);
   });
 
@@ -394,7 +401,7 @@ export function mountStops(hero: HTMLElement, host: StopsHost, options: { reduce
   // visitor who had scrolled down the plain page and was reading starts at the stop they
   // were reading. (The journey used to open at the hero whatever they were looking at:
   // half a minute into a visit on a slow connection, their place was gone.)
-  const linked = stopFor(decodeURIComponent(location.hash.slice(1)));
+  const linked = stopForHash(location.hash);
   const start = linked > 0 ? linked : reading;
   mark(0);
   if (start > 0) go(start, 'instant');

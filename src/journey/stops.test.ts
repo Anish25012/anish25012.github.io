@@ -485,6 +485,37 @@ describe('links, location and focus', () => {
     expect(location.hash).toBe('#skills');
   });
 
+  describe('an address with a broken fragment (#%), which cannot be decoded', () => {
+    it('mounts the journey at the hero all the same', () => {
+      history.replaceState(null, '', '#%');
+      const { travel, stops } = mount();
+      expect(document.documentElement.hasAttribute('data-stops')).toBe(true);
+      expect(stops.index).toBe(0);
+      expect(travel).not.toHaveBeenCalled();
+    });
+
+    it('is left alone when the address changes to one, and the journey goes on working', () => {
+      const { travel, stops } = mount();
+      history.replaceState(null, '', '#%E0%A4%A');
+      expect(() => window.dispatchEvent(new HashChangeEvent('hashchange'))).not.toThrow();
+      expect(travel).not.toHaveBeenCalled();
+      stops.go(1);
+      expect(travel).toHaveBeenCalledExactlyOnceWith(0, 1, 'flight');
+    });
+
+    it('leaves a click on such a link to the browser', () => {
+      const { travel } = mount();
+      const anchor = link('#%');
+      let thrown: unknown = null;
+      const caught = (e: ErrorEvent) => { thrown = e.error ?? e.message; e.preventDefault(); };
+      window.addEventListener('error', caught);
+      expect(click(anchor)).toBe(false);
+      window.removeEventListener('error', caught);
+      expect(thrown).toBeNull();
+      expect(travel).not.toHaveBeenCalled();
+    });
+  });
+
   describe('a visitor who scrolled down the plain page before the journey was ready', () => {
     /** The page as it stands scrolled: where each stop's top is in the window (768 high in jsdom). */
     function scrolled(by: number, tops: Record<string, number>) {
