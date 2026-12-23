@@ -38,6 +38,9 @@ import { site } from '../data/site';
     opacity: 0;
     transform: translateY(-100%);
     pointer-events: none;
+    /* Out of the Tab order while it is out of sight: on the opening screen its links took
+       the first four Tab presses, with no focus to be seen for any of them. */
+    visibility: hidden;
   }
 
   .site-header__name {
@@ -111,7 +114,12 @@ import { site } from '../data/site';
 
   @media (prefers-reduced-motion: no-preference) {
     .site-header {
-      transition: opacity 0.5s var(--ease-out), transform 0.6s var(--ease-out);
+      transition: opacity 0.5s var(--ease-out), transform 0.6s var(--ease-out), visibility 0s;
+    }
+
+    /* (Hidden only once it has slid away, so the slide out looks as it did.) */
+    .site-header[data-hidden] {
+      transition: opacity 0.5s var(--ease-out), transform 0.6s var(--ease-out), visibility 0s 0.6s;
     }
 
     .site-header__nav a::after {
