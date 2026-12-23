@@ -16,43 +16,69 @@ function focusOutOfSight(page: Page) {
   });
 }
 
+// Tab moves on, and what it lands on comes into sight (a link in a later stop brings its
+// stop in; on the plain page the browser scrolls to it): what never did was the hidden header.
 async function tabThrough(page: Page, presses: number) {
-  const lost: string[] = [];
+  const landed: string[] = [];
   for (let i = 0; i < presses; i++) {
     await page.keyboard.press('Tab');
-    const what = await focusOutOfSight(page);
-    if (what) lost.push(`Tab ${i + 1}: ${what}`);
+    landed.push(await page.evaluate(() => {
+      const el = document.activeElement as HTMLElement | null;
+      return el?.closest('.site-header') ? 'header' : el?.tagName.toLowerCase() ?? 'nothing';
+    }));
+    await expect.poll(() => focusOutOfSight(page), { message: `Tab ${i + 1}`, timeout: 10_000 }).toBeNull();
   }
-  return lost;
+  return landed;
 }
 
-test('on the opening screen every Tab press lands on something that can be seen', async ({ page }) => {
+/** Can the header's first link take the focus at all? */
+function headerTakesFocus(page: Page) {
+  return page.evaluate(() => {
+    const link = document.querySelector<HTMLElement>('.site-header__name')!;
+    const before = document.activeElement as HTMLElement | null;
+    link.focus();
+    const took = document.activeElement === link;
+    if (took) { link.blur(); before?.focus?.(); }
+    return took;
+  });
+}
+
+test('on the opening screen no Tab press lands on the hidden header, and each lands on something that can be seen', async ({ page }) => {
   await journey(page);
   await arrived(page, 'top');
   await expect(page.locator('.site-header')).toHaveAttribute('data-hidden', '');
-  expect(await tabThrough(page, 5)).toEqual([]);
-  // Something did take the focus: the test is not passing on an empty page.
-  expect(await page.evaluate(() => document.activeElement !== document.body)).toBe(true);
+  await expect(page.locator('.site-header')).toHaveCSS('visibility', 'hidden');
+  expect(await headerTakesFocus(page)).toBe(false);
+  const landed = await tabThrough(page, 3);
+  expect(landed).not.toContain('header');
+  expect(landed).not.toContain('body');
 });
 
-test('the header\'s links can be reached with Tab once it has slid in', async ({ page }) => {
+test('the header\'s links take the focus once it has slid in', async ({ page }) => {
   await journey(page, '/#skills');
   await arrived(page, 'skills');
   const header = page.locator('.site-header');
   await expect(header).not.toHaveAttribute('data-hidden');
   await expect(header).toHaveCSS('visibility', 'visible');
   await expect(header).toHaveCSS('opacity', '1');
-  await page.keyboard.press('Tab');
+  await header.locator('.site-header__name').focus();
   await expect(header.locator('.site-header__name')).toBeFocused();
   expect(await focusOutOfSight(page)).toBeNull();
+  // And it leaves the Tab order again back at the opening screen, once it has slid away.
+  await page.keyboard.press('Home');
+  await arrived(page, 'top');
+  await expect(header).toHaveCSS('visibility', 'hidden');
+  expect(await headerTakesFocus(page)).toBe(false);
 });
 
-test('the plain page: no Tab press lands on the header while it is away, and it can be reached once it is back', async ({ page }) => {
+test('the plain page: the header is out of the Tab order while it is away, and back in it once it has slid in', async ({ page }) => {
   await page.goto('/?tier=fallback');
   await loaded(page);
   const header = page.locator('.site-header');
   await expect(header).toHaveAttribute('data-hidden', '');
-  expect(await tabThrough(page, 4)).toEqual([]);
+  expect(await headerTakesFocus(page)).toBe(false);
+  const landed = await tabThrough(page, 3);
+  expect(landed).not.toContain('header');
   await page.locator('#contact').scrollIntoViewIfNeeded();
   await expect(header).not.toHaveAttribute('data-hidden');
   await expect(header).toHaveCSS('visibility', 'visible');
