@@ -24,6 +24,8 @@ if (typeof window !== 'undefined') {
   // well: a link to the place the address already names changes nothing in the address.)
   window.addEventListener('hashchange', forgetMoves);
   window.addEventListener('click', (e) => {
+    // (Not with a modifier key: that opens the link elsewhere, and this page stays put.)
+    if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
     if (e.target instanceof Element && e.target.closest('a[href^="#"]')) forgetMoves();
   }, { capture: true });
 }

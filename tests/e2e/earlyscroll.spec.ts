@@ -94,7 +94,7 @@ test('the very bottom of the page is the last stop in a tall window too', async 
   await arrived(page, 'contact');
 });
 
-test('a reload in the middle of the journey comes back to the same stop, whatever is pressed while it loads', async ({ page }) => {
+test('a reload in the middle of the journey comes back to the same stop, though keys are pressed at the top while it loads', async ({ page }) => {
   await page.goto('/#aurora');
   await started(page);
   await arrived(page, 'aurora');

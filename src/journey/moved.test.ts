@@ -50,6 +50,18 @@ describe('visitorMoved', () => {
     link.remove();
   });
 
+  it('is not started again by a click that opens the link elsewhere (a modifier key held)', () => {
+    const link = document.createElement('a');
+    link.href = '#skills';
+    document.body.append(link);
+    document.body.dispatchEvent(new WheelEvent('wheel', { deltaY: 120, bubbles: true }));
+    for (const modifier of [{ ctrlKey: true }, { metaKey: true }, { shiftKey: true }, { altKey: true }, { button: 1 }]) {
+      link.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, ...modifier }));
+    }
+    expect(visitorMoved()).toBe(true);
+    link.remove();
+  });
+
   it('is not started again by a click anywhere else', () => {
     const away = document.createElement('a');
     away.href = 'https://example.com/#skills';
