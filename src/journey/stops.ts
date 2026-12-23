@@ -1,4 +1,5 @@
 import type { Vector3 } from 'three';
+import { visitorMoved } from './moved';
 import { mountBook, type Book } from './book';
 import { createWheelGesture, swipeDirection } from './gesture';
 import { mountPetalTitle, type PetalTitle } from './petaltitle';
@@ -95,14 +96,17 @@ const smooth = (v: number) => { const k = clamp(v, 0, 1); return k * k * (3 - 2 
  * or connection that lasts long enough to scroll down and start reading. Which stop is
  * on screen then: the last whose top has come up past the middle of the window. 0, the
  * hero, when the page hasn't been scrolled or the visitor is still on the opening screen.
+ * At the very end of the page (`pageHeight` is the whole page's) it is the last stop,
+ * however short: in a tall window its top never comes up as far as the middle.
  */
-export function stopBeingRead(els: readonly Element[], scrolled: number, windowHeight: number): number {
+export function stopBeingRead(els: readonly Element[], scrolled: number, windowHeight: number, pageHeight = 0): number {
   if (!(scrolled > 0)) return 0;
+  const atEnd = pageHeight > windowHeight && scrolled + windowHeight >= pageHeight - 2;
   let reading = 0;
   els.forEach((el, i) => {
     if (i === 0) return;
     const box = el.getBoundingClientRect();
-    if (box.height > 0 && box.top <= windowHeight / 2) reading = i;
+    if (box.height > 0 && (atEnd || box.top <= windowHeight / 2)) reading = i;
   });
   return reading;
 }
@@ -112,7 +116,7 @@ export function mountStops(hero: HTMLElement, host: StopsHost, options: { reduce
   const phone = matchMedia('(max-width: 700px)');
   const els = [hero, ...document.querySelectorAll<HTMLElement>('main [data-stop], body > [data-stop]')];
   // Asked now, while the page still scrolls: data-stops lays every stop over the window.
-  const reading = stopBeingRead(els, window.scrollY, window.innerHeight);
+  const reading = stopBeingRead(els, window.scrollY, window.innerHeight, html.scrollHeight);
   // The stops go from the plain page to hidden overlays at once: without data-stops-init
   // their opacity would fade from 1 to 0 over the hero (a flash of plaques and slips on
   // the first load, as the main thread was busy and the fade played out on its own).
@@ -401,8 +405,11 @@ export function mountStops(hero: HTMLElement, host: StopsHost, options: { reduce
   // visitor who had scrolled down the plain page and was reading starts at the stop they
   // were reading. (The journey used to open at the hero whatever they were looking at:
   // half a minute into a visit on a slow connection, their place was gone.)
-  const linked = stopForHash(location.hash);
-  const start = linked > 0 ? linked : reading;
+  // The link only counts while the visitor is where it sent them: once they have scrolled on
+  // by hand (moved.ts), an address still naming an earlier stop (a header link clicked on the
+  // plain page, a reload at a stop) threw them back to it just the same.
+  const linked = location.hash.length > 1 ? stopForHash(location.hash) : -1;
+  const start = linked >= 0 && !visitorMoved() ? linked : reading;
   mark(0);
   if (start > 0) go(start, 'instant');
 
