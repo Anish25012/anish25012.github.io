@@ -63,7 +63,12 @@ export function mountHero(root: HTMLElement, onModeChange?: (mode: DayNight['mod
 
   if (pill) {
     pill.classList.add('site-switch');
-    document.body.append(pill);
+    // Right after the header in the page, not at its end: the Tab key reaches the day and
+    // night choice from the opening screen (it is the only one, now the big buttons are
+    // gone), before anything in a later stop. It is fixed in place, so nothing moves.
+    const header = document.querySelector('.site-header');
+    if (header) header.after(pill);
+    else document.body.prepend(pill);
   }
 
   if (tier === 'fallback' || !canvas) return dayNight;

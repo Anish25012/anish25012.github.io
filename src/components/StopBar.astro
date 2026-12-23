@@ -8,12 +8,17 @@ interface Props {
 const { stops } = Astro.props;
 // A column per name, as wide as its name needs (plus the same room around each), so a
 // long name is never tight against its diamonds while a short one floats.
-const columns = stops.map(({ label }) => `minmax(0, ${label.length + 4}fr)`).join(' ');
+const weights = stops.map(({ label }) => label.length + 4);
+const columns = weights.map((weight) => `minmax(0, ${weight}fr)`).join(' ');
+// Where each name's column ends, as a share of the strip: the progress stroke runs to it
+// (stopbar.ts), without the page being measured as a move starts.
+const total = weights.reduce((sum, weight) => sum + weight, 0);
+const ends = weights.map((_, i) => (weights.slice(0, i + 1).reduce((sum, weight) => sum + weight, 0) / total).toFixed(4));
 ---
 <nav class="stop-bar" data-stop-bar aria-label="Sections">
   <ol style={`grid-template-columns: ${columns}`}>
-    {stops.map(({ id, label, index }) => (
-      <li><a href={`#${id}`} data-stop-bar-item={index}>{label}</a></li>
+    {stops.map(({ id, label, index }, i) => (
+      <li><a href={`#${id}`} data-stop-bar-item={index} data-stop-bar-end={ends[i]}>{label}</a></li>
     ))}
   </ol>
 </nav>

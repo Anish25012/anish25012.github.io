@@ -132,7 +132,9 @@ html[data-stops] .stop-bar {
    switch, with the lantern hanging under the current name on the progress stroke. */
 @media (min-width: 701px) {
   .stop-bar {
-    --switch-room: calc(clamp(1.5rem, 3.6vw, 4rem) + 104px + clamp(1.25rem, 3vw, 3rem));
+    /* (Plus the notch on a phone turned sideways: the switch and the name keep clear of
+       it, stage.css and SiteHeader.astro, so the names must give way by as much.) */
+    --switch-room: calc(clamp(1.5rem, 3.6vw, 4rem) + 104px + clamp(1.25rem, 3vw, 3rem) + max(env(safe-area-inset-left, 0px), env(safe-area-inset-right, 0px)));
     top: calc(0.85rem + env(safe-area-inset-top));
     bottom: auto;
     width: min(40rem, 100% - 2 * var(--switch-room));

@@ -9,7 +9,7 @@ import { mountStopBar, type StopBar } from '../site/stopbar';
 /**
  * The site as a series of stops along the path through the grove: the hero, each
  * project, skills, contact. One scroll gesture, swipe, Page Down or Space flies the
- * camera to the next stop; back goes back one; the bar of stop names at the bottom and
+ * camera to the next stop; back goes back one; the bar of stop names (across the top; at the bottom on phones) and
  * the nav links jump straight to any stop. Input is never held for longer than a flight: a new gesture
  * during one simply retargets it.
  *

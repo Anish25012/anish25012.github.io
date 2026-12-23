@@ -49,17 +49,31 @@ test('on the opening screen no Tab press lands on the hidden header, and each la
   await expect(page.locator('.site-header')).toHaveAttribute('data-hidden', '');
   await expect(page.locator('.site-header')).toHaveCSS('visibility', 'hidden');
   expect(await headerTakesFocus(page)).toBe(false);
-  // As many presses as the opening screen has things to land on (the hint, and the big
-  // Dawn and Night buttons while it had them): the next would rightly go on to Stealth.
-  const presses = await page.locator('[data-hero]').evaluate(hero => [...hero.querySelectorAll<HTMLElement>('a[href], button')]
-    // (Not by opacity: the hint takes the focus while it is still fading in after the name.)
-    .filter(el => el.tabIndex >= 0 && !(el as HTMLButtonElement).disabled && el.checkVisibility({ visibilityProperty: true })).length);
-  expect(presses).toBeGreaterThan(0);
-  const landed = await tabThrough(page, presses);
-  expect(landed).not.toContain('header');
-  expect(landed).not.toContain('body');
-  // (And on this screen: a Tab into a later stop would have flown there.)
+  // From the top of the page the Tab key finds, in this order and all on this screen: the
+  // day and night switch (the only way to choose, now the big buttons are gone), the five
+  // names in the stop bar, then the hint. Only the press after that goes on to Stealth.
+  const landed: string[] = [];
+  for (let i = 0; i < 7; i++) {
+    await page.keyboard.press('Tab');
+    landed.push(await page.evaluate(() => {
+      const el = document.activeElement as HTMLElement | null;
+      if (!el || el === document.body) return 'body';
+      if (el.closest('.site-header')) return 'header';
+      if (el.matches('[data-daynight="toggle"]')) return 'switch';
+      if (el.matches('[data-stop-bar-item]')) return `bar:${el.textContent?.trim()}`;
+      if (el.matches('[data-scroll-hint]')) return 'hint';
+      return el.tagName.toLowerCase();
+    }));
+    await expect.poll(() => focusOutOfSight(page), { message: `Tab ${i + 1}: ${landed[i]}`, timeout: 10_000 }).toBeNull();
+  }
+  expect(landed).toEqual(['switch', 'bar:Stealth', 'bar:Aurora', 'bar:Java', 'bar:Skills', 'bar:Contact', 'hint']);
+  // (And still on this screen: a Tab into a later stop would have flown there.)
   await expect(page.locator('html')).toHaveAttribute('data-stop', 'top');
+  // The switch answers the keyboard from there, without a detour through the page.
+  for (let i = 0; i < 6; i++) await page.keyboard.press('Shift+Tab');
+  await expect(page.locator('[data-daynight="toggle"]')).toBeFocused();
+  await page.keyboard.press('Enter');
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'night');
 });
 
 test('the header\'s links take the focus once it has slid in', async ({ page }) => {

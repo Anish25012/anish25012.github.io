@@ -261,6 +261,22 @@ describe('hero controls', () => {
     expect(controller.mode).toBe('night');
   });
 
+  it.each([[40, 'day'], [51, 'day'], [52, 'night'], [64, 'night']] as const)('before a choice, a pointer click between the icons at %i of 104 px chooses %s', (x, mode) => {
+    const { controller, toggle } = setup();
+    vi.spyOn(toggle, 'getBoundingClientRect').mockReturnValue({ left: 0, right: 104, width: 104, top: 0, bottom: 44, height: 44, x: 0, y: 0 } as DOMRect);
+    toggle.dispatchEvent(new MouseEvent('click', { bubbles: true, detail: 1, clientX: x }));
+    expect(controller.mode).toBe(mode);
+  });
+
+  it('after a choice, a pointer click between the icons still switches over, wherever it falls', () => {
+    const { controller, toggle } = setup();
+    vi.spyOn(toggle, 'getBoundingClientRect').mockReturnValue({ left: 0, right: 104, width: 104, top: 0, bottom: 44, height: 44, x: 0, y: 0 } as DOMRect);
+    toggle.dispatchEvent(new MouseEvent('click', { bubbles: true, detail: 1, clientX: 60 }));
+    expect(controller.mode).toBe('night');
+    toggle.dispatchEvent(new MouseEvent('click', { bubbles: true, detail: 1, clientX: 60 }));
+    expect(controller.mode).toBe('day');
+  });
+
   it('toggles split → night → day → night and uses the full crossing time', () => {
     const { controller, toggle, clock, onModeChange } = setup();
     expect(controller.mode).toBe('split');

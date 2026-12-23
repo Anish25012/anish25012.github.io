@@ -155,9 +155,16 @@ export function createDayNight(options: DayNightOptions): DayNight {
   function onClick(this: HTMLElement, event: MouseEvent) {
     const action = this.dataset.daynight;
     if (action === 'toggle') {
-      const side = event.detail > 0 && event.target instanceof Element
+      let side = event.detail > 0 && event.target instanceof Element
         ? event.target.closest<HTMLElement>('[data-daynight-side]')?.dataset.daynightSide
         : undefined;
+      // Before a choice the switch offers both, the sun on its left half and the moon on
+      // its right: a click between the two icons (where its thumb rests) goes by the half
+      // it fell in. It used to mean night, even just beside the sun.
+      if (!side && event.detail > 0 && mode === 'split') {
+        const box = this.getBoundingClientRect();
+        if (box.width > 0) side = event.clientX < box.left + box.width / 2 ? 'day' : 'night';
+      }
       if (side === 'day' || side === 'night') {
         if (side !== mode) change(side);
       } else {

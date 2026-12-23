@@ -13,7 +13,7 @@ import '../styles/reveal.css';
 import '../styles/stage.css';
 import '../styles/stops.css';
 
-// The stops along the path after the hero, for the bar of names at the bottom (the stop
+// The stops along the path after the hero, for the bar of names (the stop
 // controller reads the page itself). Short names: "Java", not "Java marking system".
 const stops = [
   ...projects.map((p) => ({ id: p.id, label: p.name.split(' ')[0] })),
@@ -76,6 +76,9 @@ const previewAlt = 'A lakeside split between dawn and lantern-lit night, with th
   </head>
   <body id="top">
     <SiteHeader />
+    <!-- Before the stops in the page, as it is across the top on wider screens: the Tab key
+         reaches the names before the links of any one stop. -->
+    <StopBar stops={stops} />
     <Hero />
     <div class="world-veil" aria-hidden="true"></div>
     <main>
@@ -86,7 +89,6 @@ const previewAlt = 'A lakeside split between dawn and lantern-lit night, with th
       <Skills />
     </main>
     <Contact />
-    <StopBar stops={stops} />
     <div class="stop-fade" aria-hidden="true"></div>
 
     <script>

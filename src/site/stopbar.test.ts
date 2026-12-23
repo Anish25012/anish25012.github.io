@@ -51,6 +51,22 @@ it('leaves modified and non-primary clicks to the browser', () => {
   expect(onSelect).not.toHaveBeenCalled();
 });
 
+it('runs the stroke to the end of the current name\'s column, as the page gives it, without measuring', () => {
+  const { nav, links } = mount();
+  const ends = ['0.2', '0.42', '0.58', '0.78', '1.0000'];
+  links.forEach((link, i) => { link.dataset.stopBarEnd = ends[i]; });
+  const measured = vi.spyOn(HTMLElement.prototype, 'offsetWidth', 'get');
+  for (const index of [2, 5, 1, 0]) {
+    bar.setCurrent(index);
+    expect(nav.style.getPropertyValue('--progress')).toBe(index ? String(Number(ends[index - 1])) : '0');
+  }
+  expect(measured).not.toHaveBeenCalled();
+  // (A share that makes no sense falls back to equal columns.)
+  links[2].dataset.stopBarEnd = '7';
+  bar.setCurrent(3);
+  expect(nav.style.getPropertyValue('--progress')).toBe(String(3 / 5));
+});
+
 it('fills the strip to exactly one current step and clears it on return to the hero', () => {
   const { nav, links } = mount();
   expect(nav.style.getPropertyValue('--progress')).toBe('0');

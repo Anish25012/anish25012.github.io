@@ -46,10 +46,10 @@ export function mountStopBar(el: HTMLElement, options: { onSelect(index: number)
     });
     // The stroke runs to the end of the current name's column (the columns differ in
     // width: one per name). The hero sits before the first one.
-    const column = position < 0 ? null : items[position].parentElement;
-    const strip = column?.parentElement;
-    const measured = column && strip?.offsetWidth ? (column.offsetLeft + column.offsetWidth) / strip.offsetWidth : null;
-    const progress = position < 0 ? 0 : measured ?? (position + 1) / items.length;
+    // (Its share of the strip comes with the page, StopBar.astro: measuring it here made
+    // the browser lay the page out as every move began.)
+    const end = position < 0 ? NaN : Number(items[position].dataset.stopBarEnd);
+    const progress = position < 0 ? 0 : end > 0 && end <= 1 ? end : (position + 1) / items.length;
     el.style.setProperty('--progress', String(progress));
   }
 

@@ -14,7 +14,7 @@ async function settled(page: Page) {
 }
 
 const SIZES: Record<string, [number, number, 'top' | 'bottom'][]> = {
-  desktop: [[1366, 768, 'top'], [1920, 1080, 'top'], [1280, 720, 'top'], [768, 1024, 'top'], [844, 390, 'top'], [701, 800, 'top']],
+  desktop: [[1366, 768, 'top'], [1920, 1080, 'top'], [1280, 720, 'top'], [1024, 600, 'top'], [768, 1024, 'top'], [844, 390, 'top'], [701, 800, 'top']],
   phone: [[390, 844, 'bottom'], [360, 740, 'bottom'], [412, 915, 'bottom'], [700, 800, 'bottom']],
 };
 
@@ -68,6 +68,24 @@ test('the stop bar keeps clear of everything on the opening screen and at a stop
     }
     const count = await box(page.locator('#stealth [data-book-count]'));
     expect(count.y + count.height, `${at}: the page count is on screen`).toBeLessThanOrEqual(height);
+    // Skills and Contact (plaques, slips) on wider screens: clear of the bar across the top
+    // and, as the page cannot scroll there, wholly on screen now that they may reach lower.
+    // (Phones are as they were: the block reaches down behind the bar at the bottom and
+    // scrolls. A phone turned sideways, under 500 px high, has never had the height.)
+    if (where === 'top') {
+      for (const id of ['skills', 'contact']) {
+        await page.locator(`[data-stop-bar] a[href="#${id}"]`).click();
+        await arrived(page, id);
+        const block = page.locator(`#${id} [data-stop-anchor]`).first();
+        await expect.poll(async () => apart(barAt, await box(block)), { message: `${at}: the bar is clear of ${id}` }).toBe(true);
+        await expect.poll(async () => apart(barAt, await box(page.locator(`#${id} [data-chapter]`).first())), { message: `${at}: the bar is clear of the title of ${id}` }).toBe(true);
+        if (height >= 500) {
+          await expect.poll(async () => { const b = await box(block); return b.y >= 0 && b.y + b.height <= height; }, { message: `${at}: ${id} is wholly on screen` }).toBe(true);
+        }
+      }
+    }
+    await page.locator('[data-stop-bar] a[href="#stealth"]').click();
+    await arrived(page, 'stealth');
     // The header shows the name once (the way home), and no second set of links.
     await expect(page.locator('.site-header__name')).toBeVisible();
     if (where === 'top') {
