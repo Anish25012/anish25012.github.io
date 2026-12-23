@@ -272,11 +272,29 @@ it('does not play an arrival a second time when reduced motion is switched off a
   stops.update(world, performance.now());
   expect(plaques.style.getPropertyValue('--arrive')).toBe('1');
 
-  // A new arrival starts from the beginning again: the book left is shut when you come back.
+  // A new arrival starts from the beginning again. Coming back once the stop left has
+  // been cleared away (430 ms after leaving it):
   stops.go(1, 'flight');
   vi.advanceTimersByTime(700);
+  expect(element('#a').hasAttribute('data-shown')).toBe(true);
+  a.setOpen.mockClear();
   stops.update(world, performance.now());
   expect(a.setOpen).toHaveBeenLastCalledWith(0);
+  vi.advanceTimersByTime(2000);
+  stops.update(world, performance.now());
+  expect(a.setOpen).toHaveBeenLastCalledWith(1);
+
+  // And coming back before that, when the clearing away is skipped: from the beginning too.
+  stops.go(2, 'flight');
+  vi.advanceTimersByTime(100);
+  expect(element('#a').hasAttribute('data-shown')).toBe(false);
+  stops.go(1, 'flight');
+  vi.advanceTimersByTime(700);
+  expect(element('#a').hasAttribute('data-shown')).toBe(true);
+  expect(element('#b').hasAttribute('data-shown')).toBe(false);
+  a.setOpen.mockClear();
+  stops.update(world, performance.now());
+  expect(a.setOpen).toHaveBeenCalledExactlyOnceWith(0);
 });
 
 it('returns only the shown title and anchor rectangles, excluding departing and pending stops', () => {
