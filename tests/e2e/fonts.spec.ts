@@ -45,5 +45,9 @@ test('the finished name is shown at once when the code that draws the show canno
   await page.goto('/');
   await nameShown(page);
   expect(refused, 'The page asked for no ink worker: this test checks nothing').toBeGreaterThan(0);
+  // The seal plays the show again. With nothing to draw it, the name must stay.
+  await page.locator('[data-hero-seal]').dispatchEvent('pointerenter');
+  await page.waitForTimeout(800);
+  await nameShown(page);
   expect(errors).toEqual([]);
 });

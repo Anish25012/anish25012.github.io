@@ -287,6 +287,9 @@ export function mountInk(root: HTMLElement, seam: () => number): Ink {
   const quality = chooseQuality();
   const debug = new URLSearchParams(location.search).has('debug');
   let painter: Painter | Promise<Painter> | null = null;
+  /** The worker that draws the show has failed. Its canvases cannot be taken back, so no
+   *  show can be drawn again on this page: the finished name stands in for every one. */
+  let broken = false;
   let id = 0;
   let current: { id: number; kind: InkKind; startAt: number; asked: number; parts: Animation[]; dry: boolean } | null = null;
 
@@ -314,8 +317,10 @@ export function mountInk(root: HTMLElement, seam: () => number): Ink {
   }
 
   const getPainter = async (): Promise<Painter> => {
-    painter ??= workerPainter(nameCanvas, fxCanvas, onEvent, () => { if (html.dataset.ink !== 'done') finish(); })
-      ?? mainPainter(nameCanvas, fxCanvas, onEvent);
+    painter ??= workerPainter(nameCanvas, fxCanvas, onEvent, () => {
+      broken = true;
+      if (html.dataset.ink !== 'done') finish();
+    }) ?? mainPainter(nameCanvas, fxCanvas, onEvent);
     return painter;
   };
 
@@ -421,7 +426,7 @@ export function mountInk(root: HTMLElement, seam: () => number): Ink {
   }
 
   async function play(kind: InkKind) {
-    if (calm.matches) {
+    if (calm.matches || broken) {
       html.dataset.ink = 'done';
       return;
     }
