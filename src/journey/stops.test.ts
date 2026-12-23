@@ -237,6 +237,48 @@ it('opens the book and brings in the plaques of a stop that is arriving when red
   expect(plaques.style.getPropertyValue('--arrive')).toBe('1');
 });
 
+it('does not play an arrival a second time when reduced motion is switched off again', () => {
+  let calm = true;
+  const a = screen();
+  const b = screen();
+  vi.mocked(mountBook).mockReset().mockReturnValueOnce(a).mockReturnValueOnce(b);
+  element('#skills [data-stop-anchor]').innerHTML = '<div data-ema></div>';
+  const stops = mountStops(element('[data-hero]'), { travel: () => 1000 }, { reducedMotion: () => calm, night: () => false });
+  const world = { setPlace: vi.fn(), anchor: () => null, project: vi.fn() };
+
+  // A book, all there the moment it shows; then reduced motion goes off, 100 ms later.
+  stops.go(1);
+  vi.advanceTimersByTime(600);
+  expect(element('#a').hasAttribute('data-shown')).toBe(true);
+  stops.update(world, performance.now());
+  expect(a.setOpen).toHaveBeenLastCalledWith(1);
+  calm = false;
+  stops.update(world, performance.now());
+  expect(a.setOpen).toHaveBeenLastCalledWith(1);
+  vi.advanceTimersByTime(500);
+  stops.update(world, performance.now());
+  expect(a.setOpen).toHaveBeenLastCalledWith(1);
+
+  // The same for plaques. (Switched on part of the way in, then off again.)
+  stops.go(3, 'flight');
+  vi.advanceTimersByTime(700);
+  expect(element('#skills').hasAttribute('data-shown')).toBe(true);
+  const plaques = element('#skills [data-ema]');
+  stops.update(world, performance.now());
+  expect(Number(plaques.style.getPropertyValue('--arrive'))).toBeLessThan(1);
+  calm = true;
+  stops.update(world, performance.now());
+  calm = false;
+  stops.update(world, performance.now());
+  expect(plaques.style.getPropertyValue('--arrive')).toBe('1');
+
+  // A new arrival starts from the beginning again: the book left is shut when you come back.
+  stops.go(1, 'flight');
+  vi.advanceTimersByTime(700);
+  stops.update(world, performance.now());
+  expect(a.setOpen).toHaveBeenLastCalledWith(0);
+});
+
 it('returns only the shown title and anchor rectangles, excluding departing and pending stops', () => {
   const { stops } = mount();
   const title = new DOMRect(10, 20, 150, 40);

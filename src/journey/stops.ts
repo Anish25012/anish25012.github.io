@@ -70,6 +70,9 @@ interface Stop {
   focusEl: HTMLElement | null;
   /** When it last arrived (ms), or null while away. */
   arrivedAt: number | null;
+  /** How far its book has opened, and its plaques or slips have come in, since it arrived (0 to 1). */
+  opened: number;
+  arrived: number;
 }
 
 /** Arrival timings, ms after the stop appears. */
@@ -132,6 +135,8 @@ export function mountStops(hero: HTMLElement, host: StopsHost, options: { reduce
       arriveEls: [...el.querySelectorAll<HTMLElement>('[data-ema], [data-slips]')],
       focusEl: el.querySelector<HTMLElement>('h1, h2'),
       arrivedAt: null,
+      opened: 0,
+      arrived: 0,
     };
   });
   for (const s of stops.slice(1)) {
@@ -157,6 +162,7 @@ export function mountStops(hero: HTMLElement, host: StopsHost, options: { reduce
     if (i === 0) return;
     s.el.dataset.shown = '';
     s.arrivedAt = now;
+    s.opened = s.arrived = 0;
     // Its paintings come alive once it has finished appearing (stops.css): still until then.
     const arrived = now;
     window.setTimeout(() => {
@@ -166,6 +172,7 @@ export function mountStops(hero: HTMLElement, host: StopsHost, options: { reduce
     }, HERE_MS);
     s.book?.go(0);
     if (calm()) {
+      s.opened = s.arrived = 1;
       s.book?.setOpen(1);
       s.arriveEls.forEach((e) => setArrive(e, 1));
     }
@@ -207,6 +214,7 @@ export function mountStops(hero: HTMLElement, host: StopsHost, options: { reduce
       s.arrivedAt = null;
       s.el.dataset.away = '';
       s.petals?.reset();
+      s.opened = s.arrived = 0;
       s.book?.setOpen(0);
       s.arriveEls.forEach((e) => setArrive(e, 0));
     }, LEAVE_MS + 50);
@@ -410,10 +418,13 @@ export function mountStops(hero: HTMLElement, host: StopsHost, options: { reduce
         if (s.station >= 1 && s.station <= 3) world?.setPlace(s.station - 1, shownish ? smooth(t / LANTERN_MS) : 0);
         if (!shownish) return;
         // With reduced motion a stop is all there as soon as it shows. (Asked on every frame:
-        // switched on while a stop was still arriving, it used to leave the book shut.)
+        // switched on while a stop was still arriving, it used to leave the book shut. And
+        // an arrival only goes forward: switched off again, it used to play a second time.)
         const still = calm();
-        s.book?.setOpen(still ? 1 : smooth((t - OPEN_DELAY) / OPEN_MS));
-        s.arriveEls.forEach((e) => setArrive(e, still ? 1 : smooth(t / ARRIVE_MS)));
+        s.opened = Math.max(s.opened, still ? 1 : smooth((t - OPEN_DELAY) / OPEN_MS));
+        s.arrived = Math.max(s.arrived, still ? 1 : smooth(t / ARRIVE_MS));
+        s.book?.setOpen(s.opened);
+        s.arriveEls.forEach((e) => setArrive(e, s.arrived));
 
         const anchor = world?.anchor(s.station) ?? null;
         const a = anchor ? world!.project(anchor.point) : null;
