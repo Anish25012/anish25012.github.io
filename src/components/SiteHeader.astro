@@ -38,8 +38,13 @@ import { site } from '../data/site';
     opacity: 0;
     transform: translateY(-100%);
     pointer-events: none;
-    /* Out of the Tab order while it is out of sight: on the opening screen its links took
-       the first four Tab presses, with no focus to be seen for any of them. */
+  }
+
+  /* Out of the Tab order while it is out of sight: on the opening screen its links took
+     the first four Tab presses, with no focus to be seen for any of them. (Only where the
+     script runs, :global(.js) from the head of the page: without it nothing ever brings the
+     header back, and its links stay within reach of the keyboard as they were.) */
+  :global(.js) .site-header[data-hidden] {
     visibility: hidden;
   }
 
@@ -117,9 +122,12 @@ import { site } from '../data/site';
       transition: opacity 0.5s var(--ease-out), transform 0.6s var(--ease-out), visibility 0s;
     }
 
-    /* (Hidden only once it has slid away, so the slide out looks as it did.) */
+    /* (Hidden only once it has slid away, so the slide out looks as it did; and not before
+       the opening screen is back, 0.9 s after a cut to it (CLOSE_MS, stage.ts): until then
+       the hero's own controls cannot take the focus, and a Tab from a header link would
+       have found nothing on this screen to land on.) */
     .site-header[data-hidden] {
-      transition: opacity 0.5s var(--ease-out), transform 0.6s var(--ease-out), visibility 0s 0.6s;
+      transition: opacity 0.5s var(--ease-out), transform 0.6s var(--ease-out), visibility 0s 0.9s;
     }
 
     .site-header__nav a::after {

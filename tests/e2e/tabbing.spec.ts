@@ -52,6 +52,8 @@ test('on the opening screen no Tab press lands on the hidden header, and each la
   const landed = await tabThrough(page, 3);
   expect(landed).not.toContain('header');
   expect(landed).not.toContain('body');
+  // (And on this screen: a Tab into a later stop would have flown there.)
+  await expect(page.locator('html')).toHaveAttribute('data-stop', 'top');
 });
 
 test('the header\'s links take the focus once it has slid in', async ({ page }) => {
@@ -64,9 +66,17 @@ test('the header\'s links take the focus once it has slid in', async ({ page }) 
   await header.locator('.site-header__name').focus();
   await expect(header.locator('.site-header__name')).toBeFocused();
   expect(await focusOutOfSight(page)).toBeNull();
-  // And it leaves the Tab order again back at the opening screen, once it has slid away.
+  // And it leaves the Tab order again back at the opening screen: not at once (it slides
+  // away first, as it always did), but once it has gone.
+  await page.evaluate(() => {
+    const el = document.querySelector<HTMLElement>('.site-header')!;
+    new MutationObserver(() => {
+      if (el.hasAttribute('data-hidden')) (window as unknown as { asked: string }).asked ??= getComputedStyle(el).visibility;
+    }).observe(el, { attributes: true, attributeFilter: ['data-hidden'] });
+  });
   await page.keyboard.press('Home');
   await arrived(page, 'top');
+  expect(await page.evaluate(() => (window as unknown as { asked?: string }).asked), 'As it is asked to slide away').toBe('visible');
   await expect(header).toHaveCSS('visibility', 'hidden');
   expect(await headerTakesFocus(page)).toBe(false);
 });
