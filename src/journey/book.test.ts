@@ -342,3 +342,28 @@ it('fits a page turned to before it could be prepared', () => {
   next.click();
   expect(spreads[1].querySelector('.book__copy')!.getAttribute('data-fit')).toBe('1');
 });
+
+it('fits the pages again when the fonts arrive in the middle of a turn', async () => {
+  let loaded = () => {};
+  Object.defineProperty(document, 'fonts', { configurable: true, value: { ready: new Promise<void>((r) => { loaded = r; }) } });
+  try {
+    const { spreads, next } = setup();
+    const copies = spreads.map(spread => spread.querySelector<HTMLElement>('.book__copy')!);
+    // In the stand-in font every page fits as it is.
+    for (const copy of copies) tallCopy(copy, 0);
+    vi.advanceTimersByTime(200);
+    expect(copies[1].hasAttribute('data-fit')).toBe(false);
+    next.click();
+    // The page's own, wider type arrives while the page is turning.
+    for (const copy of copies) tallCopy(copy, 2);
+    loaded();
+    await Promise.resolve();
+    await Promise.resolve();
+    // The turn ends, and in the next free moment the page now being read is fitted again.
+    vi.advanceTimersByTime(700);
+    vi.advanceTimersByTime(300);
+    expect(copies[1].getAttribute('data-fit')).toBe('2');
+  } finally {
+    Reflect.deleteProperty(document, 'fonts');
+  }
+});

@@ -73,4 +73,26 @@ describe('nameReady', () => {
     await vi.advanceTimersByTimeAsync(1);
     expect(await settled(wait)).toBe(true);
   });
+
+  it('stops watching for the show once the time limit has passed', async () => {
+    html.dataset.ink = 'full';
+    const stopped = vi.spyOn(MutationObserver.prototype, 'disconnect');
+    try {
+      const wait = nameReady(4000);
+      await vi.advanceTimersByTimeAsync(4000);
+      expect(await settled(wait)).toBe(true);
+      expect(stopped).toHaveBeenCalledTimes(1);
+    } finally {
+      stopped.mockRestore();
+    }
+  });
+
+  it('leaves no timer running once the name is ready', async () => {
+    html.dataset.ink = 'full';
+    const wait = nameReady(4000);
+    expect(vi.getTimerCount()).toBe(1);
+    html.dataset.ink = 'playing';
+    expect(await settled(wait)).toBe(true);
+    expect(vi.getTimerCount()).toBe(0);
+  });
 });

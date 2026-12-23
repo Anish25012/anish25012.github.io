@@ -23,13 +23,15 @@ export function inkSettled(maxMs = 9000): Promise<void> {
 export function nameReady(maxMs = 4000): Promise<void> {
   const html = document.documentElement;
   const started = () => !['full', 'quick'].includes(html.dataset.ink ?? '');
-  const show = started() ? Promise.resolve() : new Promise<void>((done) => {
-    const watch = new MutationObserver(() => { if (started()) { watch.disconnect(); done(); } });
-    watch.observe(html, { attributes: true, attributeFilter: ['data-ink'] });
+  return new Promise((done) => {
+    let watch: MutationObserver | undefined;
+    // (Whichever comes first ends both: no observer or timer is left behind.)
+    const finish = () => { watch?.disconnect(); window.clearTimeout(timer); done(); };
+    const timer = window.setTimeout(finish, maxMs);
+    const show = started() ? Promise.resolve() : new Promise<void>((begun) => {
+      watch = new MutationObserver(() => { if (started()) begun(); });
+      watch.observe(html, { attributes: true, attributeFilter: ['data-ink'] });
+    });
+    void Promise.all([show, document.fonts?.ready ?? Promise.resolve()]).then(finish, finish);
   });
-  const fonts = document.fonts?.ready ?? Promise.resolve();
-  return Promise.race([
-    Promise.all([show, fonts]).then(() => undefined),
-    new Promise<void>((done) => { window.setTimeout(done, maxMs); }),
-  ]);
 }

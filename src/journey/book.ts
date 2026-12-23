@@ -332,8 +332,10 @@ export function mountBook(el: HTMLElement, options: BookOptions = {}): Book {
   }
   // (And once more when the fonts are in: the page's own type is wider than the stand-in.)
   void document.fonts?.ready.then(() => {
-    if (signal.aborted || animation) return;
+    if (signal.aborted) return;
     fitted.clear();
+    // (In the middle of a turn the pages are left alone: they are fitted again as it ends.)
+    if (animation) return;
     if (amount) fit(spreads[index]);
     clearPrepared();
     schedule();
