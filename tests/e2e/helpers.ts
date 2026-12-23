@@ -12,6 +12,11 @@ export async function loaded(page: Page) {
 
 export async function journey(page: Page, path = '/') {
   await page.goto(path);
+  await started(page);
+}
+
+/** The journey has started on the page already open (or the test is skipped where it can't). */
+export async function started(page: Page) {
   await loaded(page);
   if (await page.locator('html[data-stops]').count()) return;
   // Skip only where the device really can't run the journey (no WebGL2, or a software
