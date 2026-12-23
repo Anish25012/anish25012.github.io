@@ -2,6 +2,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { mountBook } from './book';
 import { mountStops, stopBeingRead } from './stops';
+import { forgetMoves } from './moved';
 
 vi.mock('./petaltitle', () => ({
   mountPetalTitle: () => ({ reset: vi.fn(), play: vi.fn() }),
@@ -62,6 +63,7 @@ beforeEach(() => {
     delete document.documentElement.dataset.stops;
     delete document.documentElement.dataset.stop;
     history.replaceState(null, '', '/');
+    forgetMoves();
   };
 });
 
@@ -497,7 +499,13 @@ describe('links, location and focus', () => {
     it('is left alone when the address changes to one, and the journey goes on working', () => {
       const { travel, stops } = mount();
       history.replaceState(null, '', '#%E0%A4%A');
-      expect(() => window.dispatchEvent(new HashChangeEvent('hashchange'))).not.toThrow();
+      // (A listener's error is not rethrown by dispatchEvent: it is reported to the window.)
+      let thrown: unknown = null;
+      const caught = (e: ErrorEvent) => { thrown = e.error ?? e.message; e.preventDefault(); };
+      window.addEventListener('error', caught);
+      window.dispatchEvent(new HashChangeEvent('hashchange'));
+      window.removeEventListener('error', caught);
+      expect(thrown).toBeNull();
       expect(travel).not.toHaveBeenCalled();
       stops.go(1);
       expect(travel).toHaveBeenCalledExactlyOnceWith(0, 1, 'flight');
@@ -549,6 +557,24 @@ describe('links, location and focus', () => {
       expect(mount().stops.index).toBe(0);
     });
 
+    it('and from the moment its top reaches the middle', () => {
+      scrolled(701, { a: 384, b: 1284, skills: 2184, contact: 3084 });
+      expect(mount().stops.index).toBe(1);
+    });
+
+    it('takes the last stop at the very end of the page, though its top is below the middle (a tall window)', () => {
+      // 768 high in jsdom: the page ends 300 px under the last stop's top.
+      vi.spyOn(document.documentElement, 'scrollHeight', 'get').mockReturnValue(4000);
+      scrolled(4000 - 768, { a: -2500, b: -1600, skills: -700, contact: 468 });
+      expect(mount().stops.index).toBe(4);
+    });
+
+    it('but not a pixel before the end', () => {
+      vi.spyOn(document.documentElement, 'scrollHeight', 'get').mockReturnValue(4000);
+      scrolled(4000 - 768 - 3, { a: -2497, b: -1597, skills: -697, contact: 471 });
+      expect(mount().stops.index).toBe(3);
+    });
+
     it('stays at the hero while the visitor is still on the opening screen', () => {
       scrolled(200, { a: 568, b: 1468, skills: 2368, contact: 3268 });
       const { travel, stops } = mount();
@@ -564,12 +590,49 @@ describe('links, location and focus', () => {
       expect(travel).not.toHaveBeenCalled();
     });
 
-    it('lets a link to a stop win over the scroll position', () => {
+    it('lets a link to a stop win over the scroll position while the visitor has not moved', () => {
       location.hash = '#skills';
       scrolled(2600, { a: -1400, b: -500, skills: 400, contact: 1300 });
       const { travel, stops } = mount();
       expect(travel).toHaveBeenCalledExactlyOnceWith(0, 3, 'instant');
       expect(stops.index).toBe(3);
+    });
+
+    it('opens where they are once they have scrolled on by hand from an old link', () => {
+      // A header link clicked on the plain page, or a reload at a stop: the address still says #a.
+      history.replaceState(null, '', '#a');
+      document.body.dispatchEvent(new WheelEvent('wheel', { deltaY: 300, bubbles: true }));
+      scrolled(3500, { a: -2300, b: -1400, skills: -500, contact: 400 });
+      const { travel, stops } = mount();
+      expect(travel).toHaveBeenCalledExactlyOnceWith(0, 3, 'instant');
+      expect(stops.index).toBe(3);
+      expect(location.hash).toBe('#skills');
+    });
+
+    it('goes back to the hero from an old link when they have scrolled back up to it by hand', () => {
+      history.replaceState(null, '', '#b');
+      document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'Home', bubbles: true }));
+      scrolled(0, { a: 900, b: 1800, skills: 2700, contact: 3600 });
+      const { travel, stops } = mount();
+      expect(stops.index).toBe(0);
+      expect(travel).not.toHaveBeenCalled();
+    });
+
+    it('lets a link clicked after scrolling win again', () => {
+      document.body.dispatchEvent(new WheelEvent('wheel', { deltaY: 300, bubbles: true }));
+      history.replaceState(null, '', '#skills');
+      window.dispatchEvent(new HashChangeEvent('hashchange'));
+      // (The page is still on its way there: the smooth scroll has only reached stop b.)
+      scrolled(2600, { a: -1400, b: -500, skills: 400, contact: 1300 });
+      expect(mount().stops.index).toBe(3);
+    });
+
+    it('opens at the hero for a link to the top, though the page is still scrolling up to it', () => {
+      history.replaceState(null, '', '#top');
+      scrolled(2600, { a: -1400, b: -500, skills: 400, contact: 1300 });
+      const { travel, stops } = mount();
+      expect(stops.index).toBe(0);
+      expect(travel).not.toHaveBeenCalled();
     });
 
     it('falls back to the scroll position when the link names nothing on the page', () => {

@@ -4,14 +4,14 @@ import { arrived, started } from './helpers';
 // Until the journey mounts, the page scrolls like any other, and on a slow machine or
 // connection that lasts long enough to scroll down and start reading. Here the 3D scene's
 // code is held back, the visitor scrolls, and only then is it let through.
-async function openHeld(page: Page) {
+async function openHeld(page: Page, path = '/') {
   let release!: () => void;
   const held = new Promise<void>(done => { release = done; });
   await page.route(/\/scene[.-].*\.js$/, async route => {
     await held;
     await route.continue();
   });
-  await page.goto('/');
+  await page.goto(path);
   await page.locator('#contact').waitFor({ state: 'attached' });
   await expect(page.locator('html[data-stops]')).toHaveCount(0);
   return release;
@@ -49,4 +49,34 @@ test('a visitor still on the opening screen starts at the hero, as before', asyn
   await started(page);
   await arrived(page, 'top');
   await expect(page.locator('[data-stop][data-shown]')).toHaveCount(0);
+});
+
+test('an old link in the address does not throw back a visitor who has scrolled on by hand', async ({ page }) => {
+  // The address names Stealth (a header link clicked on the plain page, a reload at that
+  // stop); the visitor then goes on to the end of the page with a key before the journey is ready.
+  const release = await openHeld(page, '/#stealth');
+  await expect.poll(() => page.evaluate(() => scrollY)).toBeGreaterThan(0);
+  await page.keyboard.press('End');
+  await expect.poll(() => page.evaluate(() => scrollY + innerHeight >= document.documentElement.scrollHeight - 2)).toBe(true);
+  release();
+  await started(page);
+  await arrived(page, 'contact');
+});
+
+test('a link in the address still decides for a visitor who has not moved', async ({ page }) => {
+  const release = await openHeld(page, '/#aurora');
+  await expect.poll(() => page.evaluate(() => scrollY)).toBeGreaterThan(0);
+  release();
+  await started(page);
+  await arrived(page, 'aurora');
+});
+
+test('the very bottom of the page is the last stop in a tall window too', async ({ page }) => {
+  await page.setViewportSize({ width: page.viewportSize()!.width, height: 1500 });
+  const release = await openHeld(page);
+  await page.evaluate(() => scrollTo({ top: document.documentElement.scrollHeight, behavior: 'instant' }));
+  await expect.poll(() => page.evaluate(() => scrollY > 0)).toBe(true);
+  release();
+  await started(page);
+  await arrived(page, 'contact');
 });
