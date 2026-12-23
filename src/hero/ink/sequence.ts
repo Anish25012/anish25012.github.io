@@ -3,6 +3,7 @@ import { whenSmooth } from './smoothly';
 import { FULL, QUICK, REVEAL_EASE_CSS, type InkKind } from './timing';
 import type { FromWorker, ToWorker } from './ink.worker';
 import { NAME } from './name';
+import { whenOver } from './whenover';
 import type { InkQuality } from './types';
 
 /**
@@ -193,7 +194,7 @@ interface Painter {
   stop(): void;
 }
 
-function workerPainter(nameEl: HTMLCanvasElement, fxEl: HTMLCanvasElement, emit: (e: FromWorker) => void): Painter | null {
+function workerPainter(nameEl: HTMLCanvasElement, fxEl: HTMLCanvasElement, emit: (e: FromWorker) => void, failed: () => void): Painter | null {
   if (typeof Worker === 'undefined' || typeof OffscreenCanvas === 'undefined' || !('transferControlToOffscreen' in nameEl)) return null;
   // Check the worker can draw text-free 2D at all (some browsers lack OffscreenCanvas 2D).
   try {
@@ -207,6 +208,8 @@ function workerPainter(nameEl: HTMLCanvasElement, fxEl: HTMLCanvasElement, emit:
   const send = (message: ToWorker, transfer: Transferable[] = []) => worker.postMessage(message, transfer);
   send({ type: 'init', name, fx }, [name, fx]);
   worker.onmessage = (event: MessageEvent<FromWorker>) => emit(event.data);
+  // Its code not fetched, or an error inside it: no message will ever come.
+  worker.onerror = failed;
   return {
     play(id, setup) {
       const images = [setup.name.image, setup.kana.image] as ImageBitmap[];
@@ -284,6 +287,9 @@ export function mountInk(root: HTMLElement, seam: () => number): Ink {
   const quality = chooseQuality();
   const debug = new URLSearchParams(location.search).has('debug');
   let painter: Painter | Promise<Painter> | null = null;
+  /** The worker that draws the show has failed. Its canvases cannot be taken back, so no
+   *  show can be drawn again on this page: the finished name stands in for every one. */
+  let broken = false;
   let id = 0;
   let current: { id: number; kind: InkKind; startAt: number; asked: number; parts: Animation[]; dry: boolean } | null = null;
 
@@ -311,7 +317,10 @@ export function mountInk(root: HTMLElement, seam: () => number): Ink {
   }
 
   const getPainter = async (): Promise<Painter> => {
-    painter ??= workerPainter(nameCanvas, fxCanvas, onEvent) ?? mainPainter(nameCanvas, fxCanvas, onEvent);
+    painter ??= workerPainter(nameCanvas, fxCanvas, onEvent, () => {
+      broken = true;
+      if (html.dataset.ink !== 'done') finish();
+    }) ?? mainPainter(nameCanvas, fxCanvas, onEvent);
     return painter;
   };
 
@@ -417,7 +426,7 @@ export function mountInk(root: HTMLElement, seam: () => number): Ink {
   }
 
   async function play(kind: InkKind) {
-    if (calm.matches) {
+    if (calm.matches || broken) {
       html.dataset.ink = 'done';
       return;
     }
@@ -427,14 +436,24 @@ export function mountInk(root: HTMLElement, seam: () => number): Ink {
     lingering = [];
     html.dataset.ink = kind;
     current = null;
-    const layout = measure(root);
-    const glyphs = await renderGlyphs(root, layout.box, layout.dpr);
-    const p = await getPainter();
-    if (mine !== id) return;
-    placeName(layout);
-    current = { id: mine, kind, startAt: 0, asked: performance.timeOrigin + performance.now(), parts: [], dry: false };
-    html.dataset.ink = 'playing';
-    p.play(mine, { kind, quality, seed: 20261221 + mine, layout, name: glyphs.name, kana: glyphs.kana, seam: seam() });
+    try {
+      const layout = measure(root);
+      const glyphs = await renderGlyphs(root, layout.box, layout.dpr);
+      const p = await getPainter();
+      if (mine !== id) return;
+      placeName(layout);
+      current = { id: mine, kind, startAt: 0, asked: performance.timeOrigin + performance.now(), parts: [], dry: false };
+      html.dataset.ink = 'playing';
+      p.play(mine, { kind, quality, seed: 20261221 + mine, layout, name: glyphs.name, kana: glyphs.kana, seam: seam() });
+    } catch {
+      // The show cannot be drawn (its code was not fetched, the browser refused the
+      // picture of the letters): the finished name at once. Left as it was, the name
+      // stayed hidden, and with it the tagline, the stop bar and the journey's start.
+      if (mine !== id) return;
+      current = null;
+      html.dataset.ink = 'done';
+      return;
+    }
     if (kind === 'full') {
       try { localStorage.setItem(SEEN_KEY, '1'); } catch { /* storage blocked */ }
     }
@@ -466,7 +485,8 @@ export function mountInk(root: HTMLElement, seam: () => number): Ink {
       for (const a of was.parts) a.finish();
       for (const a of was.parts) a.cancel();
     }
-    void getPainter().then((p) => p.stop());
+    // (No painter to stop when its code could not be fetched: the name is shown all the same.)
+    void getPainter().then((p) => p.stop(), () => undefined);
   }
 
   // A scroll, swipe or key press during the show jumps to the finished name.
@@ -477,15 +497,17 @@ export function mountInk(root: HTMLElement, seam: () => number): Ink {
   for (const type of ['wheel', 'touchmove', 'keydown'] as const) window.addEventListener(type, skip, { passive: true });
 
   // The first show starts once the stills and the fonts are ready (a few hundred ms
-  // at most; it then covers the world's loading), or after 2 s whatever happens.
+  // at most; it then covers the world's loading), or after 2 s whatever happens. And
+  // whatever happens includes a font that cannot be fetched at all (a font blocker, a
+  // dropped connection): its promise rejects, which used to stop the show from ever
+  // starting. The name then waited 7 s for the CSS safety net, and the journey for a scroll.
   const stills = [...root.querySelectorAll<HTMLImageElement>('.hero__fallback img')];
-  const ready = Promise.all([
+  void whenOver([
     document.fonts?.load(`1em "Yuji Boku"`, NAME),
     // The katakana row and the name it lands on are set in Zen Old Mincho.
     document.fonts?.load(`700 1em "Zen Old Mincho"`, `${NAME}アニーシュ・ジョー`),
-    ...stills.map((img) => img.decode().catch(() => undefined)),
-  ]);
-  void Promise.race([ready, new Promise((r) => setTimeout(r, 2000))]).then(() => {
+    ...stills.map((img) => img.decode()),
+  ], 2000).then(() => {
     if (html.dataset.ink === 'full' || html.dataset.ink === 'quick') void play(html.dataset.ink);
   });
 

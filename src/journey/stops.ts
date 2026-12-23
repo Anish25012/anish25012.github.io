@@ -1,4 +1,5 @@
 import type { Vector3 } from 'three';
+import { visitorMoved } from './moved';
 import { mountBook, type Book } from './book';
 import { createWheelGesture, swipeDirection } from './gesture';
 import { mountPetalTitle, type PetalTitle } from './petaltitle';
@@ -70,6 +71,9 @@ interface Stop {
   focusEl: HTMLElement | null;
   /** When it last arrived (ms), or null while away. */
   arrivedAt: number | null;
+  /** How far its book has opened, and its plaques or slips have come in, since it arrived (0 to 1). */
+  opened: number;
+  arrived: number;
 }
 
 /** Arrival timings, ms after the stop appears. */
@@ -87,9 +91,37 @@ const HERE_MS = 600;
 const clamp = (v: number, a: number, b: number) => Math.min(b, Math.max(a, v));
 const smooth = (v: number) => { const k = clamp(v, 0, 1); return k * k * (3 - 2 * k); };
 
+/**
+ * Until the journey mounts, the page is an ordinary scrolling one, and on a slow machine
+ * or connection that lasts long enough to scroll down and start reading. Which stop is
+ * on screen then: the last whose top has come up past the middle of the window. 0, the
+ * hero, when the page hasn't been scrolled or the visitor is still on the opening screen.
+ * At the very end of the page it is the last stop, however short: in a tall window its top
+ * never comes up as far as the middle. (The end of the page: the last stop's bottom edge is
+ * in the window, give or take a tenth of it. Not to the pixel: on a phone the last stop
+ * grows by 24 px as the stage switches on, just before this is asked.)
+ */
+export function stopBeingRead(els: readonly Element[], scrolled: number, windowHeight: number): number {
+  if (!(scrolled > 0)) return 0;
+  let reading = 0;
+  let last = 0;
+  els.forEach((el, i) => {
+    if (i === 0) return;
+    const box = el.getBoundingClientRect();
+    if (!(box.height > 0)) return;
+    last = i;
+    if (box.top <= windowHeight / 2) reading = i;
+  });
+  if (last > reading && els[last].getBoundingClientRect().bottom <= windowHeight * 1.1) reading = last;
+  return reading;
+}
+
 export function mountStops(hero: HTMLElement, host: StopsHost, options: { reducedMotion(): boolean; night(): boolean }): Stops {
   const html = document.documentElement;
   const phone = matchMedia('(max-width: 700px)');
+  const els = [hero, ...document.querySelectorAll<HTMLElement>('main [data-stop], body > [data-stop]')];
+  // Asked now, while the page still scrolls: data-stops lays every stop over the window.
+  const reading = stopBeingRead(els, window.scrollY, window.innerHeight);
   // The stops go from the plain page to hidden overlays at once: without data-stops-init
   // their opacity would fade from 1 to 0 over the hero (a flash of plaques and slips on
   // the first load, as the main thread was busy and the fade played out on its own).
@@ -98,7 +130,7 @@ export function mountStops(hero: HTMLElement, host: StopsHost, options: { reduce
   void html.offsetWidth;
   requestAnimationFrame(() => requestAnimationFrame(() => delete html.dataset.stopsInit));
 
-  const stops: Stop[] = [hero, ...document.querySelectorAll<HTMLElement>('main [data-stop], body > [data-stop]')].map((el, i) => {
+  const stops: Stop[] = els.map((el, i) => {
     const title = el.querySelector<HTMLElement>('[data-chapter]');
     const bookEl = el.querySelector<HTMLElement>('[data-book]');
     return {
@@ -112,6 +144,8 @@ export function mountStops(hero: HTMLElement, host: StopsHost, options: { reduce
       arriveEls: [...el.querySelectorAll<HTMLElement>('[data-ema], [data-slips]')],
       focusEl: el.querySelector<HTMLElement>('h1, h2'),
       arrivedAt: null,
+      opened: 0,
+      arrived: 0,
     };
   });
   for (const s of stops.slice(1)) {
@@ -137,6 +171,7 @@ export function mountStops(hero: HTMLElement, host: StopsHost, options: { reduce
     if (i === 0) return;
     s.el.dataset.shown = '';
     s.arrivedAt = now;
+    s.opened = s.arrived = 0;
     // Its paintings come alive once it has finished appearing (stops.css): still until then.
     const arrived = now;
     window.setTimeout(() => {
@@ -146,6 +181,7 @@ export function mountStops(hero: HTMLElement, host: StopsHost, options: { reduce
     }, HERE_MS);
     s.book?.go(0);
     if (calm()) {
+      s.opened = s.arrived = 1;
       s.book?.setOpen(1);
       s.arriveEls.forEach((e) => setArrive(e, 1));
     }
@@ -187,6 +223,7 @@ export function mountStops(hero: HTMLElement, host: StopsHost, options: { reduce
       s.arrivedAt = null;
       s.el.dataset.away = '';
       s.petals?.reset();
+      s.opened = s.arrived = 0;
       s.book?.setOpen(0);
       s.arriveEls.forEach((e) => setArrive(e, 0));
     }, LEAVE_MS + 50);
@@ -342,17 +379,24 @@ export function mountStops(hero: HTMLElement, host: StopsHost, options: { reduce
     const el = document.getElementById(id);
     return el ? stops.findIndex((s) => s.el === el || s.el.contains(el)) : -1;
   }
+  /** The stop an address's fragment names, -1 for none. A broken fragment (#%) names none:
+   *  decoding it throws, which used to stop the journey from mounting at all. */
+  function stopForHash(hash: string): number {
+    let id: string;
+    try { id = decodeURIComponent(hash.slice(1)); } catch { return -1; }
+    return stopFor(id);
+  }
   document.addEventListener('click', (e) => {
     if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
     const a = (e.target as Element).closest<HTMLAnchorElement>('a[href^="#"]');
     if (!a || a.closest('[data-stop-bar]')) return;
-    const i = stopFor(decodeURIComponent(a.hash.slice(1)));
+    const i = stopForHash(a.hash);
     if (i < 0) return;
     e.preventDefault();
     go(i, undefined, true);
   });
   addEventListener('hashchange', () => {
-    const i = stopFor(decodeURIComponent(location.hash.slice(1)));
+    const i = stopForHash(location.hash);
     if (i >= 0) go(i);
   });
 
@@ -362,8 +406,17 @@ export function mountStops(hero: HTMLElement, host: StopsHost, options: { reduce
     if (i >= 0 && i !== index) go(i);
   });
 
-  // Arriving with a link to a stop (#stealth, #contact): start there.
-  const start = stopFor(decodeURIComponent(location.hash.slice(1)));
+  // Arriving with a link to a stop (#stealth, #contact): start there. Without one, a
+  // visitor who had scrolled down the plain page and was reading starts at the stop they
+  // were reading. (The journey used to open at the hero whatever they were looking at:
+  // half a minute into a visit on a slow connection, their place was gone.)
+  // Their place only counts for more than a link when they have scrolled by hand since the
+  // link was named (moved.ts) and are at a stop: an address still naming an earlier stop (a
+  // header link clicked on the plain page, a shared link) threw them back to it just the
+  // same. At the top of the page the link decides, whatever was pressed there: a reload in
+  // the middle of the journey comes back at the top, its address still naming the stop.
+  const linked = location.hash.length > 1 ? stopForHash(location.hash) : -1;
+  const start = linked >= 0 && !(visitorMoved() && reading > 0) ? linked : reading;
   mark(0);
   if (start > 0) go(start, 'instant');
 
@@ -385,10 +438,14 @@ export function mountStops(hero: HTMLElement, host: StopsHost, options: { reduce
         // The lantern by a project's tree lights as you arrive and stays lit while you're there.
         if (s.station >= 1 && s.station <= 3) world?.setPlace(s.station - 1, shownish ? smooth(t / LANTERN_MS) : 0);
         if (!shownish) return;
-        if (!calm()) {
-          s.book?.setOpen(smooth((t - OPEN_DELAY) / OPEN_MS));
-          s.arriveEls.forEach((e) => setArrive(e, smooth(t / ARRIVE_MS)));
-        }
+        // With reduced motion a stop is all there as soon as it shows. (Asked on every frame:
+        // switched on while a stop was still arriving, it used to leave the book shut. And
+        // an arrival only goes forward: switched off again, it used to play a second time.)
+        const still = calm();
+        s.opened = Math.max(s.opened, still ? 1 : smooth((t - OPEN_DELAY) / OPEN_MS));
+        s.arrived = Math.max(s.arrived, still ? 1 : smooth(t / ARRIVE_MS));
+        s.book?.setOpen(s.opened);
+        s.arriveEls.forEach((e) => setArrive(e, s.arrived));
 
         const anchor = world?.anchor(s.station) ?? null;
         const a = anchor ? world!.project(anchor.point) : null;

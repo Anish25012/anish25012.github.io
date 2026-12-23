@@ -33,6 +33,20 @@ test('a direct Aurora link honours a second key during a flight', async ({ page 
   await arrived(page, 'skills');
 });
 
+test('a link with a fragment that cannot be decoded still starts the journey', async ({ page }) => {
+  const errors: string[] = [];
+  page.on('pageerror', error => errors.push(error.message));
+  // (It used to throw as the journey mounted: stuck on the opening screen for good.)
+  await journey(page, '/#%');
+  await expect(page.locator('html')).toHaveAttribute('data-stop', 'top');
+  await page.keyboard.press('ArrowDown');
+  await arrived(page, 'stealth');
+  await page.evaluate(() => { location.hash = '#%E0%A4%A'; });
+  await page.keyboard.press('ArrowDown');
+  await arrived(page, 'aurora');
+  expect(errors).toEqual([]);
+});
+
 test('each bar link jumps directly and the keyboard moves and activates focus', async ({ page }) => {
   await journey(page);
   const bar = page.locator('[data-stop-bar]');
