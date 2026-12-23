@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { mountBook } from './book';
-import { mountStops } from './stops';
+import { mountStops, stopBeingRead } from './stops';
 
 vi.mock('./petaltitle', () => ({
   mountPetalTitle: () => ({ reset: vi.fn(), play: vi.fn() }),
@@ -391,6 +391,77 @@ describe('links, location and focus', () => {
     expect(stops.index).toBe(3);
     expect(element('#skills').hasAttribute('data-shown')).toBe(true);
     expect(location.hash).toBe('#skills');
+  });
+
+  describe('a visitor who scrolled down the plain page before the journey was ready', () => {
+    /** The page as it stands scrolled: where each stop's top is in the window (768 high in jsdom). */
+    function scrolled(by: number, tops: Record<string, number>) {
+      vi.stubGlobal('scrollY', by);
+      for (const [id, top] of Object.entries(tops)) {
+        vi.spyOn(element(`#${id}`), 'getBoundingClientRect')
+          .mockReturnValue({ top, bottom: top + 900, height: 900, left: 0, right: 1000, width: 1000, x: 0, y: top } as DOMRect);
+      }
+    }
+
+    it('opens at the stop they were reading, not back at the hero', () => {
+      scrolled(2600, { a: -1400, b: -500, skills: 400, contact: 1300 });
+      const { travel, stops } = mount();
+      expect(travel).toHaveBeenCalledExactlyOnceWith(0, 2, 'instant');
+      expect(stops.index).toBe(2);
+      expect(element('#b').hasAttribute('data-shown')).toBe(true);
+      expect(element('#b').hasAttribute('data-current')).toBe(true);
+      expect(location.hash).toBe('#b');
+      expect(element('.site-header').hasAttribute('data-hidden')).toBe(false);
+    });
+
+    it('opens at the last stop for a visitor at the bottom of the page', () => {
+      scrolled(9000, { a: -7800, b: -6900, skills: -6000, contact: 100 });
+      const { travel, stops } = mount();
+      expect(travel).toHaveBeenCalledExactlyOnceWith(0, 4, 'instant');
+      expect(stops.index).toBe(4);
+    });
+
+    it('takes a stop as being read once its top is past the middle of the window', () => {
+      scrolled(700, { a: 385, b: 1285, skills: 2185, contact: 3085 });
+      expect(mount().stops.index).toBe(0);
+    });
+
+    it('stays at the hero while the visitor is still on the opening screen', () => {
+      scrolled(200, { a: 568, b: 1468, skills: 2368, contact: 3268 });
+      const { travel, stops } = mount();
+      expect(stops.index).toBe(0);
+      expect(travel).not.toHaveBeenCalled();
+      expect(location.hash).toBe('');
+    });
+
+    it('stays at the hero when nothing was scrolled, wherever the stops lie', () => {
+      scrolled(0, { a: 100, b: 200, skills: 300, contact: 350 });
+      const { travel, stops } = mount();
+      expect(stops.index).toBe(0);
+      expect(travel).not.toHaveBeenCalled();
+    });
+
+    it('lets a link to a stop win over the scroll position', () => {
+      location.hash = '#skills';
+      scrolled(2600, { a: -1400, b: -500, skills: 400, contact: 1300 });
+      const { travel, stops } = mount();
+      expect(travel).toHaveBeenCalledExactlyOnceWith(0, 3, 'instant');
+      expect(stops.index).toBe(3);
+    });
+
+    it('falls back to the scroll position when the link names nothing on the page', () => {
+      location.hash = '#nowhere';
+      scrolled(2600, { a: -1400, b: -500, skills: 400, contact: 1300 });
+      expect(mount().stops.index).toBe(2);
+    });
+
+    it('passes over a stop that is not laid out', () => {
+      scrolled(2600, { a: -1400, b: -500, skills: 400, contact: 1300 });
+      vi.spyOn(element('#b'), 'getBoundingClientRect')
+        .mockReturnValue({ top: 0, bottom: 0, height: 0, left: 0, right: 0, width: 0, x: 0, y: 0 } as DOMRect);
+      const els = [element('[data-hero]'), ...document.querySelectorAll('main [data-stop], body > [data-stop]')];
+      expect(stopBeingRead(els, 2600, 768)).toBe(1);
+    });
   });
 
   it('travels to the stop containing a newly focused control', () => {

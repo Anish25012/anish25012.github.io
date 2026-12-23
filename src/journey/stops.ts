@@ -87,9 +87,29 @@ const HERE_MS = 600;
 const clamp = (v: number, a: number, b: number) => Math.min(b, Math.max(a, v));
 const smooth = (v: number) => { const k = clamp(v, 0, 1); return k * k * (3 - 2 * k); };
 
+/**
+ * Until the journey mounts, the page is an ordinary scrolling one, and on a slow machine
+ * or connection that lasts long enough to scroll down and start reading. Which stop is
+ * on screen then: the last whose top has come up past the middle of the window. 0, the
+ * hero, when the page hasn't been scrolled or the visitor is still on the opening screen.
+ */
+export function stopBeingRead(els: readonly Element[], scrolled: number, windowHeight: number): number {
+  if (!(scrolled > 0)) return 0;
+  let reading = 0;
+  els.forEach((el, i) => {
+    if (i === 0) return;
+    const box = el.getBoundingClientRect();
+    if (box.height > 0 && box.top <= windowHeight / 2) reading = i;
+  });
+  return reading;
+}
+
 export function mountStops(hero: HTMLElement, host: StopsHost, options: { reducedMotion(): boolean; night(): boolean }): Stops {
   const html = document.documentElement;
   const phone = matchMedia('(max-width: 700px)');
+  const els = [hero, ...document.querySelectorAll<HTMLElement>('main [data-stop], body > [data-stop]')];
+  // Asked now, while the page still scrolls: data-stops lays every stop over the window.
+  const reading = stopBeingRead(els, window.scrollY, window.innerHeight);
   // The stops go from the plain page to hidden overlays at once: without data-stops-init
   // their opacity would fade from 1 to 0 over the hero (a flash of plaques and slips on
   // the first load, as the main thread was busy and the fade played out on its own).
@@ -98,7 +118,7 @@ export function mountStops(hero: HTMLElement, host: StopsHost, options: { reduce
   void html.offsetWidth;
   requestAnimationFrame(() => requestAnimationFrame(() => delete html.dataset.stopsInit));
 
-  const stops: Stop[] = [hero, ...document.querySelectorAll<HTMLElement>('main [data-stop], body > [data-stop]')].map((el, i) => {
+  const stops: Stop[] = els.map((el, i) => {
     const title = el.querySelector<HTMLElement>('[data-chapter]');
     const bookEl = el.querySelector<HTMLElement>('[data-book]');
     return {
@@ -362,8 +382,12 @@ export function mountStops(hero: HTMLElement, host: StopsHost, options: { reduce
     if (i >= 0 && i !== index) go(i);
   });
 
-  // Arriving with a link to a stop (#stealth, #contact): start there.
-  const start = stopFor(decodeURIComponent(location.hash.slice(1)));
+  // Arriving with a link to a stop (#stealth, #contact): start there. Without one, a
+  // visitor who had scrolled down the plain page and was reading starts at the stop they
+  // were reading. (The journey used to open at the hero whatever they were looking at:
+  // half a minute into a visit on a slow connection, their place was gone.)
+  const linked = stopFor(decodeURIComponent(location.hash.slice(1)));
+  const start = linked > 0 ? linked : reading;
   mark(0);
   if (start > 0) go(start, 'instant');
 
