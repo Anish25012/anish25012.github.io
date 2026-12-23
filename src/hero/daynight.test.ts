@@ -268,6 +268,14 @@ describe('hero controls', () => {
     expect(controller.mode).toBe(mode);
   });
 
+  it('before a choice, a click sent to the centre of the switch means night, as its label says, wherever the switch sits', () => {
+    const { controller, toggle } = setup();
+    // (1440 px wide: the switch's left edge at 1284.16, its centre at 1336.16; the click arrives as 1336.)
+    vi.spyOn(toggle, 'getBoundingClientRect').mockReturnValue({ left: 1284.16, right: 1388.16, width: 104, top: 14, bottom: 58, height: 44, x: 1284.16, y: 14 } as DOMRect);
+    toggle.dispatchEvent(new MouseEvent('click', { bubbles: true, detail: 1, clientX: 1336 }));
+    expect(controller.mode).toBe('night');
+  });
+
   it('after a choice, a pointer click between the icons still switches over, wherever it falls', () => {
     const { controller, toggle } = setup();
     vi.spyOn(toggle, 'getBoundingClientRect').mockReturnValue({ left: 0, right: 104, width: 104, top: 0, bottom: 44, height: 44, x: 0, y: 0 } as DOMRect);

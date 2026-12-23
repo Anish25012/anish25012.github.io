@@ -163,7 +163,9 @@ export function createDayNight(options: DayNightOptions): DayNight {
       // it fell in. It used to mean night, even just beside the sun.
       if (!side && event.detail > 0 && mode === 'split') {
         const box = this.getBoundingClientRect();
-        if (box.width > 0) side = event.clientX < box.left + box.width / 2 ? 'day' : 'night';
+        // (The very centre stays night, as the switch's label says: a click sent to the
+        // middle of the control, by voice control say, arrives as a whole pixel.)
+        if (box.width > 0) side = event.clientX < Math.floor(box.left + box.width / 2) ? 'day' : 'night';
       }
       if (side === 'day' || side === 'night') {
         if (side !== mode) change(side);
