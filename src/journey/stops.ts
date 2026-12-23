@@ -409,10 +409,11 @@ export function mountStops(hero: HTMLElement, host: StopsHost, options: { reduce
         // The lantern by a project's tree lights as you arrive and stays lit while you're there.
         if (s.station >= 1 && s.station <= 3) world?.setPlace(s.station - 1, shownish ? smooth(t / LANTERN_MS) : 0);
         if (!shownish) return;
-        if (!calm()) {
-          s.book?.setOpen(smooth((t - OPEN_DELAY) / OPEN_MS));
-          s.arriveEls.forEach((e) => setArrive(e, smooth(t / ARRIVE_MS)));
-        }
+        // With reduced motion a stop is all there as soon as it shows. (Asked on every frame:
+        // switched on while a stop was still arriving, it used to leave the book shut.)
+        const still = calm();
+        s.book?.setOpen(still ? 1 : smooth((t - OPEN_DELAY) / OPEN_MS));
+        s.arriveEls.forEach((e) => setArrive(e, still ? 1 : smooth(t / ARRIVE_MS)));
 
         const anchor = world?.anchor(s.station) ?? null;
         const a = anchor ? world!.project(anchor.point) : null;

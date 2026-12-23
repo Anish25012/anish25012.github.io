@@ -205,6 +205,38 @@ it('uses calm travel and shows the stop halfway through with reduced motion', ()
   expect(element('#a').hasAttribute('data-shown')).toBe(true);
 });
 
+it('opens the book and brings in the plaques of a stop that is arriving when reduced motion is switched on', () => {
+  let calm = false;
+  const a = screen();
+  const b = screen();
+  vi.mocked(mountBook).mockReset().mockReturnValueOnce(a).mockReturnValueOnce(b);
+  element('#skills [data-stop-anchor]').innerHTML = '<div data-ema></div>';
+  const stops = mountStops(element('[data-hero]'), { travel: () => 1000 }, { reducedMotion: () => calm, night: () => false });
+  const world = { setPlace: vi.fn(), anchor: () => null, project: vi.fn() };
+
+  // A book: shown at 62% of the flight, its cover still down (the opening waits a moment).
+  stops.go(1);
+  vi.advanceTimersByTime(700);
+  expect(element('#a').hasAttribute('data-shown')).toBe(true);
+  stops.update(world, performance.now());
+  expect(a.setOpen).toHaveBeenLastCalledWith(0);
+  calm = true;
+  stops.update(world, performance.now());
+  expect(a.setOpen).toHaveBeenLastCalledWith(1);
+
+  // The plaques of the skills stop: part of the way in, then all there.
+  calm = false;
+  stops.go(3, 'flight');
+  vi.advanceTimersByTime(700);
+  expect(element('#skills').hasAttribute('data-shown')).toBe(true);
+  stops.update(world, performance.now());
+  const plaques = element('#skills [data-ema]');
+  expect(Number(plaques.style.getPropertyValue('--arrive'))).toBeLessThan(1);
+  calm = true;
+  stops.update(world, performance.now());
+  expect(plaques.style.getPropertyValue('--arrive')).toBe('1');
+});
+
 it('returns only the shown title and anchor rectangles, excluding departing and pending stops', () => {
   const { stops } = mount();
   const title = new DOMRect(10, 20, 150, 40);
