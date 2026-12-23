@@ -12,9 +12,10 @@ function uncaught(page: Page) {
 
 async function nameShown(page: Page) {
   await expect(page.locator('html')).toHaveAttribute('data-ink', 'done', { timeout: 20_000 });
-  await expect(page.locator('.hero__set')).toHaveCSS('opacity', '1');
+  // (The first of each: once the journey has mounted, the stage keeps copies of the hero.)
+  await expect(page.locator('.hero__set').first()).toHaveCSS('opacity', '1');
   await expect(page.getByRole('heading', { level: 1 })).toBeInViewport();
-  await expect(page.locator('.hero__intro')).toHaveCSS('opacity', '1');
+  await expect(page.locator('.hero__intro').first()).toHaveCSS('opacity', '1');
 }
 
 for (const path of ['/', '/?tier=fallback']) {
@@ -46,7 +47,7 @@ test('the finished name is shown at once when the code that draws the show canno
   await nameShown(page);
   expect(refused, 'The page asked for no ink worker: this test checks nothing').toBeGreaterThan(0);
   // The seal plays the show again. With nothing to draw it, the name must stay.
-  await page.locator('[data-hero-seal]').dispatchEvent('pointerenter');
+  await page.locator('[data-hero-seal]').first().dispatchEvent('pointerenter');
   await page.waitForTimeout(800);
   await nameShown(page);
   expect(errors).toEqual([]);

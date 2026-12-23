@@ -485,7 +485,8 @@ export function mountInk(root: HTMLElement, seam: () => number): Ink {
       for (const a of was.parts) a.finish();
       for (const a of was.parts) a.cancel();
     }
-    void getPainter().then((p) => p.stop());
+    // (No painter to stop when its code could not be fetched: the name is shown all the same.)
+    void getPainter().then((p) => p.stop(), () => undefined);
   }
 
   // A scroll, swipe or key press during the show jumps to the finished name.
