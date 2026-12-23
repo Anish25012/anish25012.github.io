@@ -49,7 +49,13 @@ test('on the opening screen no Tab press lands on the hidden header, and each la
   await expect(page.locator('.site-header')).toHaveAttribute('data-hidden', '');
   await expect(page.locator('.site-header')).toHaveCSS('visibility', 'hidden');
   expect(await headerTakesFocus(page)).toBe(false);
-  const landed = await tabThrough(page, 3);
+  // As many presses as the opening screen has things to land on (the hint, and the big
+  // Dawn and Night buttons while it had them): the next would rightly go on to Stealth.
+  const presses = await page.locator('[data-hero]').evaluate(hero => [...hero.querySelectorAll<HTMLElement>('a[href], button')]
+    // (Not by opacity: the hint takes the focus while it is still fading in after the name.)
+    .filter(el => el.tabIndex >= 0 && !(el as HTMLButtonElement).disabled && el.checkVisibility({ visibilityProperty: true })).length);
+  expect(presses).toBeGreaterThan(0);
+  const landed = await tabThrough(page, presses);
   expect(landed).not.toContain('header');
   expect(landed).not.toContain('body');
   // (And on this screen: a Tab into a later stop would have flown there.)
