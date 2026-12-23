@@ -82,8 +82,11 @@ test('the very bottom of the page is the last stop in a tall window too', async 
   const { width } = page.viewportSize()!;
   const last = await page.locator('#contact').evaluate(el => el.getBoundingClientRect().height);
   await page.setViewportSize({ width, height: Math.ceil(last * 2 + 300) });
-  await page.evaluate(() => scrollTo({ top: document.documentElement.scrollHeight, behavior: 'instant' }));
-  await expect.poll(() => page.evaluate(() => scrollY > 0)).toBe(true);
+  // (Asked again until it holds: the page takes a moment to lay itself out at the new size.)
+  await expect.poll(() => page.evaluate(() => {
+    scrollTo({ top: document.documentElement.scrollHeight, behavior: 'instant' });
+    return scrollY > 0 && document.querySelector('#contact')!.getBoundingClientRect().bottom <= innerHeight + 1;
+  })).toBe(true);
   expect(await page.locator('#contact').evaluate(el => el.getBoundingClientRect().top > innerHeight / 2),
     'The last stop is past the middle anyway: this test checks nothing').toBe(true);
   release();
@@ -101,8 +104,10 @@ test('a reload in the middle of the journey comes back to the same stop, whateve
   await page.reload();
   await page.locator('#contact').waitFor({ state: 'attached' });
   await expect(page.locator('html[data-stops]')).toHaveCount(0);
+  expect(await page.evaluate(() => scrollY), 'The reload did not come back at the top of the page').toBe(0);
   await page.keyboard.press('ArrowUp');
-  await page.keyboard.press('Space');
+  await page.keyboard.press('Home');
+  expect(await page.evaluate(() => scrollY)).toBe(0);
   release();
   await started(page);
   await arrived(page, 'aurora');
