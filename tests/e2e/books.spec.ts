@@ -20,19 +20,22 @@ async function dragCorner(page: Page, book: Locator, fraction: number, touch: bo
 }
 
 /**
- * How many of the pages made ready either side of the one being read can be seen, reached
- * or heard by a screen reader: none may be. (Playwright counts a see-through element as
- * visible, so ':visible' cannot tell.)
+ * The pages made ready either side of the one being read, in one look: how many there are,
+ * and how many of them can be seen, reached or heard by a screen reader (none may be).
+ * Playwright counts a see-through element as visible, so ':visible' cannot tell.
  */
-function exposedNearby(book: Locator) {
-  return book.locator('[data-book-spread][data-nearby]').evaluateAll(spreads => spreads.filter((spread) => {
-    const whole = Number(getComputedStyle(spread).opacity);
-    const seen = [...spread.children].some(part => whole * Number(getComputedStyle(part).opacity) > 0.01);
-    const reached = [...spread.querySelectorAll('a[href], button, input, select, textarea, summary, iframe, [tabindex], [contenteditable]')]
-      .some(el => !el.closest('[inert]'));
-    const announced = !spread.closest('[inert], [aria-hidden="true"]');
-    return seen || reached || announced;
-  }).length);
+function nearbyPages(book: Locator) {
+  return book.locator('[data-book-spread][data-nearby]').evaluateAll(spreads => ({
+    ready: spreads.length,
+    exposed: spreads.filter((spread) => {
+      const whole = Number(getComputedStyle(spread).opacity);
+      const seen = [...spread.children].some(part => whole * Number(getComputedStyle(part).opacity) > 0.01);
+      const reached = [...spread.querySelectorAll('a[href], button, input, select, textarea, summary, iframe, [tabindex], [contenteditable]')]
+        .some(el => !el.closest('[inert]'));
+      const announced = !spread.closest('[inert], [aria-hidden="true"]');
+      return seen || reached || announced;
+    }).length,
+  }));
 }
 
 async function expectPlayback(demo: Locator) {
@@ -62,7 +65,7 @@ for (const { id, name, steps } of projects) {
       await expect(book.locator('[data-book-spread][data-active]')).toHaveCount(1);
       await expect(book.locator('[data-departing], [data-arriving]')).toHaveCount(0);
       await expect(spreads.nth(number - 1)).toBeInViewport();
-      expect(await exposedNearby(book), 'Nearby pages that can be seen or reached').toBe(0);
+      expect((await nearbyPages(book)).exposed, 'Nearby pages that can be seen or reached').toBe(0);
       if (isMobile) {
         // (Its neighbours are laid out but hidden, to be fitted to the page: not counted.)
         await expect(book.locator('[data-book-spread]:not([data-nearby]):visible')).toHaveCount(1);
@@ -74,8 +77,11 @@ for (const { id, name, steps } of projects) {
     await expect(spreads).toHaveCount(total);
     await onPage(1);
     // The page ahead is made ready in a free moment: laid out, but neither seen nor within reach.
-    await expect(book.locator('[data-book-spread][data-nearby]')).not.toHaveCount(0);
-    expect(await exposedNearby(book), 'Nearby pages that can be seen or reached').toBe(0);
+    // (Judged on the very look that found one: a page's content changing clears them for a moment.)
+    let nearby = { ready: 0, exposed: 0 };
+    await expect.poll(async () => (nearby = await nearbyPages(book)).ready, { message: 'No page was made ready nearby' })
+      .toBeGreaterThan(0);
+    expect(nearby.exposed, 'Nearby pages that can be seen or reached').toBe(0);
     await expect(previous).toBeDisabled();
     await expect(next).toBeEnabled();
     await expect(spreads.first().locator('.place__name')).toHaveText(name);
