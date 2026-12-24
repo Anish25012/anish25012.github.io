@@ -7,7 +7,7 @@ import { chromium } from '@playwright/test';
 import { execFileSync, spawn } from 'node:child_process';
 import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
-import ffmpeg from 'ffmpeg-static';
+import ffmpeg from '../ffmpeg.mjs';
 import { RESULTS, sleep } from './lib.mjs';
 
 const arg = (name, fallback) => { const i = process.argv.indexOf(`--${name}`); return i < 0 ? fallback : process.argv[i + 1]; };

@@ -27,7 +27,7 @@ import { chromium } from '@playwright/test';
 import { execFileSync, spawn } from 'node:child_process';
 import { existsSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
-import ffmpeg from 'ffmpeg-static';
+import ffmpeg from '../ffmpeg.mjs';
 import { desk } from './desk.mjs';
 import { checkFilm, decode, difference } from './filmcheck.mjs';
 import { RESULTS, ROOT, serve, sleep } from './lib.mjs';

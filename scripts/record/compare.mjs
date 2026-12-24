@@ -7,7 +7,7 @@ import { execFileSync } from 'node:child_process';
 import { mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import ffmpeg from 'ffmpeg-static';
+import ffmpeg from '../ffmpeg.mjs';
 import sharp from 'sharp';
 import { RESULTS, serve, sleep } from '../perf/lib.mjs';
 

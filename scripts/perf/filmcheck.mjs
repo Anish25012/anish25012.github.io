@@ -8,7 +8,7 @@ import { execFileSync } from 'node:child_process';
 import { writeFile } from 'node:fs/promises';
 import { pathToFileURL } from 'node:url';
 import { parseArgs } from 'node:util';
-import ffmpeg from 'ffmpeg-static';
+import ffmpeg from '../ffmpeg.mjs';
 
 const pixels = 96 * 54;
 
