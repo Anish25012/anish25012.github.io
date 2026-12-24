@@ -13,7 +13,7 @@ const visit = async (page: Page, mode: 'day' | 'night' | 'split') => {
   await expect(page.locator('[data-hero]')).toHaveAttribute('data-ready', '', { timeout: 20_000 });
 };
 const playing = (page: Page, selector: string) => page.locator(selector).evaluateAll((all) => all.filter((v) => !(v as HTMLVideoElement).paused).length);
-interface Played { kind: string; from: number; to: number; key: string; frames: number; unshown: number; firstFrame: number; lastFrame: number; startMs: number; landed?: boolean }
+interface Played { kind: string; from: number; to: number; key: string; frames: number; unshown: number; firstFrame: number; lastFrame: number; startMs: number; landed?: boolean; gaps?: [atMs: number, frames: number][] }
 interface Length { frames: number; landS: number }
 interface Held { station: number; state: string; loops: string[]; clips: string[]; ready: string[] }
 const moves = (page: Page) => page.evaluate(() => (window as unknown as { recordedMoves: Played[] }).recordedMoves);
@@ -57,7 +57,7 @@ const shownWhole = (played: Played, length: Length) => {
   expect(played.lastFrame).toBeGreaterThanOrEqual(length.frames - 8);
 };
 /** As in stage.ts: how long a move waits for its clip, and the dissolve that stands in for it (ms). */
-const CLIP_GRACE_MS = 600;
+const CLIP_GRACE_MS = 1500;
 const CROSS_MS = 700;
 const toggle = (page: Page) => page.locator('[data-daynight="toggle"]').click();
 /** At a stop, at rest: its loop plays alone. */
@@ -236,7 +236,7 @@ test('recorded mode: a visit forward is one clip a move, landing on each stop\'s
 
   const flights = [
     { id: 'stealth', kind: 'to', from: 0, to: 1, next: ['day/m-1-2', 'day/m-1-0'] },
-    { id: 'aurora', kind: 'between', from: 1, to: 2, next: ['day/m-2-3'] },
+    { id: 'aurora', kind: 'between', from: 1, to: 2, next: ['day/m-2-3', 'day/m-2-1'] },
   ];
   for (const { id, kind, from, to, next } of flights) {
     await go(page, id);
@@ -251,7 +251,7 @@ test('recorded mode: a visit forward is one clip a move, landing on each stop\'s
     await expect.poll(() => page.locator('.recorded__set video:not([data-off])').evaluateAll((all) => all.map((v) => (v as HTMLVideoElement).currentSrc.split('/').pop()))).toEqual([`stop-${to}.mp4`]);
     const key = `day/m-${from}-${to}`;
     shownWhole(await lastMove(page, { kind, from, to, key }), have[key]);
-    // What comes next is loaded, and what is behind has been let go (the first stop keeps its own way in).
+    // What comes next is loaded, then the way one stop back, and the rest has been let go (the first stop keeps its own way in).
     await expect.poll(async () => (await held(page)).ready).toEqual(expect.arrayContaining(next));
     const now = await held(page);
     expect(now).toMatchObject({ station: to, state: 'world' });
@@ -259,7 +259,7 @@ test('recorded mode: a visit forward is one clip a move, landing on each stop\'s
     expect([...now.loops].sort()).toEqual([`day/stop-${to}`, `day/stop-${to + 1}`]);
   }
 
-  // The way back from here is not loaded ahead: made ready, it is one clip like the others.
+  // The way from here to the opening is not loaded ahead: made ready, it is one clip like the others.
   await prepare(page, 2, 0);
   await page.keyboard.press('Home');
   await expect(page.locator('html')).toHaveAttribute('data-stage', 'closing');
@@ -271,7 +271,7 @@ test('recorded mode: a visit forward is one clip a move, landing on each stop\'s
   expect(await moves(page)).toHaveLength(3);
 });
 
-test('recorded mode: a jump whose clip is late shows the still at once, and never plays the flight afterwards', async ({ page }, info) => {
+test('recorded mode: a jump whose clip does not come shows the still once the wait is over, and never plays the flight afterwards', async ({ page }, info) => {
   test.skip(info.project.name !== 'desktop', 'Recorded mode is for desktop screens.');
   await needs(page, 'day/m-0-1', 'day/m-1-4');
   // The clip is held back until the test lets it through, long after the jump.
@@ -302,7 +302,7 @@ test('recorded mode: a jump whose clip is late shows the still at once, and neve
     };
     note();
   });
-  // (The wait and the dissolve take 1.3 s. The margin is for slow test machines, and still
+  // (The wait and the dissolve take 2.2 s. The margin is for slow test machines, and still
   // well short of a visitor waiting for the clip, which never comes here.)
   const limit = CLIP_GRACE_MS + CROSS_MS + 2700;
   const start = Date.now();
@@ -608,3 +608,139 @@ for (const how of ['a slow connection', 'reduced motion'] as const) {
     expect(openings.length).toBeGreaterThan(0);
   });
 }
+
+test('recorded mode: the way one stop back is fetched after what the next move needs, and going back plays its flight', async ({ page }, info) => {
+  test.skip(info.project.name !== 'desktop', 'Recorded mode is for desktop screens.');
+  await needs(page, 'day/m-0-1', 'day/m-1-2', 'day/m-2-3', 'day/m-2-1');
+  const have = await recorded(page);
+  const asked: string[] = [];
+  page.on('request', (r) => { const m = /\/recorded\/(?:small\/)?(.+)\.mp4$/.exec(new URL(r.url()).pathname); if (m && !asked.includes(m[1])) asked.push(m[1]); });
+  await atStealth(page, 'day');
+  await go(page, 'aurora');
+  await restAt(page, 'aurora');
+  await expect.poll(async () => (await held(page)).ready).toEqual(expect.arrayContaining(['day/m-2-3', 'day/m-2-1']));
+  // The next stop's clip and loop were asked for before the way back.
+  expect(asked.indexOf('day/m-2-3')).toBeGreaterThanOrEqual(0);
+  expect(asked.indexOf('day/stop-3')).toBeGreaterThanOrEqual(0);
+  expect(asked.indexOf('day/m-2-1')).toBeGreaterThan(asked.indexOf('day/m-2-3'));
+  expect(asked.indexOf('day/m-2-1')).toBeGreaterThan(asked.indexOf('day/stop-3'));
+  // One stop back: its flight, at once, and whole.
+  await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
+  const pressed = Date.now();
+  await page.keyboard.press('ArrowUp');
+  await expect.poll(() => running(page), { timeout: 2000, intervals: [50] }).toEqual([0, 0, 1]);
+  // (From the key itself: well inside the time a clip that was not there would be waited for.)
+  expect(Date.now() - pressed).toBeLessThan(1000);
+  await restAt(page, 'stealth');
+  const back = await lastMove(page, { kind: 'between', from: 2, to: 1, key: 'day/m-2-1' });
+  shownWhole(back, have['day/m-2-1']);
+});
+
+test('recorded mode: a jump whose clip comes a second late still plays its flight: the page answers at once and the scene goes on moving', async ({ page }, info) => {
+  test.skip(info.project.name !== 'desktop', 'Recorded mode is for desktop screens.');
+  await needs(page, 'day/m-0-1', 'day/m-1-4');
+  const have = await recorded(page);
+  await page.route('**/day/m-1-4.mp4', async (route) => {
+    await new Promise((done) => setTimeout(done, 1000));
+    await route.continue().catch(() => undefined);
+  });
+  await atStealth(page, 'day');
+  await page.waitForTimeout(1500);
+  await go(page, 'skills');
+  // At once: the bar marks the stop asked for and the stop being left lets its content go...
+  await expect(page.locator('[data-stop-bar] a[href="#skills"]')).toHaveAttribute('aria-current', /.+/, { timeout: 400 });
+  await expect(page.locator('#stealth')).not.toHaveAttribute('data-shown', '', { timeout: 400 });
+  // ...while the scene it is in plays on: no clip yet, no still brought in.
+  await page.waitForTimeout(300);
+  expect(await running(page)).toEqual([0, 1, 0]);
+  expect(await seen(page)).toEqual(['day/stop-1.mp4']);
+  // Then the flight, from its first frame to its last, and the stop.
+  await expect.poll(() => running(page), { timeout: 3000, intervals: [50] }).toEqual([0, 0, 1]);
+  await restAt(page, 'skills');
+  const flight = await lastMove(page, { kind: 'between', from: 1, to: 4, key: 'day/m-1-4' });
+  const length = have['day/m-1-4'];
+  expect(flight.firstFrame).toBeLessThanOrEqual(6);
+  expect(flight.lastFrame).toBeGreaterThanOrEqual(length.frames - 8);
+  // Starting late costs it nothing in the air: no frame left out before the camera arrives.
+  // (As the stop's plaques come in, at the landing, a few frames go by unshown on a busy test
+  // machine, late clip or not: those are not what this is about.)
+  const inTheAir = (flight.gaps ?? []).filter(([atMs]) => atMs < length.landS * 1000 - 400).reduce((sum, [, frames]) => sum + frames, 0);
+  expect(inTheAir).toBeLessThanOrEqual(3);
+});
+
+test('recorded mode: the pointer on a stop\'s name fetches that jump\'s clip, and the jump then starts at once', async ({ page }, info) => {
+  test.skip(info.project.name !== 'desktop', 'Recorded mode is for desktop screens.');
+  await needs(page, 'day/m-0-1', 'day/m-1-5');
+  await atStealth(page, 'day');
+  await expect.poll(async () => (await held(page)).ready).toContain('day/m-1-2');
+  expect((await held(page)).clips).not.toContain('day/m-1-5');
+  await page.locator('[data-stop-bar] a[href="#contact"]').hover();
+  await expect.poll(async () => (await held(page)).ready, { timeout: 5000 }).toContain('day/m-1-5');
+  const clicked = Date.now();
+  await go(page, 'contact');
+  await expect.poll(() => running(page), { timeout: 2000, intervals: [50] }).toEqual([0, 0, 1]);
+  // (From the click itself: well inside the time a clip that was not there would be waited for.)
+  expect(Date.now() - clicked).toBeLessThan(1000);
+  await restAt(page, 'contact');
+  await lastMove(page, { kind: 'between', from: 1, to: 5, key: 'day/m-1-5' });
+});
+
+test('recorded mode: the pointer resting on a name during a flight has that jump made ready once the flight is over', async ({ page }, info) => {
+  test.skip(info.project.name !== 'desktop', 'Recorded mode is for desktop screens.');
+  await needs(page, 'day/m-0-1', 'day/m-1-2', 'day/m-2-5');
+  await atStealth(page, 'day');
+  await expect.poll(async () => (await held(page)).ready).toContain('day/m-1-2');
+  await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
+  await page.keyboard.press('ArrowDown');
+  await expect.poll(() => running(page), { timeout: 2000, intervals: [50] }).toEqual([0, 0, 1]);
+  // In mid-flight the pointer comes to rest on another stop's name: nothing is fetched for it while the clip plays.
+  await page.locator('[data-stop-bar] a[href="#contact"]').hover();
+  await page.waitForTimeout(300);
+  expect(await running(page)).toEqual([0, 0, 1]);
+  expect((await held(page)).clips).not.toContain('day/m-2-5');
+  await restAt(page, 'aurora');
+  await expect.poll(async () => (await held(page)).ready, { timeout: 5000 }).toContain('day/m-2-5');
+});
+
+test('recorded mode: a name that was clicked, and that the pointer has left, is not aimed at again at the stops after it', async ({ page }, info) => {
+  test.skip(info.project.name !== 'desktop', 'Recorded mode is for desktop screens.');
+  await needs(page, 'day/m-0-1', 'day/m-1-2', 'day/m-2-3', 'day/m-3-2', 'day/m-3-1');
+  await visit(page, 'day');
+  await stageReady(page);
+  // The name is clicked (the stop's heading has the focus once the page is there), and the pointer goes elsewhere.
+  await go(page, 'stealth');
+  await restAt(page, 'stealth');
+  await expect(page.locator('[data-stop-bar] a[href="#stealth"]')).not.toBeFocused();
+  await page.mouse.move(600, 500);
+  for (const id of ['aurora', 'java-marking-system']) {
+    await expect.poll(async () => (await held(page)).ready).toContain(id === 'aurora' ? 'day/m-1-2' : 'day/m-2-3');
+    await page.keyboard.press('ArrowDown');
+    await restAt(page, id);
+  }
+  // What is held there: the next move's clip and the way one stop back, and no jump to the name clicked long ago.
+  await expect.poll(async () => (await held(page)).ready).toEqual(expect.arrayContaining(['day/m-3-4', 'day/m-3-2']));
+  await page.waitForTimeout(500);
+  expect((await held(page)).clips.sort()).toEqual(['day/m-3-2', 'day/m-3-4']);
+});
+
+test('recorded mode: a name the keyboard rests on is aimed at again at each stop, after what the next move needs', async ({ page }, info) => {
+  test.skip(info.project.name !== 'desktop', 'Recorded mode is for desktop screens.');
+  await needs(page, 'day/m-0-1', 'day/m-1-2', 'day/m-2-3', 'day/m-2-5');
+  const asked: string[] = [];
+  page.on('request', (r) => { const m = /\/recorded\/(?:small\/)?(.+)\.mp4$/.exec(new URL(r.url()).pathname); if (m && !asked.includes(m[1])) asked.push(m[1]); });
+  await atStealth(page, 'day');
+  await expect.poll(async () => (await held(page)).ready).toContain('day/m-1-2');
+  // The keyboard comes onto a name (Tab), and the page is moved on by the wheel. (On the bar's
+  // names the arrow keys are the bar's own.)
+  await page.locator('[data-stop-bar] a[href="#skills"]').focus();
+  await page.keyboard.press('Tab');
+  await expect(page.locator('[data-stop-bar] a[href="#contact"]')).toBeFocused();
+  await expect.poll(async () => (await held(page)).ready, { timeout: 5000 }).toContain('day/m-1-5');
+  await page.mouse.move(600, 500);
+  await page.mouse.wheel(0, 280);
+  await restAt(page, 'aurora');
+  await expect(page.locator('[data-stop-bar] a[href="#contact"]')).toBeFocused();
+  await expect.poll(async () => (await held(page)).ready, { timeout: 5000 }).toEqual(expect.arrayContaining(['day/m-2-3', 'day/m-2-5']));
+  expect(asked.indexOf('day/m-2-5')).toBeGreaterThan(asked.indexOf('day/m-2-3'));
+  expect(asked.indexOf('day/m-2-5')).toBeGreaterThan(asked.indexOf('day/stop-3'));
+});

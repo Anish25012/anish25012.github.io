@@ -66,6 +66,30 @@ export function reachesEnd(ranges: readonly (readonly [start: number, end: numbe
   return duration > 0 && ranges.some(([start, end]) => start <= 0.05 && end >= duration - 0.05);
 }
 
+/** A clip that is still arriving is started only if the rest would be here this much sooner than it is needed. */
+export const ARRIVAL_MARGIN = 1.3;
+
+/** How long a clip has to be watched arriving before its speed is believed (ms). */
+export const ARRIVAL_WATCH_MS = 120;
+
+/**
+ * Whether a clip that is still arriving can be played to its end without stopping, by how
+ * fast it is coming: `bufferedS` seconds of its `durationS` are here, and `grownS` of those
+ * came in the last `overMs`. The speed is taken from what was seen to arrive, not from all
+ * that is here: a part the browser had kept from an earlier visit is there in no time, and
+ * says nothing of the line. (The browser's own word for this, canplaythrough, allows no
+ * margin: at 10 Mbit/s a flight started on it ran 0.02 s ahead of its data at the end,
+ * measured on the site. The fast middle of a flight is also its largest part, and arrives
+ * slower than its beginning did.)
+ */
+export function arrivesInTime(bufferedS: number, durationS: number, grownS: number, overMs: number): boolean {
+  if (!(durationS > 0) || !(bufferedS > 0)) return false;
+  if (bufferedS >= durationS - 0.05) return true;
+  if (!(grownS > 0) || !(overMs >= ARRIVAL_WATCH_MS)) return false;
+  const rate = grownS / (overMs / 1000);
+  return ((durationS - bufferedS) / rate) * ARRIVAL_MARGIN <= durationS;
+}
+
 /**
  * How long a playing clip has shown nothing new (ms), one page frame later. A frame that
  * itself took long counts for little: then it was the page that was held up, or out of
@@ -87,6 +111,8 @@ export function hasLoop(tracks: Tracks, station: number): boolean {
 export interface Plan {
   /** Clips to have ready, in the order they are fetched. */
   clips: Pair[];
+  /** Clips fetched once those, and the loops, are all here: the way one stop back. */
+  then: Pair[];
   /** Clips that stay if they are here already, but are not fetched. */
   keep: Pair[];
   /** Stops whose loops are loaded, the one on show first. */
@@ -96,24 +122,28 @@ export interface Plan {
 }
 
 /**
- * What is held while at rest at a station: what is on show, and what the next move on
- * needs. At the first stop the way back too, which is small. A slow connection (`slow`) is
- * spared every clip and every loop but the one on show: it has the next stop's still, to
- * show at once.
+ * What is held while at rest at a station: what is on show, what the next move on needs
+ * (its clip and the loop it lands on), and then the clip of the way one stop back, fetched
+ * once the rest is here (`then`). A slow connection (`slow`) is spared every clip and every
+ * loop but the one on show: it has the next stop's still, to show at once. Without `extra`
+ * (a phone) the way back is held at the first stop only, where it is small, as it always was.
  */
-export function preloadPlan(station: number, slow: boolean): Plan {
+export function preloadPlan(station: number, slow: boolean, extra = true): Plan {
   const next = station < LAST ? [station + 1] : [];
   const here = station > 0 ? [station] : [];
-  const back: Pair[] = station === 1 ? [[1, 0]] : [];
+  const first: Pair[] = station === 1 ? [[1, 0]] : [];
+  const back: Pair[] = station > 0 ? [[station, station - 1]] : [];
   // Between the opening and the first stop both ways stay, for going to and fro.
   const keep: Pair[] = station === 0 ? [[1, 0]] : station === 1 ? [[0, 1]] : [];
-  if (slow) return { clips: [], keep: [...keep, ...back], loops: here, stills: next };
-  return { clips: [...next.map((n): Pair => [station, n]), ...back], keep, loops: [...here, ...next], stills: [] };
+  if (slow) return { clips: [], then: [], keep: [...keep, ...first], loops: here, stills: next };
+  const onward = next.map((n): Pair => [station, n]);
+  if (!extra) return { clips: [...onward, ...first], then: [], keep, loops: [...here, ...next], stills: [] };
+  return { clips: onward, then: back, keep, loops: [...here, ...next], stills: [] };
 }
 
 /** Whether a loaded clip stays. On a slow connection one that is only kept, not planned, has to be here in full: a late one stops loading. */
-export function staysLoaded(plan: { clips: readonly string[]; keep: readonly string[] }, key: string, whole: boolean, slow: boolean): boolean {
-  return plan.clips.includes(key) || (plan.keep.includes(key) && (whole || !slow));
+export function staysLoaded(plan: { clips: readonly string[]; then?: readonly string[]; keep: readonly string[] }, key: string, whole: boolean, slow: boolean): boolean {
+  return plan.clips.includes(key) || !!plan.then?.includes(key) || (plan.keep.includes(key) && (whole || !slow));
 }
 
 /** What the browser says of the connection (navigator.connection, where there is one). */

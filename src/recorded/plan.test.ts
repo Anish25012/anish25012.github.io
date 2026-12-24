@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { bookAtFrom, bookTime, clipFor, folderFor, hasLoop, idleAfter, isSlow, landingOf, moveKey, oldKey, preloadPlan, reachesEnd, staysLoaded } from './plan';
+import { arrivesInTime, bookAtFrom, bookTime, clipFor, folderFor, hasLoop, idleAfter, isSlow, landingOf, moveKey, oldKey, preloadPlan, reachesEnd, staysLoaded } from './plan';
 import type { Tracks } from './tracks';
 
 const today: Tracks = {
@@ -115,6 +115,30 @@ describe('a clip on its way', () => {
     expect(staysLoaded(plan, 'b', false, true)).toBe(false);
     expect(staysLoaded(plan, 'b', true, true)).toBe(true);
     expect(staysLoaded(plan, 'c', true, false)).toBe(false);
+    // (What is fetched after the rest stays like what is planned.)
+    expect(staysLoaded({ ...plan, then: ['d'] }, 'd', false, false)).toBe(true);
+  });
+
+  it('is started while it arrives only if the rest will be here with time to spare', () => {
+    // Nothing of it yet, or nothing seen to arrive: no.
+    expect(arrivesInTime(0, 2.2, 0, 300)).toBe(false);
+    expect(arrivesInTime(0.3, 2.2, 0, 300)).toBe(false);
+    // All of it: yes, however it came.
+    expect(arrivesInTime(2.18, 2.2, 0, 0)).toBe(true);
+    expect(arrivesInTime(2.18, 2.2, 2.18, 9000)).toBe(true);
+    // Arriving three times as fast as it plays: yes.
+    expect(arrivesInTime(0.75, 2.2, 0.75, 250)).toBe(true);
+    // ...but not on the word of a single burst: it has to be watched for a moment.
+    expect(arrivesInTime(0.75, 2.2, 0.75, 20)).toBe(false);
+    // A part the browser had kept, there at once, and the rest coming slowly: no, whatever is here already.
+    expect(arrivesInTime(0.9, 2.2, 0.05, 300)).toBe(false);
+    // ...and with the rest coming fast: yes.
+    expect(arrivesInTime(0.9, 2.2, 0.4, 300)).toBe(true);
+    // As measured on the site at 20 Mbit/s: not at the browser's first word (0.23 s after 225 ms), a moment later.
+    expect(arrivesInTime(0.23, 2.18, 0.23, 225)).toBe(false);
+    expect(arrivesInTime(0.47, 2.18, 0.47, 425)).toBe(true);
+    // And at 10 Mbit/s, where the browser said yes with 0.02 s to spare: not then.
+    expect(arrivesInTime(0.79, 2.18, 0.79, 1648)).toBe(false);
   });
 });
 
@@ -125,18 +149,26 @@ describe('what is loaded', () => {
     expect(hasLoop({ ...today, lengths: { 'night/m-3-0': { frames: 9, landS: 1 } } }, 3)).toBe(true);
   });
 
-  it('is only the next stop, and the way back from the first', () => {
-    expect(preloadPlan(0, false)).toEqual({ clips: [[0, 1]], keep: [[1, 0]], loops: [1], stills: [] });
-    expect(preloadPlan(1, false)).toEqual({ clips: [[1, 2], [1, 0]], keep: [[0, 1]], loops: [1, 2], stills: [] });
-    expect(preloadPlan(2, false)).toEqual({ clips: [[2, 3]], keep: [], loops: [2, 3], stills: [] });
-    expect(preloadPlan(4, false)).toEqual({ clips: [[4, 5]], keep: [], loops: [4, 5], stills: [] });
-    expect(preloadPlan(5, false)).toEqual({ clips: [], keep: [], loops: [5], stills: [] });
+  it('is the next stop first, and then the way one stop back', () => {
+    expect(preloadPlan(0, false)).toEqual({ clips: [[0, 1]], then: [], keep: [[1, 0]], loops: [1], stills: [] });
+    expect(preloadPlan(1, false)).toEqual({ clips: [[1, 2]], then: [[1, 0]], keep: [[0, 1]], loops: [1, 2], stills: [] });
+    expect(preloadPlan(2, false)).toEqual({ clips: [[2, 3]], then: [[2, 1]], keep: [], loops: [2, 3], stills: [] });
+    expect(preloadPlan(4, false)).toEqual({ clips: [[4, 5]], then: [[4, 3]], keep: [], loops: [4, 5], stills: [] });
+    expect(preloadPlan(5, false)).toEqual({ clips: [], then: [[5, 4]], keep: [], loops: [5], stills: [] });
+  });
+
+  it('is only the next stop on a phone, and the way back from the first, as it was', () => {
+    expect(preloadPlan(0, false, false)).toEqual({ clips: [[0, 1]], then: [], keep: [[1, 0]], loops: [1], stills: [] });
+    expect(preloadPlan(1, false, false)).toEqual({ clips: [[1, 2], [1, 0]], then: [], keep: [[0, 1]], loops: [1, 2], stills: [] });
+    expect(preloadPlan(2, false, false)).toEqual({ clips: [[2, 3]], then: [], keep: [], loops: [2, 3], stills: [] });
+    expect(preloadPlan(5, false, false)).toEqual({ clips: [], then: [], keep: [], loops: [5], stills: [] });
   });
 
   it('is no clip at all on a slow connection: the loop on show, and the next still', () => {
     for (let station = 0; station <= 5; station++) {
       const plan = preloadPlan(station, true);
       expect(plan.clips).toEqual([]);
+      expect(plan.then).toEqual([]);
       expect(plan.loops).toEqual(station ? [station] : []);
       expect(plan.stills).toEqual(station < 5 ? [station + 1] : []);
     }

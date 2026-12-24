@@ -7,7 +7,7 @@ import { visibleTheme } from '../site/theme';
 import { createCut, type Cut } from '../world/cut';
 import { createSlices } from './slices';
 import { mountRecordedEggs } from './eggs';
-import { bookAtFrom, bookTime, clipFor, folderFor, hasLoop, idleAfter, isSlow, landingOf, preloadPlan, reachesEnd, staysLoaded, type Connection, type Theme } from './plan';
+import { arrivesInTime, bookAtFrom, bookTime, clipFor, folderFor, hasLoop, idleAfter, isSlow, landingOf, preloadPlan, reachesEnd, staysLoaded, type Connection, type Theme } from './plan';
 import { cover, halvesAt, type MoveTrack, type Tracks } from './tracks';
 
 /**
@@ -31,10 +31,15 @@ import { cover, halvesAt, type MoveTrack, type Tracks } from './tracks';
  * if the computer falls behind, it all runs a little late together.
  *
  * Every stop has a loop, and every pair of stations a clip each way (plan.ts names them).
- * Only what the next move on needs is loaded ahead: its clip and the loop it lands on (and
- * at the first stop the way back); on a slow connection, just the next stop's still. Any
- * other move fetches its clip when it is asked for, and waits for it a moment
- * (CLIP_GRACE_MS) on the picture as it stands. If the clip is not there by then, the
+ * What the next move on needs is loaded ahead: its clip and the loop it lands on; and once
+ * that is here, the clip of the way one stop back. On a slow connection, just the next
+ * stop's still. Any other move is a jump: its clip is fetched when the pointer or the
+ * keyboard comes onto its name (aim), or at the latest when it is asked for. A move whose
+ * clip is not ready waits for it (CLIP_GRACE_MS) on the scene as it is, which goes on
+ * moving, while the page answers at once (the bar marks the new stop and the old stop's
+ * content leaves: stops.ts). A clip plays as soon as enough of it is here to reach its end
+ * without stopping (loaded), and while one that is still arriving plays, nothing else is
+ * fetched. If the clip is not there in time, the
  * stop's still dissolves in and its loop takes over once it can play. From and to the
  * opening the page's own cut (src/world/cut.ts) stands in instead. A clip that stops for
  * want of data part of the way (STALL_MS) gives way to the still in the same manner: the
@@ -61,16 +66,18 @@ const SWEEP_MS = 1400;
 const JOIN_MS = 60;
 /** The opening's loop waits this long at most (ms) for the first stop's book to be drawn. */
 const PREPARE_MAX = 1500;
-/** A move whose clip is not ready waits this long for it at most, on the picture as it stands (ms). */
-const CLIP_GRACE_MS = 600;
+/** A move whose clip is not ready waits this long for it at most, on the scene as it is, which goes on moving (ms). */
+const CLIP_GRACE_MS = 1500;
+/** The same on a slow connection, and for a first move that has already been held for its clip (WAIT_MAX): the still is not kept back for long. */
+const SHORT_GRACE_MS = 600;
 /**
  * What stands in for a clip needs the destination's still. On a connection too slow to
  * have brought even that, the picture stays as it is this much longer at most, sooner
  * than show a grove with nothing in it.
  */
 const STILL_MAX = 3000;
-/** How long the pointer has to stay on a link to a stop before that move's clip is fetched (ms). */
-const AIM_MS = 120;
+/** How long the pointer has to stay on a link to a stop before that move's clip is fetched (ms): two or three frames, so that one only passing over the names fetches nothing. */
+const AIM_MS = 40;
 /** A clip on show that has had no new frame for this long has run out of data (ms). */
 const STALL_MS = 600;
 /** A loop taking over from a clip is given this long at most to show its first frame (ms). */
@@ -129,6 +136,9 @@ interface Clip {
   primed: boolean;
   /** On its way to being primed. */
   priming: boolean;
+  /** When it was first seen to hold anything (ms; 0: not yet), and how much (s): how fast it arrives is reckoned from there. */
+  seenAt: number;
+  seenS: number;
 }
 
 /** A move waiting for its clip (see travel). */
@@ -137,6 +147,10 @@ interface Waiting {
   from: number;
   to: number;
   since: number;
+  /** How long it waits for its clip at most (ms). */
+  grace: number;
+  /** Its clip and its still have not been asked for yet: a flight that is still arriving is playing (travel). */
+  unasked: boolean;
 }
 
 /** The move being played. */
@@ -192,6 +206,8 @@ export async function runRecorded(options: RecordedOptions): Promise<void> {
   const still = (key: string) => `${BASE}/${key}.webp`;
   /** Loading ahead is kept to a minimum. (With reduced motion no clip is ever played.) */
   const sparing = () => motion.matches || isSlow(connection());
+  /** The way one stop back, and a jump's clip at the first sign of it, are loaded ahead as well: not on a slow connection or with data saver (sparing), and not on a phone. */
+  const generous = () => !sparing() && !phone.matches;
   // As the live version: nothing is downloaded before the name's fonts are in, and on a
   // first visit the picture starts moving once the name's ink show is over.
   await nameReady();
@@ -240,7 +256,7 @@ export async function runRecorded(options: RecordedOptions): Promise<void> {
   let state: State = 'hero';
   /** The station the grove shows (1..5): the one being left until a flight between two has landed. */
   let station = 1;
-  /** The visitor has been away from the opening: from then on no move waits longer than CLIP_GRACE_MS. */
+  /** The visitor has been away from the opening: from then on no move waits longer than its grace (CLIP_GRACE_MS). */
   let moved = false;
   /** The theme the grove is showing. */
   let shown: Theme = theme();
@@ -514,20 +530,49 @@ export async function runRecorded(options: RecordedOptions): Promise<void> {
     v.className = 'recorded__move';
     v.dataset.off = '';
     movesEl.append(v);
-    c = { key, v, whole: false, primed: false, priming: false };
+    c = { key, v, whole: false, primed: false, priming: false, seenAt: 0, seenS: 0 };
     clips.set(key, c);
     const made = c;
-    v.addEventListener('canplaythrough', () => {
-      made.whole = true;
-      // (Not while a move plays, unless this is the clip that is waited for: see loop.)
-      if (waiting?.key === key) prime(made);
-      else quiet(() => prime(made));
-    }, { once: true });
+    let queued = false;
+    // (Not while a move plays, unless this is the clip that is waited for: see loop.)
+    const ready = () => {
+      if (made.primed || made.priming || clips.get(key) !== made) return;
+      // (During a flight nothing else is decoded: the loop primes it once that has landed.)
+      if (waiting?.key === key) { if (!inFlight()) prime(made); return; }
+      if (queued) return;
+      queued = true;
+      quiet(() => { queued = false; prime(made); });
+    };
+    v.addEventListener('canplaythrough', () => { made.whole = true; ready(); }, { once: true });
+    // (The browser's word may come before there is enough of it by this page's sum: asked again as more arrives.)
+    v.addEventListener('progress', ready);
+    v.addEventListener('suspend', ready);
     return c;
   }
-  /** Enough of it is here to play it to its end. (Its first part alone would do to start it, and stop it in mid-air.) */
-  const loaded = ({ whole, v }: Clip) =>
-    whole || v.readyState === 4 || reachesEnd(Array.from({ length: v.buffered.length }, (_, i) => [v.buffered.start(i), v.buffered.end(i)] as const), v.duration);
+  const rangesOf = (v: HTMLVideoElement) => Array.from({ length: v.buffered.length }, (_, i) => [v.buffered.start(i), v.buffered.end(i)] as const);
+  /** All of a video is here, or the browser has stopped fetching it with enough to go on. */
+  const arrived = (v: HTMLVideoElement) => reachesEnd(rangesOf(v), v.duration) || (v.networkState === HTMLMediaElement.NETWORK_IDLE && v.readyState >= 3);
+  /** All of a clip is here. */
+  const full = ({ v }: Clip) => reachesEnd(rangesOf(v), v.duration);
+  /**
+   * Enough of it is here to play it to its end without stopping: all of it, or the browser
+   * says so (canplaythrough: at the speed it is arriving, the rest will be here before it
+   * is needed) and so does this page's own sum, which leaves a margin (plan.ts). Its first
+   * part alone would do to start it, and stop it in mid-air.
+   */
+  const loaded = (c: Clip) => {
+    if (full(c)) return true;
+    const { buffered } = c.v;
+    const here = buffered.length ? buffered.end(buffered.length - 1) : 0;
+    const now = performance.now();
+    // (What is there at the first look may be a part the browser had kept, there in no time:
+    // the speed is reckoned from what comes after it.)
+    if (!c.seenAt && here > 0) { c.seenAt = now; c.seenS = here; }
+    if (!c.whole && c.v.readyState !== 4) return false;
+    // (The browser has stopped fetching it of its own accord, to go on when it plays: its word is all there is to go by.)
+    if (c.v.networkState === HTMLMediaElement.NETWORK_IDLE) return true;
+    return !!c.seenAt && arrivesInTime(here, c.v.duration, here - c.seenS, now - c.seenAt);
+  };
   /** Runs the clip's decoder once, out of sight, and leaves it on its first frame: the move then starts on the instant. */
   function prime(c: Clip) {
     if (!loaded(c) || c.primed || c.priming || move?.clip === c || clips.get(c.key) !== c) return;
@@ -555,9 +600,9 @@ export async function runRecorded(options: RecordedOptions): Promise<void> {
   const usable = (c: Clip | undefined): c is Clip => !!c && c.primed && loaded(c) && c.v.readyState >= 3 && !c.v.error;
   /** What `station` holds at rest, with clips by name. */
   const planFor = (at: number) => {
-    const plan = preloadPlan(at, sparing());
+    const plan = preloadPlan(at, sparing(), generous());
     const names = (pairs: typeof plan.clips) => pairs.map(([from, to]) => keyFor(from, to)).filter((key) => key !== null);
-    return { ...plan, clips: names(plan.clips), keep: names(plan.keep) };
+    return { ...plan, clips: names(plan.clips), then: names(plan.then), keep: names(plan.keep) };
   };
   /** Clips kept though the plan does not hold them: the one aimed at (aim), and in debug those a test asked for (recordedPrepare). */
   const pinned = new Set<string>();
@@ -596,6 +641,7 @@ export async function runRecorded(options: RecordedOptions): Promise<void> {
     for (const key of plan.clips) clip(key);
     for (const n of plan.loops) place(shown, n);
     for (const n of plan.stills) picture(shown, n);
+    fetchMore(at);
     if (at === 0) {
       if (plan.loops.length) reveal(1);
       const track = plan.clips.length ? tracks.moves[plan.clips[0]] : null;
@@ -606,6 +652,71 @@ export async function runRecorded(options: RecordedOptions): Promise<void> {
       hero(options.mode());
     }
     drawn?.();
+  }
+
+  /**
+   * What is fetched once all that the next move needs is here (that comes first, and has
+   * the line to itself until it is): the jump to the stop whose name the pointer or the
+   * keyboard has been resting on since before the page came here, and then the way one stop
+   * back (the plan's `then`). Not on a slow connection, with data saver or on a phone.
+   */
+  const watched = new WeakSet<HTMLVideoElement>();
+  let moreQueued = false;
+  /** Asks again, at whichever station the page is at by then, as more of a video arrives. */
+  function watch(v: HTMLVideoElement) {
+    if (watched.has(v)) return;
+    watched.add(v);
+    const again = () => {
+      if (moreQueued) return;
+      moreQueued = true;
+      quiet(() => { moreQueued = false; fetchMore(state === 'hero' ? 0 : station); });
+    };
+    // (At each sign of it: a file that arrives at once is all here before the video says what it holds.)
+    for (const name of ['progress', 'suspend', 'error', 'loadeddata', 'canplaythrough'] as const) v.addEventListener(name, again);
+  }
+  function fetchMore(at: number) {
+    if (busy() || !generous() || (state !== 'hero' && state !== 'world') || (state === 'hero' ? 0 : station) !== at) return;
+    if (at && !places.get(`${shown}/stop-${at}`)?.settled) return;
+    const plan = planFor(at);
+    const coming: HTMLVideoElement[] = [];
+    // (One of them not asked for yet: prepareNext has not been here. It asks, and comes back.)
+    for (const key of plan.clips) {
+      const c = clips.get(key);
+      if (!c) return;
+      if (!c.v.error && !arrived(c.v)) coming.push(c.v);
+    }
+    for (const n of plan.loops) {
+      const p = places.get(`${shown}/stop-${n}`);
+      if (!p) return;
+      if (p.film && !p.loop.error && !arrived(p.loop)) coming.push(p.loop);
+    }
+    if (coming.length) return coming.forEach(watch);
+    // The jump pointed at comes before the way back: it is the likelier of the two.
+    const target = wanted();
+    if (target !== null) aim(target);
+    const jump = aimed ? clips.get(aimed) : undefined;
+    if (jump && !jump.v.error && !arrived(jump.v)) return watch(jump.v);
+    for (const key of plan.then) clip(key);
+  }
+
+  /**
+   * A move has been asked for and its clip is not here: whatever else is still on its way
+   * and is no part of this move is let go, so that the clip has the line to itself. (What
+   * the stop it lands on needs is fetched anew once it is there.)
+   */
+  function makeWay(key: string | null, to: number) {
+    for (const [k, c] of clips) {
+      if (k === key || move?.clip === c || resting === c || c.v.error || full(c)) continue;
+      letGo(c.v);
+      clips.delete(k);
+      if (aimed === k) { pinned.delete(k); aimed = null; }
+    }
+    for (const [k, p] of places) {
+      if (p.n === to || p.n === station || !p.film || p.loop.error || arrived(p.loop)) continue;
+      if (p.theme !== shown || !('off' in p.loop.dataset) || !p.loop.paused) continue; // (on show, or the other theme's)
+      letGo(p.loop);
+      places.delete(k);
+    }
   }
 
   const slices = createSlices(root, tracks);
@@ -732,7 +843,8 @@ export async function runRecorded(options: RecordedOptions): Promise<void> {
       dissolve?.();
       fading = false;
       if (sweep || turning) toSeam();
-      if (m.from === 0 && m.to !== 0) reveal(m.to);
+      // (Its loop not fetched yet, the clip still arriving: landOn brings the stop on.)
+      if (m.from === 0 && m.to !== 0 && places.has(`${shown}/stop-${m.to}`)) reveal(m.to);
       if (m.byFrame) {
         const each: VideoFrameRequestCallback = (now, meta) => {
           if (move !== m) return;
@@ -937,9 +1049,13 @@ export async function runRecorded(options: RecordedOptions): Promise<void> {
   };
   let waiters: (() => void)[] = [];
   let giveUp = 0;
+  /** When the first move began to be kept back (ms; 0: it is not), and when it was let go, after how long. */
+  let keptSince = 0;
+  const freed = { at: -1e9, after: 0 };
   const release = () => {
     window.clearTimeout(giveUp);
     giveUp = 0;
+    if (keptSince) { freed.at = performance.now(); freed.after = freed.at - keptSince; keptSince = 0; }
     const now = waiters;
     waiters = [];
     now.forEach((fn) => fn());
@@ -947,6 +1063,7 @@ export async function runRecorded(options: RecordedOptions): Promise<void> {
   const whenReady = (fn: () => void) => {
     if (isReady()) return fn();
     waiters.push(fn);
+    keptSince ||= performance.now();
     // (Then it goes, clip or not: `moved`, or it would be held again.)
     giveUp ||= window.setTimeout(() => { moved = true; release(); }, WAIT_MAX);
   };
@@ -994,8 +1111,34 @@ export async function runRecorded(options: RecordedOptions): Promise<void> {
   /** Whether a clip can play this instant. (The way back lands on the opening's loop, which has to be there under it.) */
   const startable = (c: Clip, to: number) => usable(c) && (to !== 0 || hero(options.mode()).readyState >= 2);
 
+  /**
+   * The loop a clip lands on: the one that is here, or fetched now. Not alongside a clip
+   * that is still arriving, though: that one was started on the reckoning that it has the
+   * line to itself, so the loop is fetched once the clip is all here (or as it ends: handOver
+   * holds the clip's last frame, which is the stop at rest, until the loop plays).
+   */
+  function landOn(c: Clip, to: number): Place | null {
+    const had = places.get(`${shown}/stop-${to}`);
+    if (had || full(c)) return had ?? place(shown, to);
+    const whenHere = () => {
+      if (!full(c) && !c.v.error) return;
+      c.v.removeEventListener('progress', whenHere);
+      c.v.removeEventListener('suspend', whenHere);
+      const m = move;
+      if (m?.clip !== c || m.handing || m.to === 0) return;
+      const p = place(shown, m.to);
+      // (From the opening the stop lies under the clip from its first frame: startMove.)
+      if (m.begun && m.from === 0 && !m.landed) reveal(m.to);
+    };
+    c.v.addEventListener('progress', whenHere);
+    c.v.addEventListener('suspend', whenHere);
+    return null;
+  }
+
   /** Plays a move as its clip. */
   function fly(c: Clip, from: number, to: number): number {
+    // (Started while it is still arriving: on the reckoning that it has the line to itself.)
+    if (!full(c)) makeWay(c.key, to);
     if (to === 0) {
       // The opening waits under it, on its first frame, in the look now chosen.
       faceHero();
@@ -1006,17 +1149,17 @@ export async function runRecorded(options: RecordedOptions): Promise<void> {
       html.dataset.stage = 'opening';
       shown = theme();
       delete set(shown).dataset.out;
-      const { loop } = place(shown, to);
       // (Nothing of the grove shows while the clip joins over the opening: its stop comes on
       // underneath once the clip covers the picture, in startMove.)
       for (const p of places.values()) { p.loop.dataset.off = ''; p.loop.pause(); }
-      if (loop.currentTime) loop.currentTime = 0;
+      const { loop } = landOn(c, to) ?? {};
+      if (loop?.currentTime) loop.currentTime = 0;
     } else {
       state = 'world';
       html.dataset.stage = 'world';
       // (Under the clip the stop being left stays as it is. The loop of the next is fetched
       // now if it was not, and comes on underneath as the clip ends: handOver.)
-      place(shown, to);
+      landOn(c, to);
     }
     return startMove(c, from, to);
   }
@@ -1080,8 +1223,13 @@ export async function runRecorded(options: RecordedOptions): Promise<void> {
    * are fetched then, often head start enough for the flight to play. One at a time.
    */
   let aimed: string | null = null;
+  /** The station whose name the pointer is on now, and the one whose name the keyboard is on; and which of the two came last. */
+  let pointed: number | null = null;
+  let focused: number | null = null;
+  let byKeys = false;
+  const wanted = () => (byKeys ? focused ?? pointed : pointed ?? focused);
   function aim(target: number) {
-    if (sparing() || busy() || !prepared || (state !== 'hero' && state !== 'world')) return;
+    if (!generous() || busy() || !prepared || (state !== 'hero' && state !== 'world')) return;
     const from = state === 'hero' ? 0 : station;
     const key = from === target ? null : keyFor(from, target);
     if (key === aimed) return;
@@ -1089,30 +1237,64 @@ export async function runRecorded(options: RecordedOptions): Promise<void> {
     aimed = key;
     if (key) {
       pinned.add(key);
-      clip(key);
+      const c = clip(key);
       if (target !== 0) picture(theme(), target);
+      // (The way back, if it is still on its way, gives up the line to it: it is fetched again after.)
+      if (!arrived(c.v)) {
+        for (const k of planFor(from).then) {
+          const t = clips.get(k);
+          if (!t || k === key || t.v.error || full(t) || move?.clip === t || resting === t) continue;
+          letGo(t.v);
+          clips.delete(k);
+        }
+      }
     }
     // (The one aimed at before is let go, still on its way or not, unless the plan keeps it.)
     keepClips(from);
+    fetchMore(from);
   }
   let aiming = 0;
   const aimAt = (e: Event) => {
-    window.clearTimeout(aiming);
+    const byKeyboard = e.type === 'focusin';
+    if (byKeyboard) focused = null;
+    else { window.clearTimeout(aiming); pointed = null; }
+    byKeys = byKeyboard;
     const a = e.target instanceof Element ? e.target.closest<HTMLAnchorElement>('a[href^="#"]') : null;
     if (!a) return;
     const id = a.getAttribute('href')!.slice(1);
     const stop = id === 'top' ? root : document.getElementById(id)?.closest<HTMLElement>('[data-stop]');
     const i = stop ? stopEls().indexOf(stop) : -1;
     if (i < 0) return;
-    // (A pointer only passing over the links on its way elsewhere fetches nothing.)
-    if (e.type === 'focusin') aim(stationOf(i));
-    else aiming = window.setTimeout(() => aim(stationOf(i)), AIM_MS);
+    const target = stationOf(i);
+    // (A pointer only passing over the links on its way elsewhere fetches nothing. While a
+    // move plays nothing is fetched either: the name it rests on is aimed at when that is over.)
+    // (A name that is clicked does not keep the focus: the stop's heading takes it on arrival.)
+    if (byKeyboard) { focused = target; aim(target); }
+    else aiming = window.setTimeout(() => { pointed = target; byKeys = false; aim(target); }, AIM_MS);
   };
   document.addEventListener('pointerover', aimAt, { passive: true });
   document.addEventListener('focusin', aimAt);
+  // (Gone from the page, or from every name: no longer resting on one.)
+  document.documentElement.addEventListener('pointerleave', () => { window.clearTimeout(aiming); pointed = null; }, { passive: true });
+  document.addEventListener('focusout', () => { focused = null; });
+
+  /**
+   * A move starts to wait for its clip (see loop for how the wait ends). `held`: how long it
+   * has been kept back already, as the first move, for the clip to the first stop (ms). If
+   * that is its own clip, it has what is left of the wait; and if it was kept back to the
+   * end (WAIT_MAX), the still is not kept back much longer, whichever clip it is.
+   */
+  function holdFor(key: string | null, from: number, to: number, held: number, unasked: boolean) {
+    const short = sparing() || held >= WAIT_MAX - 100;
+    const grace = short ? SHORT_GRACE_MS : key !== null && key === keyFor(0, 1) ? Math.max(SHORT_GRACE_MS, CLIP_GRACE_MS - held) : CLIP_GRACE_MS;
+    waiting = { key, from, to, since: performance.now(), grace, unasked };
+    if (!inFlight()) makeWay(key, to);
+  }
 
   function travel(_from: number, to: number, how: Travel): number {
     eggs.stop();
+    // (The first move, let go just now after being kept back for its clip: whenReady.)
+    const held = performance.now() - freed.at < 100 ? freed.after : 0;
     // (The clip aimed at is this move's, or no longer wanted: either way it is let go as any other.)
     if (aimed) { pinned.delete(aimed); aimed = null; }
     clearLater();
@@ -1182,23 +1364,26 @@ export async function runRecorded(options: RecordedOptions): Promise<void> {
       ink?.hide();
     }
     const key = motion.matches ? null : keyFor(from, target);
-    const c = key ? clip(key) : undefined;
+    const after = inFlight();
+    // (Beside a flight that is still arriving as it plays, nothing is fetched: this move's
+    // clip is asked for once that one is all here, or has landed. See loop.)
+    const alone = after && !!move && !full(move.clip);
+    const c = !key ? undefined : alone ? clips.get(key) : clip(key);
     if ((!c || c.v.error) && from === 0 && !hasPicture(theme(), target)) {
       // No clip for it, and not even its still yet: it waits like a clip that is late (loop).
-      waiting = { key, from, to: target, since: performance.now() };
-      picture(theme(), target);
+      holdFor(key, from, target, held, alone);
+      if (!alone) picture(theme(), target);
       return CROSS_MS;
     }
-    const after = inFlight();
     if ((!c || c.v.error) && !after) return without(from, target);
     if (c && !c.v.error && startable(c, target) && !after) return fly(c, from, target);
     // Its clip is not here yet (or not on its first frame), or a flight is in the air: the
-    // picture stays as it is, and that flight plays on to its landing. See loop for how the
-    // wait ends.
-    waiting = { key, from, to: target, since: performance.now() };
+    // scene stays as it is, moving, and that flight plays on to its landing. See loop for
+    // how the wait ends.
+    holdFor(key, from, target, held, alone);
     // (Its still meanwhile, should the clip not make it. The loop waits, so as not to slow the clip down.)
-    if (target !== 0) picture(theme(), target);
-    return (c ? landingOf(tracks, c.key, target) * 1000 : CROSS_MS) + JOIN_MS;
+    if (target !== 0 && !alone) picture(theme(), target);
+    return (key && (c || alone) ? landingOf(tracks, key, target) * 1000 : CROSS_MS) + JOIN_MS;
   }
 
   // The easter eggs that can be drawn lightly over the recording (eggs.ts): only at rest,
@@ -1247,8 +1432,9 @@ export async function runRecorded(options: RecordedOptions): Promise<void> {
       delete set(next).dataset.out;
       if (move || worldEl.dataset.on === undefined) {
         toSeam();
-        // (The loop the flight lands on is the new theme's.)
-        if (move?.to) place(next, move.to);
+        // (The loop the flight lands on is the new theme's. Beside a clip that is still arriving
+        // it is not fetched: handOver asks for it, and holds the clip's last frame until it plays.)
+        if (move?.to && full(move.clip)) place(next, move.to);
       }
       else {
         // At a stop: the other theme's recording of the same moment, uncovered by the sweep.
@@ -1342,8 +1528,16 @@ export async function runRecorded(options: RecordedOptions): Promise<void> {
       const w = waiting;
       // (The look may have been changed while it waited: the move is the new look's.)
       const key = keyFor(w.from, w.to);
+      // (Beside a flight that is still arriving as it plays, nothing is fetched: travel.)
+      const alone = inFlight() && !!move && !full(move.clip);
       if (key !== w.key) {
         w.key = key;
+        w.unasked = true;
+        // (The other look's clip, still on its way, makes way for this one, which has its full time to come.)
+        if (!inFlight()) { makeWay(key, w.to); w.since = now; }
+      }
+      if (w.unasked && !alone) {
+        w.unasked = false;
         if (key) clip(key);
         if (w.to !== 0) picture(theme(), w.to);
       }
@@ -1356,11 +1550,11 @@ export async function runRecorded(options: RecordedOptions): Promise<void> {
       } else if (c && startable(c, w.to)) {
         waiting = null;
         fly(c, w.from, w.to);
-      } else if (w.from === 0 && w.to !== 0 && (!c || c.v.error || now - w.since > CLIP_GRACE_MS) && !hasPicture(theme(), w.to) && now - w.since < STILL_MAX) {
+      } else if (w.from === 0 && w.to !== 0 && (!c || c.v.error || now - w.since > w.grace) && !hasPicture(theme(), w.to) && now - w.since < STILL_MAX) {
         // No clip, and the stop's still is not here either: the opening stays as it is
         // sooner than be cut open onto nothing.
         if (c && !c.v.error) prime(c);
-      } else if (!c || c.v.error || now - w.since > CLIP_GRACE_MS) {
+      } else if (!c || c.v.error || now - w.since > w.grace) {
         // It never came. The stops hear of the arrival as they would of a timed move's.
         waiting = null;
         const tell = landed;
