@@ -5,6 +5,8 @@ import {
   FrameGovernor,
   LIGHT_MODELS,
   modelUrl,
+  liveOnly,
+  prefersRecorded,
   readDeviceInfo,
   TIER_SETTINGS,
   tierFromUrl,
@@ -74,12 +76,49 @@ describe('chooseTier', () => {
   });
 });
 
+describe('liveOnly', () => {
+  it('is asked for with ?quality=live and nothing else', () => {
+    expect(liveOnly('?quality=live')).toBe(true);
+    expect(liveOnly('?debug&quality=live')).toBe(true);
+    expect(liveOnly('')).toBe(false);
+    expect(liveOnly('?quality=lite')).toBe(false);
+    expect(liveOnly('?quality=recorded')).toBe(false);
+    // (It is not a tier: the automatic choice among the live ones still applies.)
+    expect(tierFromUrl('?quality=live')).toBeNull();
+  });
+});
+
+describe('prefersRecorded', () => {
+  const laptop: DeviceInfo = { ...desktop, renderer: 'ANGLE (Intel, Intel(R) UHD Graphics 630 (0x00003E9B) Direct3D11 vs_5_0 ps_5_0, D3D11)' };
+  const screen = { width: 1920, height: 945, reducedMotion: false };
+
+  it('chooses the recordings for built-in graphics on a desktop screen', () => {
+    expect(prefersRecorded(laptop, screen)).toBe(true);
+    expect(prefersRecorded({ ...laptop, renderer: 'ANGLE (Intel, Intel(R) Iris(R) Xe Graphics Direct3D11)' }, screen)).toBe(true);
+  });
+
+  it('leaves a strong card live, unless its measured frames ran long', () => {
+    expect(prefersRecorded(desktop, screen)).toBe(false);
+    expect(prefersRecorded(desktop, screen, true)).toBe(true);
+  });
+
+  it('keeps phones, upright or narrow screens, reduced motion, data saver and software drawing as they are', () => {
+    expect(prefersRecorded({ ...laptop, mobile: true }, screen)).toBe(false);
+    expect(prefersRecorded(laptop, { ...screen, width: 700 })).toBe(false);
+    expect(prefersRecorded(laptop, { ...screen, width: 800, height: 1200 })).toBe(false);
+    expect(prefersRecorded(laptop, { ...screen, reducedMotion: true }, true)).toBe(false);
+    expect(prefersRecorded({ ...laptop, saveData: true }, screen)).toBe(false);
+    expect(prefersRecorded({ ...laptop, webgl2: false }, screen)).toBe(false);
+    expect(prefersRecorded({ ...laptop, renderer: 'Google SwiftShader' }, screen, true)).toBe(false);
+  });
+});
+
 describe('tierFromUrl', () => {
   it.each(['full', 'lite', 'fallback'])('reads %s alongside other parameters', (tier) => {
     expect(tierFromUrl(`?mode=day&tier=${tier}&debug=1`)).toBe(tier);
   });
 
-  it.each([['full', 'full'], ['lite', 'lite'], ['static', 'fallback']] as const)('reads ?quality=%s as %s', (quality, tier) => {
+  it.each([['full', 'full'], ['lite', 'lite'], ['recorded', 'recorded'], ['static', 'fallback']] as const)('reads ?quality=%s as %s', (quality, tier) => {
     expect(tierFromUrl(`?debug&quality=${quality}`)).toBe(tier);
   });
 

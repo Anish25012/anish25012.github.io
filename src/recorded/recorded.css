@@ -1,0 +1,224 @@
+/*
+ * Recorded mode (src/recorded/stage.ts): the scenes played back as video
+ * in place of the live canvas. The opening's loops sit with the stills, split by the
+ * same seam; the grove's recordings sit over them while a stop is showing.
+ */
+.hero[data-tier="recorded"] .hero__canvas {
+  display: none;
+}
+
+.hero__fallback video,
+.recorded__world,
+.recorded__moves,
+.recorded__moves > *,
+.recorded__set,
+.recorded__set > * {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+/* The opening's loop appears over the stills once it is playing. */
+.recorded__hero {
+  opacity: 0;
+  transition: opacity 0.9s ease-out;
+}
+
+.recorded__hero[data-on] {
+  opacity: 1;
+}
+
+.recorded__hero[data-on="now"] {
+  transition: none;
+}
+
+/* Day or night chosen on the opening: its loop sweeps in behind the seam, as the stills
+   do (hero.css). Only while it sweeps: at rest the loop is a plain video layer. */
+.recorded__hero--night[data-sweep] {
+  --mask: linear-gradient(to right,
+    transparent calc((var(--seam) - 0.06) * 100%),
+    #000 calc((var(--seam) + 0.06) * 100%));
+  -webkit-mask-image: var(--mask);
+  mask-image: var(--mask);
+}
+
+.recorded__hero--day[data-sweep] {
+  --mask: linear-gradient(to right,
+    #000 calc((var(--seam) - 0.06) * 100%),
+    transparent calc((var(--seam) + 0.06) * 100%));
+  -webkit-mask-image: var(--mask);
+  mask-image: var(--mask);
+}
+
+.recorded__world {
+  visibility: hidden;
+}
+
+/* (The stops' recordings are ordered among themselves only, never over a move's clip.) */
+.recorded__set {
+  isolation: isolate;
+}
+
+.recorded__world[data-on] {
+  visibility: visible;
+}
+
+/* The wash over the grove (stage.css) is part of the recordings. */
+html[data-recorded] .world-veil {
+  display: none;
+}
+
+/* Night lies over day and shows to the right of the grove's seam, with the same soft edge
+   as the opening's (hero.css). */
+.recorded__set--night {
+  --mask: linear-gradient(to right,
+    transparent calc((var(--world-seam) - 0.06) * 100%),
+    #000 calc((var(--world-seam) + 0.06) * 100%));
+  -webkit-mask-image: var(--mask);
+  mask-image: var(--mask);
+}
+
+.recorded__set[data-out] {
+  visibility: hidden;
+}
+
+.recorded__set > [data-off] {
+  opacity: 0;
+}
+
+/* The clip of a move appears over the paused picture it starts from: the picture in its
+   first frame is another moment of the same view (the petals and the water differ). It
+   appears waiting on that first frame, and starts to play once it is fully there
+   (stage.ts, JOIN_MS): none of the slash is spent on the join. */
+.recorded__move {
+  transition: opacity 60ms linear;
+}
+
+.recorded__move[data-off] {
+  opacity: 0;
+  transition: none;
+}
+
+/* (During a move every other animation waits: stage.ts holds the ones that are running.
+   A rule here for "everything while moving" made the browser restyle the whole page at
+   the click and at landing, 80 to 230 ms each on built-in graphics.) */
+
+/* A stop that is ready to be flown to, or on show, keeps a layer of its own: its fading
+   in and out then changes nothing but that layer's strength. Without this the browser
+   drew the book's pictures again as each fade began and ended (40 to 110 ms of drawing in
+   the graphics process, in the middle of a move). The bar above the page likewise stays
+   drawn while it is out of sight. */
+html[data-recorded] [data-stop]:not([data-hero], [data-away]) {
+  will-change: opacity;
+}
+
+html[data-recorded] .site-header {
+  will-change: transform, opacity;
+}
+
+html[data-recorded] .site-header[data-hidden] {
+  opacity: 0.002;
+}
+
+/* (Everywhere else a hidden header is visibility: hidden, to keep it out of the Tab order:
+   SiteHeader.astro. That stops it being drawn, so here it stays visible and is put out of
+   reach with inert instead: stops.ts, and stage.ts for the time before the journey starts.) */
+html[data-recorded].js .site-header[data-hidden] {
+  visibility: visible;
+}
+
+/* The opening's text during a move: two small layers that ride on the recorded halves
+   (slices.ts). Like the live cut's overlay, a bare copy of the hero, for its text styles. */
+.hero.slices {
+  position: fixed;
+  inset: 0;
+  z-index: 18;
+  display: block;
+  height: auto;
+  min-height: 0;
+  overflow: hidden;
+  background: none;
+  pointer-events: none;
+}
+
+.hero.slices[hidden] {
+  display: none;
+}
+
+.slices__half {
+  position: absolute;
+  transform-origin: 0 0;
+  will-change: transform, opacity;
+}
+
+.slices__clip {
+  position: absolute;
+  inset: 0;
+}
+
+.slices *,
+.slices *::before,
+.slices *::after {
+  animation: none !important;
+}
+
+/* The layers are drawn early, under the name's ink show, as the text will look once the
+   show is over (hero.css keeps the real text out of sight until then): they are not drawn
+   again when it ends, just as the opening's loop starts. */
+.slices :is(.hero__set, .hero__seal, .hero__intro) {
+  opacity: 1 !important;
+}
+
+/* A flight whose clip could not be had in time: a short dissolve to the stop's still, over
+   the stop being left, or from the frame an earlier clip stopped on. */
+.recorded__set > [data-fade] {
+  transition: opacity 0.7s ease-in-out;
+}
+
+.recorded__move[data-leave] {
+  opacity: 0;
+  transition: opacity 0.7s ease-in-out;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .recorded__hero,
+  .recorded__set > [data-fade],
+  .recorded__move[data-leave] {
+    transition: none;
+  }
+}
+
+/* Layers, bottom to top: the stills and the opening's loops; the grove at rest; the clip
+   of a move. (Each is its own stacking context, so the order of the loops inside one
+   never lifts them over the next.) */
+.hero[data-tier="recorded"] .hero__fallback {
+  z-index: 0;
+}
+
+.recorded__world {
+  z-index: 1;
+}
+
+.recorded__moves {
+  z-index: 2;
+}
+
+/* The easter eggs' petals and fireflies (eggs.ts): over the recordings, under the page's
+   text. Shown at once; put away over a moment when a move starts. */
+.recorded__eggs {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 120ms linear;
+}
+
+.recorded__eggs[data-on] {
+  opacity: 1;
+  transition: none;
+}

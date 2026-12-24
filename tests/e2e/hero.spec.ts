@@ -1,9 +1,9 @@
 import { expect, test } from '@playwright/test';
-import { arrived, journey, loaded, noOverflow, tapTargets } from './helpers';
+import { arrived, journey, live, loaded, noOverflow, tapTargets } from './helpers';
 
 for (const [choice, mode] of [['Dawn', 'day'], ['Night', 'night']]) {
   test(`${choice} persists across reloads and the sun/moon switch reverses it`, async ({ page }) => {
-    await page.goto('/');
+    await page.goto(live('/'));
     await loaded(page);
     const hero = page.locator('[data-hero]');
     const html = page.locator('html');
@@ -54,7 +54,7 @@ test('the hero hint starts the journey at Stealth', async ({ page, isMobile }) =
 });
 
 test('before a choice, the keyboard takes the switch to night, then back to day', async ({ page }) => {
-  await page.goto('/');
+  await page.goto(live('/'));
   await loaded(page);
   const html = page.locator('html');
   const pill = page.locator('[data-daynight="toggle"]');

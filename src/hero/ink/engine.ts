@@ -58,6 +58,12 @@ export interface EngineSetup {
   kana: InkGlyphs;
   /** The day/night seam, 0..1 across the hero (below 0: all night; above 1: all day). */
   seam: number;
+  /**
+   * The least time between two drawn frames, in ms (none if absent or 0). On modest
+   * graphics behind a fast screen the show would otherwise be drawn 144 times a second,
+   * more than the graphics process can finish, and everything on the page stutters.
+   */
+  pace?: number;
 }
 
 export interface EngineCanvases {
@@ -126,8 +132,11 @@ export function createEngine(setup: EngineSetup, canvases: EngineCanvases, makeC
     fx.sweep(layout.quickSweep, layout.quickWidth, QUICK.sweep[0], QUICK.sweep[1] - QUICK.sweep[0], { opacity: 0.5, hold: 0, fade: 380 });
   }
 
+  const pace = setup.pace ?? 0;
   let finishedAt: number | null = null;
   let skipped = false;
+  /** What the name's canvas shows: the brush's edge in the quick show, or all of it. */
+  let shown: number | null = null;
   let dried = false;
   let last = -Infinity;
   let lastName = 0;
@@ -188,6 +197,8 @@ export function createEngine(setup: EngineSetup, canvases: EngineCanvases, makeC
       ctx.drawImage(source, 0, 0);
       ctx.globalAlpha = 1;
     }
+    // The show's first frame replaces what this left on the name's canvas.
+    shown = null;
   }
 
 
@@ -236,18 +247,23 @@ export function createEngine(setup: EngineSetup, canvases: EngineCanvases, makeC
     }
     lastName = nameP;
     lastKana = kanaP;
-    nameWriter.draw(scratch[0].ctx, { progress: nameP, wet, sheen, light, split }, DAY);
-    kanaWriter.draw(scratch[1].ctx, { progress: kanaP, wet, sheen, light, split }, DAY);
+    const fresh = [
+      nameWriter.draw(scratch[0].ctx, { progress: nameP, wet, sheen, light, split }, DAY),
+      kanaWriter.draw(scratch[1].ctx, { progress: kanaP, wet, sheen, light, split }, DAY),
+    ].some(Boolean);
 
     const ctx = canvases.name;
     const w = Math.round(box.width * dpr);
     const h = Math.round(box.height * dpr);
+    // Quick: the sweep's brush reveals the name as it passes (left of its tip).
+    const quick = !full && !done;
+    const tip = quick ? fx.sweepTip(now) : null;
+    const edge = !quick ? w : tip ? (tip.x - box.left) * dpr : span(now, QUICK.sweep) >= 1 ? w : 0;
+    // Nothing new to show: the canvas is left as it stands.
+    if (!fresh && shown === edge) return;
+    shown = edge;
     ctx.clearRect(0, 0, w, h);
-    if (!full && !done) {
-      // Quick: the sweep's brush reveals the name as it passes (left of its tip).
-      const tip = fx.sweepTip(now);
-      const k = span(now, QUICK.sweep);
-      const edge = tip ? (tip.x - box.left) * dpr : k >= 1 ? w : 0;
+    if (quick) {
       if (edge > 0) {
         ctx.save();
         ctx.beginPath();
@@ -268,7 +284,7 @@ export function createEngine(setup: EngineSetup, canvases: EngineCanvases, makeC
 
   return {
     frame(now) {
-      if (now < last) return true;
+      if (now < last + pace) return true;
       last = now;
       const began = performance.now();
       if (previousFrame >= 0 && now - previousFrame > worst) {

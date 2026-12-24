@@ -44,7 +44,7 @@ for (const variant of args.compose ? [] : variants) {
     for (const stop of ['top', ...STOPS]) {
       if (stop !== 'top') {
         await page.keyboard.press('PageDown');
-        await page.waitForFunction((id) => document.documentElement.dataset.stop === id && document.getElementById(id)?.hasAttribute('data-shown'), stop);
+        await page.waitForFunction((id) => document.documentElement.dataset.at === id && document.getElementById(id)?.hasAttribute('data-shown'), stop);
         await sleep(4000);
       }
       if (wanted.includes(stop)) await page.screenshot({ path: join(out, `${variant.name}-${mode}-${stop}.png`) });

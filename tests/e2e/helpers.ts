@@ -10,8 +10,20 @@ export async function loaded(page: Page) {
   await page.evaluate(async () => { await document.fonts.ready; });
 }
 
+/**
+ * The address of the live version as the site would choose it by itself (full, lighter or
+ * the plain page), never the recordings: those are chosen automatically on a desktop with
+ * built-in graphics, and have tests of their own (recorded.spec.ts).
+ */
+export function live(path: string) {
+  if (/[?&](quality|tier)=/.test(path)) return path;
+  const at = path.indexOf('#');
+  const head = at < 0 ? path : path.slice(0, at);
+  return `${head}${head.includes('?') ? '&' : '?'}quality=live${at < 0 ? '' : path.slice(at)}`;
+}
+
 export async function journey(page: Page, path = '/') {
-  await page.goto(path);
+  await page.goto(live(path));
   await started(page);
 }
 
@@ -37,7 +49,7 @@ export async function arrived(page: Page, id: string) {
   // The hash changes at departure. Check the destination itself as well.
   await expect(page).toHaveURL(url => url.hash === (id === 'top' ? '' : `#${id}`));
   const html = page.locator('html');
-  await expect(html).toHaveAttribute('data-stop', id);
+  await expect(html).toHaveAttribute('data-at', id);
   await expect(html).toHaveAttribute('data-stage', id === 'top' ? 'hero' : 'world');
   const bar = page.locator('[data-stop-bar]');
   await expect(bar).toBeInViewport();

@@ -4,6 +4,12 @@ import { fitPage, mountBook, type Book } from './book';
 
 let book: Book;
 
+/** Out of reach: hidden from assistive technology, and everything in it that could be
+    followed, pressed or typed in is inert (book.ts, reach()). */
+const outOfReach = (spread: Element) => spread.getAttribute('aria-hidden') === 'true'
+  && [...spread.querySelectorAll('a, input, button')].every(node => node.closest('[inert]') && spread.contains(node.closest('[inert]')));
+const withinReach = (spread: Element) => !spread.hasAttribute('aria-hidden') && !spread.querySelector('[inert]') && !spread.hasAttribute('inert');
+
 afterEach(() => {
   book?.destroy();
   document.body.replaceChildren();
@@ -45,11 +51,11 @@ function setup(stops = true, reduced = false, slide = false) {
   function expectPage(index: number) {
     expect(book.index).toBe(index);
     expect(spreads.filter(s => s.hasAttribute('data-active'))).toEqual([spreads[index]]);
-    // During a fold neither page's inert changes (the departing one is aria-hidden, the
-    // arriving one waits): both settle when the fold finishes.
-    const folding = spreads.find(s => s.matches('[data-departing="left"], [data-departing="right"]'));
-    expect(spreads.filter(s => s.hasAttribute('inert'))).toEqual(!stops ? []
-      : folding ? spreads.filter(s => s !== folding) : spreads.filter((_, i) => i !== index));
+    // Only the page being read is within reach, from the moment it is turned to.
+    expect(spreads.filter(outOfReach)).toEqual(!stops ? [] : spreads.filter((_, i) => i !== index));
+    expect(spreads.filter(withinReach)).toEqual(!stops ? spreads : [spreads[index]]);
+    // (Never the whole page: that restyles every shape of its painting.)
+    expect(spreads.some(s => s.hasAttribute('inert'))).toBe(false);
     expect(el.querySelector('[data-book-count]')!.textContent).toBe(`Page ${index + 1} of 3`);
     expect(prev.disabled).toBe(index === 0);
     expect(next.disabled).toBe(index === 2);
@@ -232,30 +238,69 @@ it('reuses a prepared leaf and clears both neighbours on destroy', () => {
   vi.advanceTimersByTime(200);
   const leaf = pages.querySelector('[data-book-prepared]');
   expect(leaf).not.toBeNull();
-  expect(spreads[1].matches('[data-nearby][inert]')).toBe(true);
+  expect(spreads[1].matches('[data-nearby]') && outOfReach(spreads[1])).toBe(true);
   book.next();
   expect(pages.querySelector('.book__leaf:not([data-book-prepared])')).toBe(leaf);
   expect(pages.querySelector('[data-nearby]')).toBeNull();
   vi.advanceTimersByTime(900);
-  // (One neighbour per idle step.)
-  vi.advanceTimersByTime(300);
+  // (One neighbour per idle step, the first a moment after the landing.)
+  vi.advanceTimersByTime(700);
   expect(pages.querySelectorAll('[data-book-prepared]')).toHaveLength(2);
-  expect(pages.querySelectorAll('[data-nearby][inert]')).toHaveLength(2);
+  expect([...pages.querySelectorAll('[data-nearby]')].filter(outOfReach)).toHaveLength(2);
   book.destroy();
   vi.advanceTimersByTime(300);
   expect(pages.querySelector('[data-book-clone], [data-nearby]')).toBeNull();
 });
 
-it('redirects focus during a fold and restores inert after it finishes', () => {
+it('holds a page\'s paintings still from the moment it is made ready until it has landed', () => {
+  const { pages, spreads } = setup();
+  vi.advanceTimersByTime(200);
+  // Made ready in a free moment: primed (book.css keeps its paintings' moving parts in
+  // place but paused), and drawn ahead with its leaf.
+  expect(spreads[1].matches('[data-nearby][data-primed]')).toBe(true);
+  expect(spreads[0].hasAttribute('data-primed')).toBe(false);
+  book.next();
+  // Turning: the page turned to is the current one, and still holds still.
+  expect(spreads[1].matches('[data-active][data-arriving][data-primed]')).toBe(true);
+  expect(pages.querySelectorAll('[data-primed]')).toHaveLength(1);
+  vi.advanceTimersByTime(640);
+  expect(spreads[1].hasAttribute('data-primed')).toBe(true);
+  vi.advanceTimersByTime(60);
+  // Landed: its paintings move.
+  expect(spreads[1].matches('[data-active]:not([data-primed], [data-arriving])')).toBe(true);
+  // The pages either side are made ready in turn, once the page's heading has been
+  // written (not at the landing itself).
+  vi.advanceTimersByTime(350);
+  expect(pages.querySelector('[data-primed], [data-book-prepared]')).toBeNull();
+  vi.advanceTimersByTime(650);
+  expect([...pages.querySelectorAll('[data-primed]')]).toEqual([spreads[0], spreads[2]]);
+  book.destroy();
+  expect(pages.querySelector('[data-primed]')).toBeNull();
+});
+
+it('holds a page still through a turn it was not made ready for, and lets go if the turn is cut short', () => {
+  const { pages, spreads } = setup();
+  // (Turned at once, before any free moment.)
+  book.next();
+  expect(spreads[1].matches('[data-active][data-primed]')).toBe(true);
+  book.next();
+  // The first turn is finished on the spot: only the page now being turned to holds still.
+  expect(spreads[1].hasAttribute('data-primed')).toBe(false);
+  expect(spreads[2].matches('[data-active][data-primed]')).toBe(true);
+  vi.advanceTimersByTime(700);
+  expect(pages.querySelector('[data-primed]')).toBeNull();
+});
+
+it('redirects focus during a fold and leaves only the new page within reach', () => {
   const { spreads, next, expectPage } = setup();
   book.next();
-  expect(spreads[0].matches('[aria-hidden="true"]:not([inert])')).toBe(true);
+  expect(outOfReach(spreads[0])).toBe(true);
   spreads[0].querySelector('input')!.focus();
   expect(document.activeElement).toBe(next);
   vi.advanceTimersByTime(700);
   expectPage(1);
-  expect(spreads.some(s => s.hasAttribute('aria-hidden'))).toBe(false);
-  expect(spreads[0].hasAttribute('inert')).toBe(true);
+  expect(outOfReach(spreads[0])).toBe(true);
+  expect(withinReach(spreads[1])).toBe(true);
 });
 
 it.each([[true, false], [false, true]])('skips preparation with reduced=%s slide=%s', (reduced, slide) => {
@@ -264,7 +309,7 @@ it.each([[true, false], [false, true]])('skips preparation with reduced=%s slide
   // (No leaves to copy for a slide or a fade; the neighbours are still laid out, hidden
   // and inert, so that their text can be fitted to the page.)
   expect(pages.querySelector('[data-book-clone]')).toBeNull();
-  expect(pages.querySelectorAll('[data-nearby]:not([inert])')).toHaveLength(0);
+  expect([...pages.querySelectorAll('[data-nearby]')].every(outOfReach)).toBe(true);
 });
 
 it('remakes a prepared leaf after a page changes, once the page is quiet', async () => {
@@ -308,8 +353,11 @@ it.each([[0, undefined], [1, '1'], [3, '3'], [9, '5']])('fits a page that needs 
   spread.innerHTML = '<div class="book__copy" data-fit="2"></div>';
   const copy = spread.querySelector<HTMLElement>('.book__copy')!;
   tallCopy(copy, needs);
+  spread.setAttribute('data-tightest', '');
   fitPage(spread);
   expect(copy.dataset.fit).toBe(level);
+  // (The last level is also said on the page itself, for a phone's layout: book.css.)
+  expect(spread.hasAttribute('data-tightest')).toBe(level === '5');
 });
 
 it('fits the pages while idle without throwing the prepared leaves away', async () => {
@@ -324,6 +372,22 @@ it('fits the pages while idle without throwing the prepared leaves away', async 
   await Promise.resolve();
   vi.advanceTimersByTime(900);
   expect(pages.querySelector('[data-book-prepared]')).toBe(leaf);
+});
+
+it('makes the pages either side ready only once the book lies open, whatever else happens meanwhile', async () => {
+  const { pages } = setup();
+  book.setOpen(0);
+  vi.advanceTimersByTime(900);
+  expect(pages.querySelector('[data-book-prepared], [data-nearby]')).toBeNull();
+  // The cover is lifting, and the fonts arrive (book.ts then fits the pages again).
+  book.setOpen(0.4);
+  await document.fonts?.ready;
+  await Promise.resolve();
+  vi.advanceTimersByTime(900);
+  expect(pages.querySelector('[data-book-prepared], [data-nearby]')).toBeNull();
+  book.setOpen(1);
+  vi.advanceTimersByTime(300);
+  expect(pages.querySelector('[data-book-prepared]')).not.toBeNull();
 });
 
 it('fits the page the book opens at as the cover lifts', () => {
@@ -341,6 +405,28 @@ it('fits a page turned to before it could be prepared', () => {
   for (const spread of spreads) tallCopy(spread.querySelector<HTMLElement>('.book__copy')!, 1);
   next.click();
   expect(spreads[1].querySelector('.book__copy')!.getAttribute('data-fit')).toBe('1');
+});
+
+it('makes a hidden page\'s painting inert only when it holds something to reach', () => {
+  const { spreads } = setup();
+  // A picture: left alone (switching inert on it restyles thousands of shapes).
+  expect(spreads[1].querySelector('.book__painting')!.hasAttribute('inert')).toBe(false);
+  expect(spreads[1].querySelector('.book__copy')!.hasAttribute('inert')).toBe(true);
+  // A demo, with a control in it: out of reach like the text.
+  spreads[0].querySelector('.book__painting')!.append(document.createElement('button'));
+  book.next();
+  expect(spreads[0].querySelector('.book__painting')!.hasAttribute('inert')).toBe(true);
+  book.prev();
+  expect(spreads[0].querySelector('[inert]')).toBeNull();
+});
+
+it('says on the book when it is at its first or last page, for the corners', () => {
+  const { el } = setup();
+  expect([el.hasAttribute('data-first'), el.hasAttribute('data-last')]).toEqual([true, false]);
+  book.go(2);
+  expect([el.hasAttribute('data-first'), el.hasAttribute('data-last')]).toEqual([false, true]);
+  book.destroy();
+  expect(el.matches('[data-first], [data-last]')).toBe(false);
 });
 
 it('fits the pages again when the fonts arrive in the middle of a turn', async () => {

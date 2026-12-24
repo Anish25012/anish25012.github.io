@@ -39,6 +39,14 @@ function makeLeaf(from: HTMLElement, to: HTMLElement, forward: boolean, i = 0, c
   return leaf;
 }
 
+/** The pictures of a fold given to the browser (see turn(): it moves between them in
+    straight lines, at most a third of a pixel off the true path at a page's far edge). */
+const TURN_STEPS = 60;
+
+/** After a page has landed, the pages either side are made ready this much later (ms):
+    once its heading has been written (book.css: 300 ms after the landing). */
+const AFTER_TURN = 400;
+
 /** How far a page's text may be tightened to fit its page (book.css, [data-fit]). */
 const FIT_LEVELS = 5;
 
@@ -48,11 +56,33 @@ const FIT_LEVELS = 5;
  * type (3 and 4). Pages that fit are left exactly as they are.
  */
 export function fitPage(spread: HTMLElement) {
+  // (data-tightest, on the page: the last level also gives the text more of a phone's
+  // page, book.css.)
+  spread.removeAttribute('data-tightest');
   for (const copy of spread.querySelectorAll<HTMLElement>('.book__copy')) {
     copy.removeAttribute('data-fit');
     for (let level = 1; level <= FIT_LEVELS && copy.scrollHeight > copy.clientHeight; level++) {
       copy.dataset.fit = String(level);
+      if (level === FIT_LEVELS) spread.setAttribute('data-tightest', '');
     }
+  }
+}
+
+/** What on a page can be reached: followed, pressed, typed in or given focus. */
+const REACHABLE = 'a[href], button, input, select, textarea, summary, iframe, audio[controls], video[controls], [tabindex], [contenteditable]';
+
+/**
+ * Puts a page out of reach, or back within it. Out of reach, the whole page is hidden from
+ * assistive technology and its parts are inert, except a painting with nothing in it to
+ * reach: a painting is thousands of shapes, and switching `inert` on it restyles every
+ * one (50 to 90 ms on a laptop, which fell just as a turned page landed).
+ */
+function reach(spread: HTMLElement, on: boolean) {
+  if (on) spread.removeAttribute('aria-hidden');
+  else spread.setAttribute('aria-hidden', 'true');
+  for (const part of spread.children) {
+    if (on) part.removeAttribute('inert');
+    else if (!part.matches('.book__painting') || part.querySelector(REACHABLE)) part.setAttribute('inert', '');
   }
 }
 
@@ -81,6 +111,13 @@ function turn(pages: HTMLElement, from: HTMLElement, to: HTMLElement, delta: num
 
   let progress = 0;
   let frame = 0;
+  let running: Animation[] = [];
+  const shadeAt = (p: number) => ({
+    opacity: String(Math.sin(Math.PI * p)),
+    transform: `translateX(${direction * (0.5 - p) * 80}%)`,
+  });
+  const leafAt = (p: number, i: number) =>
+    `rotateY(${-direction * 180 * clamp(p * (1 + 0.18 * (leaves.length - 1)) - 0.18 * i)}deg)`;
   function draw(p: number) {
     progress = p;
     if (reduced || slide) {
@@ -88,26 +125,21 @@ function turn(pages: HTMLElement, from: HTMLElement, to: HTMLElement, delta: num
       if (!reduced) from.style.transform = `translateX(${-direction * 24 * p}%)`;
       return;
     }
-    shade.style.opacity = String(Math.sin(Math.PI * p));
-    shade.style.transform = `translateX(${direction * (0.5 - p) * 80}%)`;
-    leaves.forEach((leaf, i) => {
-      const phase = clamp(p * (1 + 0.18 * (leaves.length - 1)) - 0.18 * i);
-      leaf.style.transform = `rotateY(${-direction * 180 * phase}deg)`;
-    });
+    Object.assign(shade.style, shadeAt(p));
+    leaves.forEach((leaf, i) => { leaf.style.transform = leafAt(p, i); });
   }
 
+  let finished = false;
   function finish() {
+    if (finished) return;
+    finished = true;
     cancelAnimationFrame(frame);
+    running.forEach(animation => animation.cancel());
+    running = [];
     from.style.removeProperty('opacity');
     from.style.removeProperty('transform');
     delete from.dataset.departing;
-    if (from.hasAttribute('aria-hidden')) {
-      from.setAttribute('inert', '');
-      from.removeAttribute('aria-hidden');
-    }
     delete to.dataset.arriving;
-    // (Held back by render() during a fold; a turn that was taken back leaves it inert.)
-    if (to.hasAttribute('data-active')) to.removeAttribute('inert');
     shade.remove();
     leaves.forEach(leaf => leaf.remove());
     onFinish();
@@ -117,6 +149,24 @@ function turn(pages: HTMLElement, from: HTMLElement, to: HTMLElement, delta: num
     const start = progress;
     const duration = (reduced ? 180 : slide ? 280 : 650) * Math.abs(end - start);
     if (!duration) return finish();
+    const eased = (t: number) => start + (end - start) * t * t * (3 - 2 * t);
+    // The fold is handed to the browser whole, where it can take it: the same path, as
+    // TURN_STEPS pictures it moves between in straight lines. It then runs beside the
+    // page's own work instead of waiting for it. (Set from here frame by frame, each new
+    // angle made the browser sort the page's layers again and redraw both faces of the
+    // turning leaf: 20 to 40 ms a frame on built-in graphics, a turn at 25 frames a second.)
+    if (!reduced && !slide && typeof shade.animate === 'function') {
+      const path = <T>(at: (p: number) => T) => Array.from({ length: TURN_STEPS + 1 }, (_, k) => at(eased(k / TURN_STEPS)));
+      const timing = { duration, fill: 'both', easing: 'linear' } as const;
+      running = [
+        shade.animate(path(shadeAt), timing),
+        ...leaves.map((leaf, i) => leaf.animate(path(p => ({ transform: leafAt(p, i) })), timing)),
+      ];
+      progress = end;
+      // (Cancelled, by finish() itself when a turn is cut short: nothing more to do.)
+      void running[0].finished.then(finish, () => undefined);
+      return;
+    }
     const time = performance.now();
     function tick(now: number) {
       const t = clamp((now - time) / duration);
@@ -156,6 +206,8 @@ export function mountBook(el: HTMLElement, options: BookOptions = {}): Book {
   let cancelIdle: (() => void) | undefined;
   /** The pages already fitted at this size (see fitPage). */
   const fitted = new Set<HTMLElement>();
+  /** The fonts arrived in the middle of a turn: the pages are fitted again as soon as it ends. */
+  let refit = false;
   const fit = (spread: HTMLElement) => {
     if (fitted.has(spread)) return;
     fitPage(spread);
@@ -163,17 +215,28 @@ export function mountBook(el: HTMLElement, options: BookOptions = {}): Book {
     if (spread.querySelector<HTMLElement>('.book__copy')?.clientHeight) fitted.add(spread);
   };
 
-  function clearPrepared() {
+  /** `keep`: a page about to be turned to stays primed (its paintings made ready, but still: see book.css). */
+  function clearPrepared(keep?: HTMLElement) {
     cancelIdle?.();
     cancelIdle = undefined;
     for (const leaf of prepared.values()) leaf.remove();
     prepared.clear();
-    for (const spread of spreads) delete spread.dataset.nearby;
+    for (const spread of spreads) {
+      delete spread.dataset.nearby;
+      if (spread !== keep) delete spread.dataset.primed;
+    }
   }
 
-  function schedule() {
-    if (!enabled || signal.aborted || !amount || animation || cancelIdle || prepared.size ||
+  function schedule(delay = 0) {
+    // (Only once the book lies open: a font arriving or the window changing shape while
+    // the cover is still lifting must not start this in the middle of the opening.)
+    if (!enabled || signal.aborted || amount < 1 || animation || cancelIdle || prepared.size ||
         spreads.some(s => s.hasAttribute('data-nearby')) || typeof requestAnimationFrame !== 'function') return;
+    if (delay) {
+      const id = window.setTimeout(() => { cancelIdle = undefined; schedule(); }, delay);
+      cancelIdle = () => window.clearTimeout(id);
+      return;
+    }
     // Only the fold has leaves to copy; a slide or a fade still has its pages fitted.
     const fold = !motion.matches && !slide.matches;
     // One neighbour at a time (the page ahead first), so that no single step holds a
@@ -184,8 +247,10 @@ export function mountBook(el: HTMLElement, options: BookOptions = {}): Book {
       fit(spreads[index]);
       const target = targets.shift();
       if (target === undefined) return;
-      // (Rendered, though hidden, so it can be measured: fitted before the copy is made.)
+      // (Rendered, though hidden, so it can be measured: fitted before the copy is made.
+      // Primed: its paintings' moving parts are made ready now, and wait: book.css.)
       spreads[target].dataset.nearby = '';
+      spreads[target].dataset.primed = '';
       fit(spreads[target]);
       if (fold) {
         const leaf = makeLeaf(spreads[index], spreads[target], target > index);
@@ -216,7 +281,7 @@ export function mountBook(el: HTMLElement, options: BookOptions = {}): Book {
     const watch = new MutationObserver(records => {
       if (!prepared.size && !cancelIdle) return;
       // (Not the book's own doing: a spread's state, or a page being fitted.)
-      if (records.every(r => spreads.includes(r.target as HTMLElement) || r.attributeName === 'data-fit')) return;
+      if (records.every(r => spreads.includes(r.target as HTMLElement) || r.attributeName === 'data-fit' || r.attributeName === 'inert')) return;
       clearPrepared();
       window.clearTimeout(quiet);
       quiet = window.setTimeout(schedule, 600);
@@ -228,16 +293,26 @@ export function mountBook(el: HTMLElement, options: BookOptions = {}): Book {
   function startTurn(target: number) {
     const leaf = prepared.get(target);
     prepared.delete(target);
-    clearPrepared();
+    const to = spreads[target];
+    // The page being turned to holds its paintings still until it has landed (book.css):
+    // they start to move when the page is there to be seen, not under the turning leaf.
+    to.dataset.primed = '';
+    clearPrepared(to);
     // (Turned to before it could be fitted in an idle moment: fitted now, while hidden.)
-    if (!fitted.has(spreads[target])) {
-      spreads[target].dataset.nearby = '';
-      fit(spreads[target]);
-      delete spreads[target].dataset.nearby;
+    if (!fitted.has(to)) {
+      to.dataset.nearby = '';
+      fit(to);
+      delete to.dataset.nearby;
     }
-    return turn(pages, spreads[index], spreads[target], target - index, motion.matches, slide.matches, leaf, () => {
+    return turn(pages, spreads[index], to, target - index, motion.matches, slide.matches, leaf, () => {
       animation = undefined;
-      schedule();
+      delete to.dataset.primed;
+      // (Not at once: the page's heading is still being written, book.css. Drawing the
+      // next page's painting keeps built-in graphics busy for 0.2 to 0.4 s. Unless the
+      // fonts arrived during the turn: the page now being read is in wider type than it
+      // was fitted for, and is fitted again in the next free moment.)
+      schedule(refit ? 0 : AFTER_TURN);
+      refit = false;
     });
   }
 
@@ -246,18 +321,11 @@ export function mountBook(el: HTMLElement, options: BookOptions = {}): Book {
     const transfer = enabled && spreads.some((spread, i) => i !== index && spread.contains(focus));
     spreads.forEach((spread, i) => {
       spread.toggleAttribute('data-active', i === index);
-      // Changing inert restyles every node of a displayed page (~20 ms each way), so
-      // during a fold both pages keep what they have: the departing one is hidden from
-      // assistive tech instead, and turn()'s finish() settles both once the fold is over.
-      if (i !== index && ['left', 'right'].includes(spread.dataset.departing ?? '')) {
-        spread.setAttribute('aria-hidden', 'true');
-      } else if (i === index && spread.hasAttribute('data-arriving') && spread.hasAttribute('inert')
-        && spreads.some(s => ['left', 'right'].includes(s.dataset.departing ?? ''))) {
-        // The arriving page: still inert until finish().
-      } else {
-        spread.toggleAttribute('inert', enabled && i !== index);
-      }
+      // Only the page being read is within reach (cheap to switch: see reach()).
+      if (enabled) reach(spread, i === index);
     });
+    el.toggleAttribute('data-first', enabled && !index);
+    el.toggleAttribute('data-last', enabled && index >= count - 1);
     if (counter) counter.textContent = `Page ${count ? index + 1 : 0} of ${count}`;
     if (previous) previous.disabled = !index;
     if (next) next.disabled = index >= count - 1;
@@ -293,10 +361,16 @@ export function mountBook(el: HTMLElement, options: BookOptions = {}): Book {
   function setOpen(value: number) {
     if (!enabled || signal.aborted) return;
     amount = clamp(value);
+    // (A turn in flight ends at once if the book starts to close under it: the leaf's two
+    // faces do not fade with the pages, book.css.)
+    if (amount < 1 && animation) interrupt();
     // The page the book opens at is fitted as the cover starts to lift, before it shows.
     if (amount) fit(spreads[index]);
-    if (amount) schedule();
-    else clearPrepared();
+    // The pages either side are prepared once the book lies open, not while it is opening:
+    // laying out a hidden page and copying its leaf took 60 to 80 ms each on built-in
+    // graphics, and the cover caught twice on its way round.
+    if (amount >= 1) schedule();
+    else if (!amount) clearPrepared();
     const open = motion.matches ? Number(amount > 0) : amount;
     if (el.style.getPropertyValue('--book-open') !== String(open)) el.style.setProperty('--book-open', String(open));
     el.toggleAttribute('data-open', open === 1);
@@ -314,9 +388,12 @@ export function mountBook(el: HTMLElement, options: BookOptions = {}): Book {
       clearPrepared();
       interrupt();
       spreads.forEach(spread => {
-        spread.removeAttribute('inert');
+        if (enabled) reach(spread, true);
         spread.removeAttribute('data-active');
+        spread.removeAttribute('data-tightest');
       });
+      el.removeAttribute('data-first');
+      el.removeAttribute('data-last');
       el.removeAttribute('data-open');
       el.style.removeProperty('--book-open');
     },
@@ -335,7 +412,7 @@ export function mountBook(el: HTMLElement, options: BookOptions = {}): Book {
     if (signal.aborted) return;
     fitted.clear();
     // (In the middle of a turn the pages are left alone: they are fitted again as it ends.)
-    if (animation) return;
+    if (animation) { refit = true; return; }
     if (amount) fit(spreads[index]);
     clearPrepared();
     schedule();

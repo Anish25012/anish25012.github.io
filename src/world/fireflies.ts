@@ -7,6 +7,7 @@ import {
   ShaderMaterial,
   Vector3,
 } from 'three';
+import { gatherAt } from '../hero/eggmath';
 import { DAYNIGHT_FUNCTIONS, DAYNIGHT_UNIFORMS } from '../hero/glsl';
 import type { SharedUniforms } from '../hero/types';
 import { TEXT_MASK, type TextMaskUniforms } from './glsl';
@@ -133,9 +134,7 @@ export function createFireflies(options: { uniforms: SharedUniforms; mask: TextM
   return {
     object,
     update(seconds) {
-      // Rise to the character over 1.6 s, hold for 3 s, drift apart over 2.5 s.
-      const t = seconds - gatheredAt;
-      gatherU.value = t < 0 ? 0 : t < 1.6 ? t / 1.6 : t < 4.6 ? 1 : Math.max(0, 1 - (t - 4.6) / 2.5);
+      gatherU.value = gatherAt(seconds - gatheredAt);
     },
     gather(camera, x, y, seconds) {
       if (seconds - gatheredAt < 7) return;

@@ -55,7 +55,7 @@ const places = ['top', ...STOPS];
 for (const place of places) {
   if (place !== 'top') {
     await page.keyboard.press('PageDown');
-    await page.waitForFunction((id) => document.documentElement.dataset.stop === id && document.getElementById(id)?.hasAttribute('data-shown'), place);
+    await page.waitForFunction((id) => document.documentElement.dataset.at === id && document.getElementById(id)?.hasAttribute('data-shown'), place);
     await sleep(3000);
   }
   table[place] = {};

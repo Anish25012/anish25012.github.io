@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { loaded } from './helpers';
+import { live, loaded } from './helpers';
 
 for (const path of ['/', '/?tier=fallback']) {
   test(`${path} loads without console errors or uncaught exceptions`, async ({ page }) => {
@@ -16,7 +16,7 @@ for (const path of ['/', '/?tier=fallback']) {
       if (/\/(scene|world)[.-].*\.js$/.test(new URL(request.url()).pathname)) sceneScripts.push(request.url());
     });
 
-    await page.goto(path);
+    await page.goto(live(path));
     await loaded(page);
     if (path === '/?tier=fallback') {
       await expect(page.locator('[data-hero]')).toHaveAttribute('data-tier', 'fallback');

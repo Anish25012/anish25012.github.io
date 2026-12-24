@@ -7,7 +7,8 @@ import type { IUniform, Vector2 } from 'three';
 export type Mode = 'split' | 'day' | 'night';
 
 /** Rendering quality, chosen at start-up and lowered if frames run long. */
-export type Tier = 'full' | 'lite' | 'fallback';
+/** `recorded` plays recordings of the full-quality scene instead of drawing it (src/recorded/). */
+export type Tier = 'full' | 'lite' | 'fallback' | 'recorded';
 
 /**
  * Half-width of the soft seam, as a fraction of the canvas width.

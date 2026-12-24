@@ -37,6 +37,16 @@ function chooseQuality(): InkQuality {
   return phone || (nav.hardwareConcurrency ?? 8) <= 4 || (nav.deviceMemory ?? 8) <= 4 ? 'lite' : 'full';
 }
 
+/**
+ * The least time between two frames of the show, where the page has found modest graphics
+ * (the lighter 3D, the recordings or the stills: the hero's data-tier). A 144 Hz screen asks
+ * for 144 frames a second, more than such graphics can finish, so the show and everything
+ * under it stuttered; this draws it at most about 85 times a second there (72 on that
+ * screen), and at the screen's own rate everywhere else.
+ */
+export const MODEST_PACE_MS = 11.5;
+export const paceFor = (tier: string | undefined) => (tier === 'lite' || tier === 'recorded' || tier === 'fallback' ? MODEST_PACE_MS : 0);
+
 /** Draws text the way the page does: same font, same baseline, opaque on transparency. */
 function drawGlyphs(root: HTMLElement, box: InkLayout['box'], scale: number, origin: DOMRect) {
   const canvas = document.createElement('canvas');
@@ -444,7 +454,7 @@ export function mountInk(root: HTMLElement, seam: () => number): Ink {
       placeName(layout);
       current = { id: mine, kind, startAt: 0, asked: performance.timeOrigin + performance.now(), parts: [], dry: false };
       html.dataset.ink = 'playing';
-      p.play(mine, { kind, quality, seed: 20261221 + mine, layout, name: glyphs.name, kana: glyphs.kana, seam: seam() });
+      p.play(mine, { kind, quality, pace: paceFor(root.dataset.tier), seed: 20261221 + mine, layout, name: glyphs.name, kana: glyphs.kana, seam: seam() });
     } catch {
       // The show cannot be drawn (its code was not fetched, the browser refused the
       // picture of the letters): the finished name at once. Left as it was, the name

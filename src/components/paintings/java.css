@@ -132,7 +132,7 @@ html[data-theme='night'] :is(.cover--java, .painting--java) {
     --ease: ease-in-out;
   }
 
-  :where([data-story-panel][data-active], [data-story-panel] [data-active], [data-active] [data-story-panel])
+  :where([data-story-panel][data-active], [data-story-panel] [data-active], [data-active] [data-story-panel], [data-story-panel][data-primed])
     .painting--java .jm-motion {
     animation: var(--motion) var(--duration) var(--ease) var(--delay) var(--loops) both;
   }

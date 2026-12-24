@@ -166,7 +166,8 @@ html[data-stops] .stop-section .chapter__name {
 
 /* Arriving by keyboard moves focus to the stop's heading (so Tab carries on from
    there); a heading isn't a control, so it shows no focus ring. */
-[data-chapter] h2[tabindex="-1"]:focus {
+[data-chapter] h2[tabindex="-1"]:focus,
+.hero__title[tabindex="-1"]:focus {
   outline: none;
 }
 
@@ -214,25 +215,30 @@ html[data-stops] [data-stop]:not([data-ready]):not([data-hero]) :is(.book__paint
   display: none;
 }
 
-/* The book's and the plaques' arrival values change every frame as they open; the
+/* The plaques' and titles' arrival values change every frame as they appear; the
    paintings inside use none of them. Fixing them at each painting's top stops the change
-   from restyling every one of its thousands of elements on every frame. */
+   from restyling every one of its thousands of elements on every frame. (The book's own
+   opening values are not handed down at all: book.css.) */
 html[data-stops] :is(.book__painting, .book__cover, .ema__art) > * {
-  --book-open: 1;
-  --open: 1;
-  --rise: 1;
-  --swing: 1;
-  --reveal: 1;
   --arrive: 1;
   --chapter-in: 1;
   --chapter-out: 0;
 }
 
-/* The paintings hold still (the finished picture) until you have reached their stop. */
-html[data-stops] [data-stop]:not([data-here]) :is(.book__painting, .book__cover, .ema__art) *,
-html[data-stops] [data-stop]:not([data-here]) :is(.book__painting, .book__cover, .ema__art) *::before,
-html[data-stops] [data-stop]:not([data-here]) :is(.book__painting, .book__cover, .ema__art) *::after {
+/* The paintings hold still (the finished picture) until you have reached their stop.
+   Their moving parts are named here, not "everything inside": with `*` the browser
+   restyled each painting's thousands of shapes when you arrived (85 to 100 ms on built-in
+   graphics, while the book was opening). src/journey/paintings.test.ts checks that every
+   animated part of a painting is in this list. */
+html[data-stops] [data-stop]:not([data-here]) :is(.st-move, .st-sheen, .au-motion, .jm-motion, .ema-move) {
   animation: none !important;
+}
+
+/* The paintings are pictures: nothing in them is clicked (the demos are not paintings).
+   Saying so at each one's top keeps a stop's appearing, which hands the pointer to its
+   book, from restyling every shape inside (55 to 65 ms). */
+html[data-stops] :is(.book__painting, .book__cover, .ema__art) > :is(.painting, .cover, .ema-painting) {
+  pointer-events: none;
 }
 
 /* The plain scrolling page: the hero name's wide glow must not make it scroll sideways. */

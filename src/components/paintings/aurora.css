@@ -132,7 +132,7 @@ html[data-theme='night'] .painting--aurora {
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  :where([data-story-panel][data-active], [data-story-panel] [data-active], [data-active] [data-story-panel])
+  :where([data-story-panel][data-active], [data-story-panel] [data-active], [data-active] [data-story-panel], [data-story-panel][data-primed])
     :is(.painting--aurora, .cover--aurora) .au-motion {
     animation: var(--move) var(--duration) var(--ease) var(--delay) var(--repeat) both;
   }

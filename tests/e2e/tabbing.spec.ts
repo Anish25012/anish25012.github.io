@@ -68,7 +68,7 @@ test('on the opening screen no Tab press lands on the hidden header, and each la
   }
   expect(landed).toEqual(['switch', 'bar:Stealth', 'bar:Aurora', 'bar:Java', 'bar:Skills', 'bar:Contact', 'hint']);
   // (And still on this screen: a Tab into a later stop would have flown there.)
-  await expect(page.locator('html')).toHaveAttribute('data-stop', 'top');
+  await expect(page.locator('html')).toHaveAttribute('data-at', 'top');
   // The switch answers the keyboard from there, without a detour through the page.
   for (let i = 0; i < 6; i++) await page.keyboard.press('Shift+Tab');
   await expect(page.locator('[data-daynight="toggle"]')).toBeFocused();

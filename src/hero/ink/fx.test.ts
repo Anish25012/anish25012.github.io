@@ -200,3 +200,75 @@ describe('ink effects', () => {
     expect(fx.busy(620)).toBe(false);
   });
 });
+
+describe('the stroke across the screen', () => {
+  // The stroke is drawn on a canvas of its own, then onto the picture: record that canvas.
+  function sweeping() {
+    const sheets: { width: number; height: number; calls: Call[] }[] = [];
+    const surface = (calls: Call[] | null) => new Proxy({} as Ctx2D, {
+      get(_, key: string) {
+        if (key === 'createRadialGradient') return () => ({ addColorStop() {} });
+        return (...args: unknown[]) => { calls?.push([key, ...args]); };
+      },
+      set(_, key: string, value) {
+        calls?.push([key, value]);
+        return true;
+      },
+    });
+    const makeCanvas: MakeCanvas = (width, height) => {
+      const calls: Call[] = [];
+      sheets.push({ width, height, calls });
+      return { width, height, getContext: () => surface(calls) } as unknown as OffscreenCanvas;
+    };
+    const fx = createInkFx({ quality: 'full', seed: 17, makeCanvas });
+    const main = surface(null);
+    fx.resize(800, 600);
+    fx.sweep(path, 50, 100, 400, options);
+    const ops = (name: string, calls: Call[]) => calls.filter(([op]) => op === name);
+    return {
+      /** The calls one frame made on the stroke's own canvas. */
+      draw(now: number, with_ = look) {
+        for (const s of sheets) s.calls.length = 0;
+        fx.draw(main, now, with_, 0);
+        const own = sheets.filter(s => ops('fill', s.calls).length > 20 || ops('clearRect', s.calls).length);
+        return own.length ? { ...own[0], fills: ops('fill', own[0].calls).length } : null;
+      },
+      ops,
+    };
+  }
+
+  it('draws only the strip the hairs crossed as the brush travels, with every hair still in it', () => {
+    const { draw, ops } = sweeping();
+    const first = draw(200)!;
+    // The first time: the whole canvas, not confined.
+    expect(ops('clip', first.calls)).toHaveLength(0);
+    expect(first.fills).toBeGreaterThan(40);
+    for (const now of [230, 260, 300, 340]) {
+      const next = draw(now)!;
+      expect(ops('clip', next.calls)).toHaveLength(1);
+      const [, x, y, w, h] = ops('rect', next.calls)[0] as [string, number, number, number, number];
+      expect(w * h).toBeLessThan(0.7 * next.width * next.height);
+      expect(ops('clearRect', next.calls)).toEqual([['clearRect', x, y, w, h]]);
+      // The same paths as a full drawing, cut to the strip.
+      expect(next.fills).toBe(first.fills);
+      // Confined before anything is drawn, and let go after.
+      const order = next.calls.map(([op]) => op);
+      expect(order.indexOf('clip')).toBeLessThan(order.indexOf('clearRect'));
+      expect(order.indexOf('clearRect')).toBeLessThan(order.indexOf('fill'));
+      expect(order.lastIndexOf('restore')).toBeGreaterThan(order.lastIndexOf('fill'));
+    }
+  });
+
+  it('leaves the stroke as it stands while the brush rests, and draws it whole in another ink', () => {
+    const { draw, ops } = sweeping();
+    draw(200);
+    draw(300);
+    expect(draw(300)).toBeNull();
+    const dark = draw(320, { ...look, ink: '#000' })!;
+    expect(ops('clip', dark.calls)).toHaveLength(0);
+    expect(dark.fills).toBeGreaterThan(40);
+    // Held at its end: nothing more to draw.
+    draw(500);
+    expect(draw(520)).toBeNull();
+  });
+});

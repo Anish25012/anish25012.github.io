@@ -99,7 +99,7 @@ export function readDeviceInfo(win: Window = globalThis.window, context?: WebGL2
 }
 
 function isTier(value: unknown): value is Tier {
-  return value === 'full' || value === 'lite' || value === 'fallback';
+  return value === 'full' || value === 'lite' || value === 'fallback' || value === 'recorded';
 }
 
 /** Allow real-device comparisons before applying the automatic limits. */
@@ -117,15 +117,49 @@ export function chooseTier(info: DeviceInfo, override?: Tier | null): Tier {
 }
 
 /**
- * The test switch: ?quality=full | lite | static (static is the plain page with no 3D).
+ * Whether recorded mode is chosen automatically (prefersRecorded, below): on, now that every
+ * stop and every move between them is recorded. ?quality=lite still gives the live version.
+ */
+export const RECORDED_AUTO = true;
+
+/** Set by the live stage when the lighter version ran out of ways to keep up (stage.ts). */
+export const STRUGGLED_KEY = 'aj-live-struggled';
+
+/**
+ * Recorded mode (src/recorded/) suits a desktop whose graphics cannot draw the live scene
+ * smoothly: built-in graphics by name, or any card whose measured frame times ran long
+ * on an earlier visit. Phones, reduced motion and data saver keep what they have.
+ */
+export function prefersRecorded(
+  info: DeviceInfo,
+  screen: { width: number; height: number; reducedMotion: boolean },
+  struggled = false,
+): boolean {
+  if (!info.webgl2 || info.saveData || info.mobile || screen.reducedMotion) return false;
+  if (screen.width <= 700 || screen.width < screen.height) return false;
+  if (/swiftshader|llvmpipe|softpipe|software|microsoft basic render/i.test(info.renderer)) return false;
+  return struggled || /intel|uhd graphics|iris|radeon\(tm\) graphics|vega \d/i.test(info.renderer);
+}
+
+/**
+ * The test switch: ?quality=full | lite | recorded | static (static is the plain page with
+ * no 3D; recorded plays recordings of the scene, see src/recorded/).
  * The older ?tier=full | lite | fallback still works. Anything unrecognised is ignored so
  * the automatic choice still applies.
  */
+/**
+ * ?quality=live: the automatic choice as ever, but among the live versions only, never the
+ * recordings. (For comparing the two on one machine, and for the tests of the live version.)
+ */
+export function liveOnly(search: string): boolean {
+  return new URLSearchParams(search).get('quality') === 'live';
+}
+
 export function tierFromUrl(search: string): Tier | null {
   const params = new URLSearchParams(search);
   const quality = params.get('quality');
   if (quality === 'static') return 'fallback';
-  if (quality === 'full' || quality === 'lite') return quality;
+  if (quality === 'full' || quality === 'lite' || quality === 'recorded') return quality;
   const tier = params.get('tier');
   return isTier(tier) ? tier : null;
 }

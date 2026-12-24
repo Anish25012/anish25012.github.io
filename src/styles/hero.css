@@ -99,7 +99,7 @@ main {
   display: none;
 }
 
-.hero[data-ready]:not([data-tier="fallback"]) .hero__fallback {
+.hero[data-ready]:not([data-tier="fallback"], [data-tier="recorded"]) .hero__fallback {
   opacity: 0;
   visibility: hidden;
 }

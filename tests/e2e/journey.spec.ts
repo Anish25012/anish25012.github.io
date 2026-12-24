@@ -38,7 +38,7 @@ test('a link with a fragment that cannot be decoded still starts the journey', a
   page.on('pageerror', error => errors.push(error.message));
   // (It used to throw as the journey mounted: stuck on the opening screen for good.)
   await journey(page, '/#%');
-  await expect(page.locator('html')).toHaveAttribute('data-stop', 'top');
+  await expect(page.locator('html')).toHaveAttribute('data-at', 'top');
   await page.keyboard.press('ArrowDown');
   await arrived(page, 'stealth');
   await page.evaluate(() => { location.hash = '#%E0%A4%A'; });

@@ -1,5 +1,5 @@
 import { createDayNight, type DayNight } from './daynight';
-import { chooseTier, HERO_GL_ATTRIBUTES, readDeviceInfo, TIER_SETTINGS, tierFromUrl, type DeviceInfo } from './quality';
+import { chooseTier, HERO_GL_ATTRIBUTES, liveOnly, prefersRecorded, readDeviceInfo, RECORDED_AUTO, STRUGGLED_KEY, TIER_SETTINGS, tierFromUrl, type DeviceInfo } from './quality';
 import { createSeamUniform, STILLS, type Tier } from './types';
 import { probeGpu } from './gpuprobe';
 import { mountKana } from './ink/kana';
@@ -71,9 +71,28 @@ export function mountHero(root: HTMLElement, onModeChange?: (mode: DayNight['mod
     else document.body.prepend(pill);
   }
 
+  // Recordings of the scene in place of the live 3D (src/recorded/): none of the 3D's
+  // models is downloaded and nothing is drawn with WebGL.
+  const startRecorded = () => {
+    tier = 'recorded';
+    root.dataset.tier = tier;
+    import('../recorded/stage')
+      .then(({ runRecorded }) => runRecorded({ root, mode: () => dayNight.mode, seam: () => seam.value, ink }))
+      .catch((reason) => {
+        console.warn('Hero: showing the still images instead of the recordings.', reason);
+        tier = 'fallback';
+        root.dataset.tier = tier;
+      });
+  };
+  if (override === 'recorded' && canvas) {
+    startRecorded();
+    return dayNight;
+  }
+
   if (tier === 'fallback' || !canvas) return dayNight;
   let failed = false;
   const fallBack = (reason: unknown) => {
+    if (tier === 'recorded') return;
     failed = true;
     if (reason !== STILLS) console.warn('Hero: showing the still images instead of 3D.', reason);
     tier = 'fallback';
@@ -109,8 +128,19 @@ export function mountHero(root: HTMLElement, onModeChange?: (mode: DayNight['mod
       info = readDeviceInfo(window, openContext());
     }
     tier = chooseTier(info ?? readDeviceInfo(window, null), override);
+    if (RECORDED_AUTO && !override && !liveOnly(location.search) && tier === 'lite' && info) {
+      let struggled = false;
+      try { struggled = localStorage.getItem(STRUGGLED_KEY) === '1'; } catch { /* storage blocked */ }
+      const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      if (prefersRecorded(info, { width: innerWidth, height: innerHeight, reducedMotion }, struggled)) {
+        if (gl) canvas.width = canvas.height = 1;
+        gl = null;
+        startRecorded();
+        return null;
+      }
+    }
     root.dataset.tier = tier;
-    if (tier === 'fallback') {
+    if (tier === 'fallback' || tier === 'recorded') {
       // This context belongs to the page canvas. Keep it valid behind the stills.
       if (gl) canvas.width = canvas.height = 1;
       gl = null;

@@ -131,7 +131,7 @@ html[data-theme='night'] .painting--stealth {
 .st-dip { transform: translate(16px, 133px); }
 
 @media (prefers-reduced-motion: no-preference) {
-  :where([data-story-panel][data-active], [data-story-panel] [data-active], [data-active] [data-story-panel])
+  :where([data-story-panel][data-active], [data-story-panel] [data-active], [data-active] [data-story-panel], [data-story-panel][data-primed])
     :is(.painting--stealth .st-move, .cover--stealth .st-sheen) {
     animation: var(--motion) var(--time) var(--ease) var(--lag) var(--loops) both running;
   }

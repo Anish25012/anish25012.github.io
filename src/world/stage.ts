@@ -1,4 +1,4 @@
-import { TIER_SETTINGS, FrameGovernor } from '../hero/quality';
+import { TIER_SETTINGS, FrameGovernor, STRUGGLED_KEY } from '../hero/quality';
 import { RenderScaler, rememberScale, rememberedScale, scaleFromUrl } from '../hero/renderscale';
 import type { HeroScene } from '../hero/scene';
 import type { Tier } from '../hero/types';
@@ -119,6 +119,9 @@ export function runStage(options: StageOptions): void {
     resize();
     const { width, height } = canvas.getBoundingClientRect();
     if (fixedScale === null) rememberScale(scale, width, height);
+    // The smallest picture and still behind: the next visit may play the recordings instead
+    // (prefersRecorded in quality.ts).
+    if (fixedScale === null && scale <= 0.5) { try { localStorage.setItem(STRUGGLED_KEY, '1'); } catch { /* storage blocked */ } }
     hero.compile()
       .catch(() => undefined)
       .finally(() => {
@@ -146,6 +149,7 @@ export function runStage(options: StageOptions): void {
     const tier = getTier() === 'full' ? 'full' : 'lite';
     world = await createWorld(hero.resources, TIER_SETTINGS[tier], {
       nearTrees: tier === 'full' ? 8 : 4,
+      keepTrees: debug && new URLSearchParams(location.search).has('keeptrees') ? 24 : undefined,
       fireflies: tier === 'full' ? 260 : phone.matches ? 0 : 120,
       reducedMotion: () => motion.matches,
     });
@@ -162,6 +166,8 @@ export function runStage(options: StageOptions): void {
   // ---- ready for the first move: the world warmed, the hero's picture taken ---------
 
   const isReady = () => worldReady && !!cut;
+  // (For scripts/record: the offline recording starts once the first move could play.)
+  if (debug) Object.assign(window, { stageReady: isReady });
   let waiters: (() => void)[] = [];
   let giveUp = 0;
   const release = () => {
@@ -460,7 +466,7 @@ export function runStage(options: StageOptions): void {
       // On the lighter tier the stills are still fading out over the live scene (900 ms,
       // hero.css): the world's loading stalls a weak card, so it waits for the fade.
       const tier = getTier();
-      if (tier !== 'fallback' && TIER_SETTINGS[tier].afterInk && !motion.matches) setTimeout(start, 950);
+      if (tier !== 'fallback' && tier !== 'recorded' && TIER_SETTINGS[tier].afterInk && !motion.matches) setTimeout(start, 950);
       else start();
     } else if (!worldReady || warmStep !== null || waiters.length || state === 'opening' || state === 'closing') {
       // Loading, warming up or the cinematic: not the frames to judge the device by. (It

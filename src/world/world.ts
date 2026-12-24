@@ -129,6 +129,13 @@ export interface World {
 export interface WorldOptions {
   /** Detail: how many trees are drawn as real meshes at once. */
   nearTrees: number;
+  /**
+   * Recording only (scripts/record): room for this many real trees, and a tree that has
+   * once been drawn as a real mesh stays one. Live, a tree changes from its cut-out to
+   * its mesh as the camera comes near, which shows as a small jump in a recording that
+   * can afford to draw them all.
+   */
+  keepTrees?: number;
   fireflies: number;
   reducedMotion: () => boolean;
   /** Development only: post effects to leave out. */
@@ -487,7 +494,7 @@ export async function createWorld(res: HeroResources, settings: TierSettings, op
   // A glade round the great old tree, open towards the camera, so nothing stands in front of it.
   const great = STATIONS[0].tree!.position;
   const spots = planGrove().filter((s) => s.position.distanceTo(great) > 11 && !(s.position.z > great.z && Math.abs(s.position.x) < 13));
-  const maxNear = Math.min(spots.length, 8);
+  const maxNear = Math.min(spots.length, options.keepTrees ?? 8);
   const parts = instanceTree(treeSource, maxNear, new Map());
   parts.meshes.forEach((m) => { m.castShadow = true; m.receiveShadow = true; scene.add(m); });
 
@@ -788,14 +795,26 @@ export async function createWorld(res: HeroResources, settings: TierSettings, op
 
   /** The nearest trees become real meshes; the rest stay cut-outs. */
   let nearKey = '';
+  /** Recording (options.keepTrees): the trees drawn as meshes so far. */
+  const kept: number[] = [];
+  function keep(count: number): number[] {
+    for (let k = 0; k < count; k++) if (!kept.includes(order[k])) kept.push(order[k]);
+    if (kept.length > maxNear) {
+      kept.sort((a, b) => distance[a] - distance[b]);
+      kept.length = maxNear;
+    }
+    return kept;
+  }
   /** Returns true when the trees drawn as meshes changed (their shadows must be redrawn). */
   function placeTrees(): boolean {
     const eye = camera.position;
     for (let i = 0; i < spots.length; i++) distance[i] = spots[i].position.distanceToSquared(eye);
     order.sort((a, b) => distance[a] - distance[b]);
-    const near = Math.min(options.nearTrees, maxNear);
+    const nearest = Math.min(options.nearTrees, maxNear);
+    const list = options.keepTrees ? keep(nearest) : order;
+    const near = options.keepTrees ? list.length : nearest;
     for (let k = 0; k < near; k++) {
-      const s = spots[order[k]];
+      const s = spots[list[k]];
       tq.setFromAxisAngle(ts.set(0, 1, 0), s.rotation);
       const world = m.compose(s.position, tq, ts.setScalar(s.scale));
       parts.meshes.forEach((mesh, j) => mesh.setMatrixAt(k, new Matrix4().multiplyMatrices(world, parts.local[j])));
@@ -804,13 +823,14 @@ export async function createWorld(res: HeroResources, settings: TierSettings, op
     parts.meshes.forEach((mesh) => { mesh.count = near; mesh.instanceMatrix.needsUpdate = true; });
     parts.bloom.needsUpdate = true;
     let n = 0;
-    for (let k = near; k < order.length; k++) {
+    for (let k = options.keepTrees ? 0 : near; k < order.length; k++) {
+      if (options.keepTrees && kept.includes(order[k])) continue;
       const s = spots[order[k]];
       spotAttr.setXYZW(n++, s.position.x, s.position.z, s.scale, s.rotation > Math.PI ? 1 : -1);
     }
     far.count = n;
     spotAttr.needsUpdate = true;
-    const key = order.slice(0, near).join(',');
+    const key = list.slice(0, near).join(',');
     const changed = key !== nearKey;
     nearKey = key;
     return changed;

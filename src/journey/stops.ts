@@ -35,6 +35,19 @@ export interface StopsHost {
    */
   ready?(): boolean;
   whenReady?(callback: () => void): void;
+  /**
+   * Called right after `travel`. A host that knows better than a timer when the move it
+   * has just begun is over (recorded mode: when its clip has got there) keeps `done`,
+   * calls it then, and returns true; the stop's content appears at that call, not before.
+   */
+  arrival?(done: () => void): boolean;
+  /**
+   * Work that can wait (tidying the stop just left, preparing the next one) is handed to
+   * this by a host that plays its moves as recordings: it runs each chore once no move is
+   * playing, so that nothing else works the computer while one is. Without it they run
+   * at once.
+   */
+  whenQuiet?(chore: () => void): void;
 }
 
 export interface StopsWorld {
@@ -54,9 +67,12 @@ export interface Stops {
   /**
    * Paint every stop once, all but invisibly, while the hero is idle. The first time a
    * browser paints them it compiles its drawing shaders (about 0.2 s, once a session),
-   * which would otherwise stall the first flight.
+   * which would otherwise stall the first flight. With `keep`, the first stop then stays
+   * ready to be flown to (laid out, its styles settled): the move to it changes nothing
+   * in the page but what moves. `done` is told once it has been painted (at once if
+   * there was nothing to paint).
    */
-  warm(): void;
+  warm(keep?: boolean, done?: () => void): void;
 }
 
 interface Stop {
@@ -87,6 +103,8 @@ const APPEAR_AT = 0.62;
 const LEAVE_MS = 380;
 /** The paintings start moving this long after the stop appears (its fade-in is 520 ms). */
 const HERE_MS = 600;
+/** The next stop is prepared this long after the book has opened (ms). */
+const WARM_AFTER = 300;
 
 const clamp = (v: number, a: number, b: number) => Math.min(b, Math.max(a, v));
 const smooth = (v: number) => { const k = clamp(v, 0, 1); return k * k * (3 - 2 * k); };
@@ -165,6 +183,13 @@ export function mountStops(hero: HTMLElement, host: StopsHost, options: { reduce
   const bar: StopBar | null = barEl ? mountStopBar(barEl, { onSelect: (i) => go(i, undefined, true) }) : null;
 
   const calm = () => options.reducedMotion();
+  /** Runs a chore that can wait: at once, or when the host says no move is playing. */
+  const quiet = (chore: () => void) => { if (host.whenQuiet) host.whenQuiet(chore); else chore(); };
+  /** Once the main thread has a free moment (or at the latest after `limit` ms). */
+  const idle = (chore: () => void, limit: number) => {
+    if (typeof requestIdleCallback === 'function') requestIdleCallback(() => chore(), { timeout: limit });
+    else window.setTimeout(chore, 0);
+  };
 
   function appear(i: number, now: number) {
     const s = stops[i];
@@ -177,8 +202,14 @@ export function mountStops(hero: HTMLElement, host: StopsHost, options: { reduce
     window.setTimeout(() => {
       if (s.arrivedAt !== arrived || !s.el.hasAttribute('data-shown')) return;
       s.el.dataset.here = '';
-      warmStop(i + 1);
     }, HERE_MS);
+    // The next stop is drawn for the first time once this one's book has opened, in a free
+    // moment: laying out and painting a book takes 100 to 200 ms on built-in graphics,
+    // which used to fall in the middle of the opening and made it catch.
+    window.setTimeout(() => {
+      if (s.arrivedAt !== arrived || !s.el.hasAttribute('data-shown')) return;
+      idle(() => quiet(() => { if (s.arrivedAt === arrived && s.el.hasAttribute('data-shown')) warmStop(i + 1); }), 1500);
+    }, calm() ? HERE_MS : OPEN_DELAY + OPEN_MS + WARM_AFTER);
     s.book?.go(0);
     if (calm()) {
       s.opened = s.arrived = 1;
@@ -196,16 +227,33 @@ export function mountStops(hero: HTMLElement, host: StopsHost, options: { reduce
    * first closed (its cover), then open (its pages). Stops that are showing, or being
    * flown to, are left alone.
    */
-  function warmStop(i: number) {
+  /** Who is waiting to hear that the stop being drawn has been drawn. */
+  let warming: (() => void)[] = [];
+  function warmStop(i: number, keep = false, done?: () => void) {
     const s = stops[i];
-    if (!s || i === 0 || i === index || s.el.hasAttribute('data-shown') || s.el.hasAttribute('data-warm')) return;
+    // (Being drawn already: told when that is over, not before.)
+    if (s?.el.hasAttribute('data-warm')) {
+      if (done) warming.push(done);
+      return;
+    }
+    if (!s || i === 0 || i === index || s.el.hasAttribute('data-shown')) return done?.();
+    // (Already kept ready: nothing to do again.)
+    if (keep && s.el.hasAttribute('data-ready') && !s.el.hasAttribute('data-away')) return done?.();
     s.el.dataset.ready = '';
+    // Kept ready: its styles are settled now, in this quiet moment, not as the move starts
+    // (stops.css: a stop that is away has every animation inside it switched off, and
+    // undoing that restyles all of it).
+    if (keep) delete s.el.dataset.away;
     s.el.dataset.warm = 'closed';
     let frames = 8;
     const tick = () => {
       if (--frames === 4) s.el.dataset.warm = '';
-      if (frames > 0 && index !== i) requestAnimationFrame(tick);
-      else delete s.el.dataset.warm;
+      if (frames > 0 && index !== i) return requestAnimationFrame(tick);
+      delete s.el.dataset.warm;
+      const told = warming;
+      warming = [];
+      done?.();
+      told.forEach((fn) => fn());
     };
     requestAnimationFrame(tick);
   }
@@ -217,7 +265,7 @@ export function mountStops(hero: HTMLElement, host: StopsHost, options: { reduce
     delete s.el.dataset.here;
     const left = s.arrivedAt;
     // (Its own timer: a new move during the flight mustn't cancel this stop's clean-up.)
-    window.setTimeout(() => {
+    window.setTimeout(() => quiet(() => {
       // (Not if you have turned back to it meanwhile: it is being flown to again.)
       if (s.el.hasAttribute('data-shown') || s.arrivedAt !== left || stops[index] === s) return;
       s.arrivedAt = null;
@@ -226,7 +274,7 @@ export function mountStops(hero: HTMLElement, host: StopsHost, options: { reduce
       s.opened = s.arrived = 0;
       s.book?.setOpen(0);
       s.arriveEls.forEach((e) => setArrive(e, 0));
-    }, LEAVE_MS + 50);
+    }), LEAVE_MS + 50);
   }
 
   function mark(i: number) {
@@ -237,7 +285,11 @@ export function mountStops(hero: HTMLElement, host: StopsHost, options: { reduce
     // stills fade out over it. Set here, at mount, they faded over an empty canvas.)
     if (i !== 0) stops[i].el.dataset.ready = '';
     bar?.setCurrent(i);
-    if (header) header.toggleAttribute('data-hidden', i === 0);
+    if (header) {
+      header.toggleAttribute('data-hidden', i === 0);
+      // (Recorded mode keeps the hidden header drawn, and so out of reach this way: recorded.css.)
+      if ('recorded' in html.dataset) header.inert = i === 0;
+    }
     // The header's section links light the one this stop belongs to, like the bar.
     const section = i === 0 ? '' : ['skills', 'contact'].includes(stops[i].id) ? `#${stops[i].id}` : '#projects';
     headerLinks.forEach((a) => {
@@ -246,7 +298,9 @@ export function mountStops(hero: HTMLElement, host: StopsHost, options: { reduce
       if (on) a.setAttribute('aria-current', 'location');
       else a.removeAttribute('aria-current');
     });
-    html.dataset.stop = stops[i].id;
+    // (Named apart from the stops' own data-stop: a change to that name on the root made the
+    // browser restyle the whole page, 70 to 120 ms on built-in graphics, at every move.)
+    html.dataset.at = stops[i].id;
     const hash = i === 0 ? location.pathname + location.search : `#${stops[i].id}`;
     history.replaceState(null, '', hash);
   }
@@ -300,6 +354,7 @@ export function mountStops(hero: HTMLElement, host: StopsHost, options: { reduce
         stops[to].focusEl!.focus({ preventScroll: true });
       }
     };
+    if (mode === 'flight' && host.arrival?.(() => { done(); if (index === to) flying = false; })) return;
     if (appearIn <= 0) done();
     else timers.push(window.setTimeout(done, appearIn));
     timers.push(window.setTimeout(() => { if (index === to) flying = false; }, ms));
@@ -499,11 +554,12 @@ export function mountStops(hero: HTMLElement, host: StopsHost, options: { reduce
       });
     },
 
-    warm() {
+    warm(keep = false, done) {
       // Only the first stop from the hero: warming every book at once kept the GPU busy
       // for seconds, and a scroll in that time stuttered. Each later stop warms while
       // you are at the one before it (see appear).
-      if (index === 0) warmStop(1);
+      if (index === 0) warmStop(1, keep, done);
+      else done?.();
     },
 
     textRects() {

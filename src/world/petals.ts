@@ -11,6 +11,7 @@ import {
   Vector2,
   Vector3,
 } from 'three';
+import { STORM_SECONDS, stormAt } from '../hero/eggmath';
 import { addInstances, petalFragmentShader, petalGeometry } from '../hero/petals';
 import type { SharedUniforms } from '../hero/types';
 import { TEXT_MASK, type TextMaskUniforms } from './glsl';
@@ -45,7 +46,6 @@ export interface WorldPetals {
 const BOX = new Vector3(56, 16, 60);
 const BURSTS = 6;
 const PER_BURST = 160;
-const STORM_SECONDS = 6;
 
 const vertexShader = /* glsl */ `
 uniform float uPetalTime;
@@ -276,8 +276,7 @@ export function createWorldPetals(options: { uniforms: SharedUniforms; mask: Tex
       uniforms.uSwirlAxis.value.copy(forward);
       uniforms.uSwirlCentre.value.copy(camera.position).addScaledVector(forward, 10);
 
-      const s = (time.value - stormStart) / STORM_SECONDS;
-      uniforms.uStorm.value = s < 0 || s > 1 ? 0 : Math.sin(Math.PI * s) ** 0.6;
+      uniforms.uStorm.value = stormAt((time.value - stormStart) / STORM_SECONDS);
     },
     burstAt(camera, x, y, trees, seconds) {
       void seconds;

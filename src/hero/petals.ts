@@ -9,6 +9,7 @@ import {
   ShaderMaterial,
   Vector3,
 } from 'three';
+import { gustAt, PETAL_EDGE } from './eggmath';
 import { DAYNIGHT_FUNCTIONS, DAYNIGHT_UNIFORMS } from './glsl';
 import type { SharedUniforms } from './types';
 
@@ -46,11 +47,7 @@ export interface Petals {
 /** One petal: a cupped, notched outline. Shared with the sakura world's petals. */
 export function petalGeometry(size: number): BufferGeometry {
   // Trace the right edge from the base to the cleft, then mirror it.
-  const edge = [
-    [0, -0.5], [0.13, -0.43], [0.24, -0.29], [0.32, -0.1], [0.35, 0.1],
-    [0.32, 0.29], [0.24, 0.43], [0.14, 0.5], [0.065, 0.49], [0, 0.4],
-  ];
-  const outline = edge.concat(edge.slice(1, -1).reverse().map(([x, y]) => [-x, y]));
+  const outline = PETAL_EDGE.concat(PETAL_EDGE.slice(1, -1).reverse().map(([x, y]) => [-x, y]));
   const positions = [0, 0, 0];
   const radii = [0];
   const indices: number[] = [];
@@ -243,9 +240,7 @@ export function createPetals(options: PetalOptions): Petals {
   object.frustumCulled = false;
   let previous = 0;
   let frozen = false;
-  let gustAt = -Infinity;
-  /** Rises over 0.6 s, holds, and settles by 5.5 s. */
-  const envelope = (s: number) => (s < 0 || s > 5.5 ? 0 : Math.min(1, s / 0.6) * Math.min(1, (5.5 - s) / 3.5) ** 2);
+  let gustStart = -Infinity;
   return {
     object,
     setCount(n) {
@@ -255,14 +250,14 @@ export function createPetals(options: PetalOptions): Petals {
       frozen = value;
     },
     gust(elapsedSeconds) {
-      if (!frozen) gustAt = elapsedSeconds;
+      if (!frozen) gustStart = elapsedSeconds;
     },
     update(elapsedSeconds) {
       const delta = elapsedSeconds - previous;
       previous = elapsedSeconds;
       if (!frozen && delta > 0) time.value += delta;
-      const since = elapsedSeconds - gustAt;
-      material.uniforms.uStorm.value = frozen ? 0 : envelope(since);
+      const since = elapsedSeconds - gustStart;
+      material.uniforms.uStorm.value = frozen ? 0 : gustAt(since);
       material.uniforms.uStormTime.value = Math.max(0, since);
     },
     dispose() {

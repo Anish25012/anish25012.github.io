@@ -498,6 +498,29 @@ function makePress(f: Frame, start: Sample, r: number, rng: Rng) {
   };
 }
 
+/**
+ * The part of the stroke's canvas (in its own pixels) where the hairs' tips have moved
+ * between two drawings: from the hindmost tip at the first to the foremost at the second,
+ * with a margin for the soft edges. Everything behind it stands as it was drawn.
+ */
+function crossed(ribbons: Ribbon[], samples: number, from: number, fromDrag: number, to: number, toDrag: number,
+  place: (x: number, y: number) => [number, number]) {
+  let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+  for (const { edges, lag } of ribbons) {
+    const first = Math.max(0, Math.floor(Math.max(0, from - lag * fromDrag)) - 1);
+    const last = Math.min(samples - 1, Math.ceil(Math.max(0, to - lag * toDrag)) + 1);
+    for (let j = 4 * first; j < 4 * last + 4; j += 2) {
+      const [x, y] = place(edges[j], edges[j + 1]);
+      if (x < x0) x0 = x;
+      if (x > x1) x1 = x;
+      if (y < y0) y0 = y;
+      if (y > y1) y1 = y;
+    }
+  }
+  const margin = 3;
+  return { x: Math.floor(x0) - margin, y: Math.floor(y0) - margin, width: Math.ceil(x1) - Math.floor(x0) + 2 * margin, height: Math.ceil(y1) - Math.floor(y0) + 2 * margin };
+}
+
 // Composite once so even the overlapping wet fibres respect the opacity limit.
 function makeSweep(f: Frame, make: MakeCanvas, line: Sample[], width: number,
   ms: number, opts: SweepOptions, rng: Rng): Paint {
@@ -512,21 +535,41 @@ function makeSweep(f: Frame, make: MakeCanvas, line: Sample[], width: number,
     Math.ceil((Math.max(...ys) + width - y) * scale));
   const c = context(canvas);
   c.setTransform(scale, 0, 0, scale, -x * scale, -y * scale);
+  const place = (px: number, py: number): [number, number] => [(px - x) * scale, (py - y) * scale];
   let last = -1;
+  let lastDrag = 1;
   let ink: string;
   let rim: string | null;
   let glow: number;
   return (ctx, age, look, light, alpha) => {
     const at = position(line, ms ? age / ms : 1);
     if (last !== at || ink !== look.ink || rim !== look.rim || glow !== light) {
+      // Stagger the leading hairs during travel, then let each reach its dry tip.
+      const drag = 1 - smooth((at / Math.max(1, line.length - 1) - 0.82) / 0.18);
+      // As the brush travels only the hairs' tips move: the stroke behind them stands, so
+      // just the strip they crossed is drawn again (the same paths, cut to it). Filling
+      // all seventy-odd ribbons whole on every frame kept the graphics process on one
+      // frame for up to 69 ms on built-in graphics, as the stroke crossed the screen.
+      const strip = last >= 0 && at > last && ink === look.ink && rim === look.rim && glow === light
+        ? crossed(ribbons, line.length, last, lastDrag, at, drag, place) : null;
       last = at;
+      lastDrag = drag;
       ink = look.ink;
       rim = look.rim;
       glow = light;
-      c.clearRect(x, y, canvas.width / scale, canvas.height / scale);
+      c.save();
+      if (strip) {
+        // (In the canvas's own pixels, so the strip's edges fall between them.)
+        c.setTransform(1, 0, 0, 1, 0, 0);
+        c.beginPath();
+        c.rect(strip.x, strip.y, strip.width, strip.height);
+        c.clip();
+        c.clearRect(strip.x, strip.y, strip.width, strip.height);
+        c.setTransform(scale, 0, 0, scale, -x * scale, -y * scale);
+      } else {
+        c.clearRect(x, y, canvas.width / scale, canvas.height / scale);
+      }
       press(c, look, light);
-      // Stagger the leading hairs during travel, then let each reach its dry tip.
-      const drag = 1 - smooth((at / Math.max(1, line.length - 1) - 0.82) / 0.18);
       for (let i = 0; i < ribbons.length; i++) {
         const ribbon = ribbons[i];
         if (ribbon.rim && (!light || !rim)) continue;
@@ -534,6 +577,7 @@ function makeSweep(f: Frame, make: MakeCanvas, line: Sample[], width: number,
         c.globalAlpha = ribbon.alpha * (ribbon.rim ? light : 1);
         fillRibbon(c, ribbon.edges, Math.max(0, at - ribbon.lag * drag));
       }
+      c.restore();
     }
     const fading = age - ms - opts.hold;
     ctx.globalAlpha = alpha * opts.opacity * (fading > 0 ? 1 - smooth(fading / opts.fade) : 1);

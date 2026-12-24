@@ -61,7 +61,7 @@ html[data-waiting] .scroll-hint {
   animation: none;
 }
 
-html[data-stop]:not([data-stop='top']) .scroll-hint {
+html[data-at]:not([data-at='top']) .scroll-hint {
   animation: none;
   opacity: 0;
   visibility: hidden;
@@ -86,7 +86,7 @@ html[data-stop]:not([data-stop='top']) .scroll-hint {
     animation: hint-bob 1.6s ease-in-out infinite;
   }
 
-  html[data-stop]:not([data-stop='top']) .scroll-hint svg {
+  html[data-at]:not([data-at='top']) .scroll-hint svg {
     animation: none;
   }
 

@@ -133,12 +133,30 @@ html[data-theme='night'] .book__stage {
   filter: drop-shadow(0 0 1.6rem rgb(var(--site-glow) / 32%));
 }
 
+/* How far the book has opened (0..1, set on every frame as it opens: book.ts), and what
+   follows from it. Registered so that they are NOT handed down: an ordinary custom
+   property is inherited, and each change to one restyled everything inside the book, the
+   paintings' thousands of shapes included (75 to 180 ms a frame on built-in graphics, so
+   the cover opened in jerks). Now only the book's own few parts that use one are
+   restyled: each asks for it by name (`inherit`, below). */
+@property --book-open { syntax: '<number>'; inherits: false; initial-value: 1; }
+@property --book-rise { syntax: '<number>'; inherits: false; initial-value: 1; }
+@property --book-swing { syntax: '<number>'; inherits: false; initial-value: 1; }
+@property --book-reveal { syntax: '<number>'; inherits: false; initial-value: 1; }
+html[data-stops] :is(.book__stage, .book__volume, .book__lid) { --book-swing: inherit; }
+/* (Not the copies on a turning leaf, .book__face: a leaf only turns in an open book, where
+   the value is 1, the default. Asking by name made the browser restyle both faces on
+   every frame of a turn, and each restyle counted their paper as a new picture: both
+   faces, a painting among them, were drawn again 25 times a second, 5 to 60 ms a time on
+   built-in graphics. book.ts ends a turn at once if the book starts to close under it.) */
+html[data-stops] :is(.book__stage, .book__volume, .book__pages, .book__spread, .book__lid,
+  .book__board--left, .book__painting:not(.book__face), .book__cover, .book__endpaper, .book__arrow, .book__count) { --book-reveal: inherit; }
+
 /* Leave room inside the group for the two edge controls and the folio. */
 html[data-stops] .book {
-  --open: var(--book-open, 1);
-  --rise: clamp(0, var(--open) / 0.3, 1);
-  --swing: clamp(0, (var(--open) - 0.3) / 0.7, 1);
-  --reveal: clamp(0, (var(--swing) - 0.94) / 0.06, 1);
+  --book-rise: clamp(0, var(--book-open, 1) / 0.3, 1);
+  --book-swing: clamp(0, (var(--book-open, 1) - 0.3) / 0.7, 1);
+  --book-reveal: clamp(0, (var(--book-swing) - 0.94) / 0.06, 1);
   --rail: clamp(2.75rem, 4vw, 4.5rem);
   --width: min(var(--book-w, min(64vw, 72rem)), (100svh - 11rem) * 1.5);
   position: relative;
@@ -146,8 +164,8 @@ html[data-stops] .book {
   box-sizing: border-box;
   padding-inline: var(--rail);
   touch-action: pan-y pinch-zoom;
-  opacity: var(--rise);
-  translate: 0 calc((1 - var(--rise)) * 24px);
+  opacity: var(--book-rise);
+  translate: 0 calc((1 - var(--book-rise)) * 24px);
 }
 
 html[data-stops] .book__stage {
@@ -168,7 +186,7 @@ html[data-stops] .book__stage::before {
 html[data-stops] .book__volume {
   position: absolute;
   inset: 0;
-  transform: translateX(calc((var(--swing) - 1) * 25%)) rotateX(6deg);
+  transform: translateX(calc((var(--book-swing) - 1) * 25%)) rotateX(6deg);
   transform-style: preserve-3d;
 }
 
@@ -186,7 +204,7 @@ html[data-stops] .book__board--left {
   left: 0;
   right: 50%;
   transform: scaleX(-1);
-  opacity: var(--reveal);
+  opacity: var(--book-reveal);
 }
 
 .book__board::before {
@@ -219,9 +237,25 @@ html[data-stops] .book__spread {
 html[data-stops] .book__spread:is([data-active], [data-arriving], [data-departing], [data-nearby]) { display: grid; }
 /* Hidden with properties that are not inherited (opacity, not visibility or pointer-events):
    changing an inherited one restyles every node of a painting, ~20 ms a time, at the click.
-   A nearby spread is inert, so it takes no clicks; book.ts guards the departing one. */
-html[data-stops] .book__spread[data-nearby] { opacity: 0; }
-html[data-stops] .book__painting { opacity: var(--reveal); }
+   A nearby spread lies under the page being read, so it takes no clicks (its painting is
+   not made inert: book.ts, reach()); book.ts guards the departing one. */
+html[data-stops] .book__spread[data-nearby] { z-index: -1; }
+html[data-stops] .book__spread[data-nearby] > :is(.book__painting, .book__copy) { opacity: 0.002; }
+/* (All but nothing, not nothing: the browser does not draw a layer at 0 until it shows,
+   and drawing a page's painting takes 0.2 to 0.4 s on built-in graphics. That used to
+   fall in the middle of the turn, which froze. Drawn ahead, in a free moment, the turn
+   only moves what is already drawn. The same goes for the leaf made ready below.
+   On the page's two halves, not on the spread: the painting's half already fades as a
+   layer of its own (below), so showing it is a change of one number and nothing is drawn
+   again; hidden through the spread, everything inside was drawn afresh as the turn began.
+   The halves are named: "everything inside", `> *`, makes the browser restyle each of a
+   page's thousands of shapes when the page is shown, at the very start of the turn.)
+   A page made ready, or being turned to, has its painting's moving parts in place but
+   holds them still until it has landed: started under the turning leaf (as they were),
+   two dozen of them were built and drawn as the turn began, and redrawn on every frame
+   of it. (Named, for the same reason, as in stops.css: paintings.test.ts checks the list.) */
+html[data-stops] .book__spread[data-primed] :is(.st-move, .st-sheen, .au-motion, .jm-motion) { animation-play-state: paused !important; }
+html[data-stops] .book__painting { opacity: var(--book-reveal); }
 /* Own layers, so the page fading in does not re-rasterise a whole painting every frame. */
 html[data-stops] :is(.book__painting, .book__text) { will-change: opacity; }
 html[data-stops] .book__spread[data-departing] { z-index: 1; }
@@ -245,7 +279,7 @@ html[data-stops] .book__lid {
   inset: 0 0 0 50%;
   transform-origin: left;
   transform-style: preserve-3d;
-  transform: translateZ(2px) rotateY(calc(-180deg * var(--swing)));
+  transform: translateZ(2px) rotateY(calc(-180deg * var(--book-swing)));
   pointer-events: none;
 }
 html[data-stops] .book[data-open] .book__lid { display: none; }
@@ -254,11 +288,16 @@ html[data-stops] .book__cover, html[data-stops] .book__endpaper {
   inset: 0;
   backface-visibility: hidden;
   overflow: hidden;
-  opacity: calc(1 - var(--reveal));
+  opacity: calc(1 - var(--book-reveal));
 }
 html[data-stops] .book__endpaper {
   transform: rotateY(180deg);
-  background: var(--grain), var(--paper);
+  /* The same grain as --grain, written out. A picture that reaches a rule through a
+     variable is a new picture to the browser each time the element is restyled, and the
+     endpaper is restyled on every frame of the cover's swing (it fades by --book-reveal):
+     its paper was drawn afresh 17 times as the book opened. */
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.36 .64' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix type='matrix' values='0 0 0 0 .28 0 0 0 0 .13 0 0 0 0 .04 .24 0 0 0 0'/%3E%3C/filter%3E%3Cpath fill='%23000' d='M0 0h160v160H0z' filter='url(%23n)'/%3E%3C/svg%3E");
+  background-color: var(--paper);
   border: 0.75cqw solid #522220;
 }
 .book__cover::after {
@@ -279,13 +318,16 @@ html[data-stops] .book__endpaper {
   pointer-events: none;
   will-change: transform;
 }
-.book__leaf[data-book-prepared] { opacity: 0; }
+/* (Through its two faces, each a layer that fades on its own: showing the leaf is then a
+   change of one number each. Hidden as a whole, both faces were drawn again as it showed.) */
+.book__leaf[data-book-prepared] > .book__face { opacity: 0.002; }
 .book__leaf[data-backwards] { inset: 0 50% 0 0; transform-origin: right; }
 .book__face {
   position: absolute;
   inset: 0;
   backface-visibility: hidden;
   overflow: hidden;
+  will-change: opacity;
 }
 .book__back { transform: rotateY(180deg); }
 .book__face::before {
@@ -325,8 +367,11 @@ html[data-stops] [data-book-corner='prev'] {
   clip-path: polygon(100% 0, 100% 100%, 0 100%);
   background: linear-gradient(135deg, #bb935b 49%, #fffae8 52%, #eddbb5 66%, #ab835f 70%, #f4e8cc 75%);
 }
-.book:has([data-book-next]:disabled) [data-book-corner='next'],
-.book:has([data-book-prev]:disabled) [data-book-corner='prev'],
+/* (data-first, data-last: book.ts. Not `:has(button:disabled)`: with a `:has()` rule on the
+   book, the browser looked through the whole book, paintings and all, after every change
+   inside it: 6 to 13 ms at the start of each page turn and again as the page landed.) */
+.book[data-last] [data-book-corner='next'],
+.book[data-first] [data-book-corner='prev'],
 html[data-stops] .book:not([data-open]) .book__corner { display: none; }
 
 html[data-stops] .book__arrow {
@@ -343,7 +388,7 @@ html[data-stops] .book__arrow {
   background: transparent;
   color: var(--site-accent);
   cursor: pointer;
-  opacity: var(--reveal);
+  opacity: var(--book-reveal);
   filter: drop-shadow(0 0 6px rgb(var(--site-glow) / 65%));
 }
 html[data-stops] [data-book-prev] { left: 0; right: auto; }
@@ -366,7 +411,7 @@ html[data-stops] [data-book-prev] { left: 0; right: auto; }
 .book__arrow:disabled::after { display: none; }
 .book__arrow svg { position: relative; width: 56%; max-height: 2.75rem; }
 [data-book-prev] svg { transform: scaleX(-1); }
-html[data-stops] .book__arrow:disabled { opacity: calc(0.42 * var(--reveal)); cursor: default; }
+html[data-stops] .book__arrow:disabled { opacity: calc(0.42 * var(--book-reveal)); cursor: default; }
 .book__arrow:focus-visible { outline: 3px solid var(--site-focus); outline-offset: -3px; }
 html[data-stops] .book__count {
   position: relative;
@@ -381,7 +426,7 @@ html[data-stops] .book__count {
   font: 600 0.925rem/1 var(--sans);
   letter-spacing: 0.04em;
   color: #fff3da;
-  opacity: var(--reveal);
+  opacity: var(--book-reveal);
 }
 .book__count::before {
   content: '';
@@ -410,7 +455,7 @@ html[data-stops] .book__count {
   html[data-stops] .book__volume { transform: none; }
   html[data-stops] .book__board--left { display: none; }
   html[data-stops] .book__board--right, html[data-stops] .book__lid { left: 0; }
-  html[data-stops] .book__lid { transform: rotateY(calc(-180deg * var(--swing))); }
+  html[data-stops] .book__lid { transform: rotateY(calc(-180deg * var(--book-swing))); }
   html[data-stops] .book__spread { grid-template-rows: 44% minmax(0, 1fr); }
   /* The opening page is mostly words (and links); the demo is mostly picture. */
   html[data-stops] .book__spread:first-child { grid-template-rows: 31% minmax(0, 1fr); }
@@ -419,9 +464,9 @@ html[data-stops] .book__count {
   html[data-stops] .book__copy { padding: 1cqw 8cqw 7cqw; }
   html[data-stops] .book__copy[data-fit] { padding-bottom: 4cqw; }
   html[data-stops] .book__copy[data-fit]:not([data-fit='1']) { padding-bottom: 2.5cqw; }
-  html[data-stops] .book__spread:has(.book__copy[data-fit='5']) { grid-template-rows: 38% minmax(0, 1fr); }
-  html[data-stops] .book__spread:first-child:has(.book__copy[data-fit='5']) { grid-template-rows: 25% minmax(0, 1fr); }
-  html[data-stops] .book__spread[data-demo]:has(.book__copy[data-fit='5']) { grid-template-rows: 62% minmax(0, 1fr); }
+  html[data-stops] .book__spread[data-tightest] { grid-template-rows: 38% minmax(0, 1fr); }
+  html[data-stops] .book__spread:first-child[data-tightest] { grid-template-rows: 25% minmax(0, 1fr); }
+  html[data-stops] .book__spread[data-demo][data-tightest] { grid-template-rows: 62% minmax(0, 1fr); }
   html[data-stops] .book__painting { opacity: 1; }
   html[data-stops] :is(.book__painting, .book__copy)::after { display: none; }
   html[data-stops] .book__arrow { top: calc(44% - 1.4rem); height: 3.5rem; }
@@ -448,6 +493,11 @@ html[data-stops] .book__count {
     mask-size: 100% 100%;
     /* (Once the turning page has passed over it, so it is seen being written.) */
     animation: book-ink 650ms 300ms ease-out both;
+    /* A layer of its own. The writing redraws, on every frame, the layer the heading is
+       drawn into: left in the page's, that was the whole text page with its paper, 5 to 70
+       ms a frame on built-in graphics, through the second half of a page turn and for a
+       third of a second after the page had landed. */
+    will-change: transform;
   }
   html[data-stops] .book[data-open] [data-active] .book__text {
     animation: book-type 260ms 380ms ease-out backwards;

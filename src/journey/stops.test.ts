@@ -61,7 +61,7 @@ beforeEach(() => {
     vi.useRealTimers();
     document.body.replaceChildren();
     delete document.documentElement.dataset.stops;
-    delete document.documentElement.dataset.stop;
+    delete document.documentElement.dataset.at;
     history.replaceState(null, '', '/');
     forgetMoves();
   };
@@ -709,7 +709,7 @@ describe('the first move waits for the world', () => {
     press('PageDown');
     expect(travel).not.toHaveBeenCalled();
     expect(html.hasAttribute('data-waiting')).toBe(true);
-    expect(html.dataset.stop).toBe('top');
+    expect(html.dataset.at).toBe('top');
     press('PageDown');
     expect(whenReady).toHaveBeenCalledTimes(1);
     becomeReady();
@@ -740,5 +740,103 @@ describe('the first move waits for the world', () => {
     press('PageDown');
     expect(whenReady).not.toHaveBeenCalled();
     expect(travel).toHaveBeenCalledExactlyOnceWith(0, 1, 'flight');
+  });
+});
+
+describe('preparing the next stop', () => {
+  const frames = (n: number) => vi.advanceTimersByTime(16 * n);
+
+  it('draws the first stop from the hero, closed then open, and says when it has', () => {
+    const { stops } = mount();
+    const a = element('#a');
+    const done = vi.fn();
+    stops.warm(false, done);
+    expect(a.dataset.warm).toBe('closed');
+    expect(a.hasAttribute('data-ready')).toBe(true);
+    // Not kept: it stays out of sight, its animations switched off (stops.css).
+    expect(a.hasAttribute('data-away')).toBe(true);
+    frames(3);
+    expect(a.dataset.warm).toBe('closed');
+    frames(1);
+    expect(a.dataset.warm).toBe('');
+    expect(done).not.toHaveBeenCalled();
+    frames(4);
+    expect(a.hasAttribute('data-warm')).toBe(false);
+    expect(done).toHaveBeenCalledTimes(1);
+  });
+
+  it('keeps the first stop laid out when asked, and does nothing the second time', () => {
+    const { stops } = mount();
+    const a = element('#a');
+    stops.warm(true);
+    expect(a.hasAttribute('data-away')).toBe(false);
+    frames(8);
+    expect(a.hasAttribute('data-warm')).toBe(false);
+    const done = vi.fn();
+    stops.warm(true, done);
+    // Already ready: told at once, and not drawn again.
+    expect(done).toHaveBeenCalledTimes(1);
+    expect(a.hasAttribute('data-warm')).toBe(false);
+  });
+
+  it('answers at once when there is nothing to draw', () => {
+    const { stops } = mount();
+    stops.go(2, 'instant');
+    const done = vi.fn();
+    stops.warm(true, done);
+    expect(done).toHaveBeenCalledTimes(1);
+    expect(document.querySelector('[data-warm]')).toBeNull();
+  });
+
+  it('tells a second caller only when the drawing under way is over', () => {
+    const { stops } = mount();
+    stops.warm(true);
+    frames(3);
+    const second = vi.fn();
+    stops.warm(true, second);
+    expect(second).not.toHaveBeenCalled();
+    frames(4);
+    expect(second).not.toHaveBeenCalled();
+    frames(1);
+    expect(second).toHaveBeenCalledTimes(1);
+    expect(element('#a').hasAttribute('data-warm')).toBe(false);
+  });
+
+  it('draws the stop after this one only once its book has opened, in a free moment', () => {
+    const idle = vi.fn((fn: () => void) => { fn(); return 1; });
+    vi.stubGlobal('requestIdleCallback', idle);
+    const { stops } = mount();
+    stops.go(1);
+    vi.advanceTimersByTime(620);
+    expect(element('#a').hasAttribute('data-shown')).toBe(true);
+    // The book opens from 350 ms for 1150 ms; the next stop waits 300 ms more.
+    vi.advanceTimersByTime(1799);
+    expect(element('#b').hasAttribute('data-warm')).toBe(false);
+    expect(idle).not.toHaveBeenCalled();
+    vi.advanceTimersByTime(1);
+    expect(idle).toHaveBeenCalledWith(expect.any(Function), { timeout: 1500 });
+    expect(element('#b').dataset.warm).toBe('closed');
+  });
+
+  it('leaves its chores to the host while a move is playing', () => {
+    vi.mocked(mountBook).mockReset().mockReturnValueOnce(screen()).mockReturnValueOnce(screen());
+    vi.stubGlobal('requestIdleCallback', (fn: () => void) => { fn(); return 1; });
+    const waiting: (() => void)[] = [];
+    const whenQuiet = vi.fn((chore: () => void) => { waiting.push(chore); });
+    const stops = mountStops(element('[data-hero]'), { travel: () => 1000, whenQuiet }, { reducedMotion: () => false, night: () => false });
+    stops.go(1);
+    vi.advanceTimersByTime(620 + 1800);
+    // The next stop's first drawing waits for the host's word.
+    expect(whenQuiet).toHaveBeenCalledTimes(1);
+    expect(element('#b').hasAttribute('data-warm')).toBe(false);
+    waiting.shift()!();
+    expect(element('#b').dataset.warm).toBe('closed');
+    // So does tidying the stop just left.
+    stops.go(2);
+    vi.advanceTimersByTime(2000);
+    const a = element('#a');
+    expect(a.hasAttribute('data-away')).toBe(false);
+    while (waiting.length) waiting.shift()!();
+    expect(a.hasAttribute('data-away')).toBe(true);
   });
 });

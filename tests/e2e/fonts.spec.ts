@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { live } from './helpers';
 
 // The name's ink show waits for its fonts and is drawn by code fetched on its own. When
 // either cannot be had (a font blocker, a dropped connection, iOS Lockdown Mode) the name
@@ -26,7 +27,7 @@ for (const path of ['/', '/?tier=fallback']) {
       refused.push(route.request().url());
       return route.abort('failed');
     });
-    await page.goto(path);
+    await page.goto(live(path));
     // The show starts by itself, well inside the 7 s after which the CSS safety net would
     // show the text anyway (it only shows the text: nothing else would have moved on).
     await expect(page.locator('html')).not.toHaveAttribute('data-ink', /^(full|quick)$/, { timeout: 5000 });
@@ -43,7 +44,7 @@ test('the finished name is shown at once when the code that draws the show canno
     refused += 1;
     return route.abort('failed');
   });
-  await page.goto('/');
+  await page.goto(live('/'));
   await nameShown(page);
   expect(refused, 'The page asked for no ink worker: this test checks nothing').toBeGreaterThan(0);
   // The seal plays the show again. With nothing to draw it, the name must stay.

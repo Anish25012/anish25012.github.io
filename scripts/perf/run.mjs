@@ -36,7 +36,7 @@ const state = (page) => page.evaluate(() => {
   const html = document.documentElement;
   return {
     tier: hero?.dataset.tier ?? null, ready: hero?.hasAttribute('data-ready') ?? false,
-    stops: html.hasAttribute('data-stops'), stop: html.dataset.stop ?? null, ink: html.dataset.ink ?? null,
+    stops: html.hasAttribute('data-stops'), stop: html.dataset.at ?? null, ink: html.dataset.ink ?? null,
   };
 });
 
@@ -60,8 +60,8 @@ async function renderer(page) {
 async function arrive(page, id) {
   await page.waitForFunction((stop) => {
     const html = document.documentElement;
-    if (stop === 'top') return html.dataset.stage === 'hero' && (html.dataset.stop ?? 'top') === 'top';
-    return html.dataset.stop === stop && html.dataset.stage === 'world' && document.getElementById(stop)?.hasAttribute('data-shown');
+    if (stop === 'top') return html.dataset.stage === 'hero' && (html.dataset.at ?? 'top') === 'top';
+    return html.dataset.at === stop && html.dataset.stage === 'world' && document.getElementById(stop)?.hasAttribute('data-shown');
   }, id, { timeout: LONG });
 }
 
